@@ -1,0 +1,27 @@
+// Run after changing the UI. Update leaf modules first so their changes
+// also invalidate the app entry in both versions of the HTML.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+const file = path => new URL('../' + path, import.meta.url)
+const read = path => readFileSync(file(path), 'utf8')
+const check = process.argv.includes('--check')
+
+function update(path, assets) {
+  const before = read(path)
+  let after = before
+  for (const asset of assets) {
+    const hash = createHash('sha256').update(read('dist/' + asset)).digest('hex').slice(0, 12)
+    const pattern = new RegExp('\\./' + asset.replaceAll('.', '\\.') + '(?:\\?v=[0-9a-f]+)?(?=["\'])', 'g')
+    if (!after.match(pattern)) throw new Error('Missing reference to ' + asset + ' in ' + path)
+    after = after.replace(pattern, './' + asset + '?v=' + hash)
+  }
+  if (before === after) return
+  if (check) throw new Error('Outdated asset references in ' + path + '. Run node scripts/refresh-assets.mjs')
+  writeFileSync(file(path), after)
+}
+
+update('dist/workshop.js', ['engine.js'])
+update('dist/app.js', ['engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
+for (const path of ['index.html', 'dist/index.html']) {
+  update(path, ['style.css', 'design.css', 'appearance.css', 'app.js'])
+}

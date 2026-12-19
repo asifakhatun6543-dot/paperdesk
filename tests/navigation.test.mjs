@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
 import {visibleTools,createActivityLog,limit,features} from '../dist/library.js'
 import {toolIcon} from '../dist/icons.js'
 
@@ -58,4 +60,9 @@ test('Storage errors do not prevent tool use',()=>{
 })
 test('GitHub Pages and standalone markup stay in sync',()=>{
  assert.equal(read('index.html').replace('<base href="./dist/">\n',''),read('dist/index.html'))
+})
+
+test('Published module and style URLs match the current files',()=>{
+ const script=fileURLToPath(new URL('../scripts/refresh-assets.mjs',import.meta.url))
+ execFileSync(process.execPath,[script,'--check'])
 })

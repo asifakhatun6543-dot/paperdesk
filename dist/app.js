@@ -1,6 +1,6 @@
-import {browserJob} from './engine.js'
-import {features,visibleTools,createActivityLog,displayHistory} from './library.js'
-import {symbols,toolIcon} from './icons.js'
+import {browserJob} from './engine.js?v=fff95ec48064'
+import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=1b2eebba5717'
+import {symbols,toolIcon} from './icons.js?v=a114f026e6da'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
@@ -143,7 +143,7 @@ async function startWorkshop(id,file,sample=false){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js')
+  const {workshop}=await import('./workshop.js?v=1cc32e93cb65')
   if(v!==version||document.body.classList.contains('working'))return
   workshop({tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
@@ -299,7 +299,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json');
+ const res=await fetch('./catalog.json?v=551035cef17b');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  $('brand').onclick=()=>home();
