@@ -17,8 +17,8 @@ const shell=(title,description,canonical,body)=>`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
-<style>body{margin:0;background:#f6f5fc;color:#24223b;font:17px/1.6 system-ui,sans-serif}header,main,footer{max-width:920px;margin:auto;padding:20px}a{color:#5142bd}header a{font-weight:700;text-decoration:none}main{background:white;border-radius:20px;padding:clamp(20px,5vw,48px)}h1{line-height:1.15;font-size:clamp(30px,5vw,48px)}.action{display:inline-block;background:#5746d0;color:white;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700}li{margin:8px 0}ul{columns:2;column-width:220px}footer{font-size:14px}</style></head>
-<body><header><a href="/">Paperdesk · PDF With Love</a></header><main>${body}</main><footer><a href="/tools/">All document tools</a> · <a href="/">Open workspace</a></footer></body></html>\n`
+<style>body{margin:0;background:#f6f5fc;color:#24223b;font:17px/1.6 system-ui,sans-serif}header,main,footer{max-width:920px;margin:auto;padding:20px}a{color:#5142bd}header a{font-weight:700;text-decoration:none}main{background:white;border-radius:20px;padding:clamp(20px,5vw,48px)}h1{line-height:1.15;font-size:clamp(30px,5vw,48px)}.action{display:inline-block;background:#5746d0;color:white;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700}li{margin:8px 0}ul{columns:2;column-width:220px}footer{font-size:14px}</style><link rel="stylesheet" href="/dist/footer.css"><script type="module" src="/dist/footer.js"></script></head>
+<body><header><a href="/">Paperdesk · PDF With Love</a></header><main>${body}</main><footer class="pd-footer"><a href="/tools/">All document tools</a> · <a href="/">Open workspace</a></footer></body></html>\n`
 for(const t of tools){
  if(!/^[a-z0-9-]+$/.test(t.id))throw Error('Invalid id')
  const formats=t.accept.map(x=>x.toUpperCase()).join(', ')

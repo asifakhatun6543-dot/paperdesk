@@ -9,7 +9,9 @@ try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme'
 <meta name="description" content="Edit, convert, merge and organize PDF, Word, PowerPoint and spreadsheet files in the Paperdesk document workshop.">
 <link rel="canonical" href="https://pdfwithlove.in/">
 <link rel="stylesheet" href="./style.css?v=66ed277479c5"><link rel="stylesheet" href="./design.css?v=2ab39c68446c"><link rel="stylesheet" href="./appearance.css?v=19106fb441a3"><link rel="icon" href="./mark.svg">
-<script src="./assets/documents.js"></script><script type="module" src="./app.js?v=305138a0fb66"></script>
+<script src="./assets/documents.js"></script><script type="module" src="./app.js?v=e280e3176c1b"></script>
+<link rel="stylesheet" href="./footer.css">
+<script type="module" src="./footer.js"></script>
 </head>
 <body>
 <div class="app">
@@ -22,6 +24,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme'
 <div class="stage">
 <header><button class="iconbtn" id="menu" aria-label="Menu"></button><div id="crumb"></div><div class="spacer"></div><label class="search" id="searchlabel"><span id="glass"></span><input type="search" id="search" aria-label="Search tools" placeholder="Search tools or formats"><kbd>/</kbd></label><button id="theme" class="iconbtn theme" aria-label="Switch to dark mode"></button></header>
 <main id="main" aria-live="polite"><p>Loading your tools…</p></main>
+<footer class="pd-footer"><a href="/tools/">All document tools</a></footer>
 </div>
 </div>
 <dialog id="dialog"><div id="info"></div><form method="dialog"><button class="primary">Got it</button></form></dialog>
