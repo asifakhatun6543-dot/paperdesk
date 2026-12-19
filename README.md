@@ -2,6 +2,8 @@
 
 A browser-based document workshop with 147 tools for PDFs, Word documents, presentations, spreadsheets, images and text.
 
+[Open Paperdesk on GitHub Pages](https://asifakhatun6543-dot.github.io/paperdesk/)
+
 ## Run locally
 
 The complete web app is in `dist/`, including fonts, OCR data, examples and browser libraries. No build step or LibreOffice installation is required.
@@ -14,7 +16,11 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 
 On Windows you can use `py` in place of `python3`. Open [localhost port 8080](http://127.0.0.1:8080/) in a modern browser and choose **Try a sample**.
 
-For static hosting, serve `dist/` at the origin root over HTTPS. Paths start with `/`, so a hosting subdirectory requires path adjustments. Serve JavaScript modules and WebAssembly with their proper MIME types.
+## Static hosting
+
+For GitHub Pages, publish the root of the `main` branch. The root `index.html` loads the app from `./dist/`. Keep its markup in sync with `dist/index.html` and retain the root entry’s `<base href="./dist/">` tag.
+
+Other hosts can serve `dist/` directly, including under a project subdirectory. Use HTTPS and serve JavaScript modules and WebAssembly with their proper MIME types.
 
 ## Edit a file
 

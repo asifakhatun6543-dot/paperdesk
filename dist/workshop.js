@@ -9,7 +9,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='edit',color='#5c4cdd',viewToken=0,exportUrl=null,originalY=window.scrollY
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>`<div class="bar"><button class="wbrand" id="leave" title="Back to Paperdesk" aria-label="Back to Paperdesk"><img src="/mark.svg" width="32" height="32" alt="">Paperdesk</button><i></i><div class="filename">${esc(state?.file.name||'Workshop')}<small id="fileStatus">${state?fmt(state.file.size):'Choose an editor'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','pages','Download','Download edited file'):btn('cancel','close','Close')}</div>`
+ const mainBar=()=>`<div class="bar"><button class="wbrand" id="leave" title="Back to Paperdesk" aria-label="Back to Paperdesk"><img src="./mark.svg" width="32" height="32" alt="">Paperdesk</button><i></i><div class="filename">${esc(state?.file.name||'Workshop')}<small id="fileStatus">${state?fmt(state.file.size):'Choose an editor'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','pages','Download','Download edited file'):btn('cancel','close','Close')}</div>`
  function discard(){
   if(!state||(!draft&&saved===state.history[state.pos]))return true
   return confirm('Leave without downloading the latest changes? Your original file stays unchanged.')
@@ -50,7 +50,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   const v=++seq;info('Opening document…')
   try{
    if(!f){
-    const path=tool.samples[0],res=await fetch('/samples/'+path);if(!res.ok)throw Error('Sample unavailable.')
+    const path=tool.samples[0],res=await fetch('./samples/'+path);if(!res.ok)throw Error('Sample unavailable.')
     f=new File([await res.blob()],path)
    }
    if(v!==seq)return

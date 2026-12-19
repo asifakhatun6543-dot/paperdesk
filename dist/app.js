@@ -79,7 +79,7 @@ function draw(){
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(query?'Search':group)+'</b>';
 
  const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
- const hero=`<section class="hero" id="hero"><div><h1>Document workshop</h1><p>Edit, convert and organize your files in one place.</p><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="/workshop.svg" alt=""></section>
+ const hero=`<section class="hero" id="hero"><div><h1>Document workshop</h1><p>Edit, convert and organize your files in one place.</p><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  let items=catalog.filter(t=>{
   if(query) return query.split(/\s+/).every(q=>[t.title,t.group,...t.accept,t.out,t.details,t.need].join(' ').toLowerCase().includes(q));
@@ -184,7 +184,7 @@ function openTool(id){
   $('sample').onclick=async()=>{
    const v=version;busy(true,'Opening sample…');
    try{
-    const set=await Promise.all(t.samples.map(async name=>{const res=await fetch('/samples/'+name);if(!res.ok)throw Error('Sample unavailable. Reload and try again.');return new File([await res.blob()],name)}));
+    const set=await Promise.all(t.samples.map(async name=>{const res=await fetch('./samples/'+name);if(!res.ok)throw Error('Sample unavailable. Reload and try again.');return new File([await res.blob()],name)}));
     if(v!==version)return;
     busy(false);
     if(id==='unlock')$('f-password').value='Paperdesk1234';
@@ -267,11 +267,11 @@ function showHelp(){
  <p>The website loads the tools over the internet. Your browser processes documents on this device. Keep the tab open until your file is ready. Only favorites are stored by the app.</p>
  <p>Use trusted files. Each job supports up to 30 files totaling 30 MB and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
- <p><a href="/assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
+ <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('/catalog.json');
+ const res=await fetch('./catalog.json');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  $('brand').onclick=()=>home();

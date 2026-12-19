@@ -290,7 +290,7 @@ async function pictures(k,o,files){
  return pack(z)
 }
 async function word(blocks){
- if(!window.docx)await script('/assets/docx.js')
+ if(!window.docx)await script(new URL('./assets/docx.js',import.meta.url).href)
  const {Document,Paragraph,HeadingLevel,ImageRun,Packer}=window.docx
  let i=0,children=[]
  for(const b of blocks){
@@ -706,7 +706,7 @@ async function pdfJob(id,o,files){
  return id==='compact'&&data.length>=f.size?f:data
 }
 async function recognize(f){
- if(!window.Tesseract)await script('/assets/tesseract.min.js')
+ if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets',import.meta.url).href
  const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'/worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'/tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
  try{
@@ -1090,7 +1090,7 @@ function searchLayer(p,font,items,H){
  }
 }
 async function searchable(f){
- if(!window.Tesseract)await script('/assets/tesseract.min.js')
+ if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets',import.meta.url).href
  const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'/worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'/tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
  const pdf=await PDF.create(),font=await pdf.embedFont(StandardFonts.Helvetica)

@@ -1,5 +1,5 @@
-@font-face{font-family:Desk;src:url('/assets/DMSans_400Regular.ttf');font-display:swap;font-weight:400 540}
-@font-face{font-family:Desk;src:url('/assets/DMSans_700Bold.ttf');font-display:swap;font-weight:550 950}
+@font-face{font-family:Desk;src:url('./assets/DMSans_400Regular.ttf');font-display:swap;font-weight:400 540}
+@font-face{font-family:Desk;src:url('./assets/DMSans_700Bold.ttf');font-display:swap;font-weight:550 950}
 :root{--ink:#202039;--green:#5b4ada;--muted:#64677d;--line:#e6e6ef;--accent:#6352dd;--soft:#f2f0ff;--panel:#fff;--paper:#f8f9fd;--focus:#5846d9}
 body{font-family:Desk,Arial,sans-serif;background:var(--paper)}
 button,a{transition:background .16s,color .16s,box-shadow .16s,border-color .16s}
