@@ -1,4 +1,4 @@
-import {language, setLanguage, tr} from './language.js?v=154f0a8c9ba8'
+import {language, setLanguage, tr} from './language.js?v=ea0fc04aa09b'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'
@@ -6,8 +6,8 @@ const root=local?assets:new URL('../',assets)
 const all=local?'?all=1':new URL('tools/',root).href
 const groups=[
  ['Edit & organize','संपादन और व्यवस्था',['pdfedit','merge','split','rotate','compress']],
- ['Convert to PDF','PDF बनाएँ',['docx2pdf','pptx2pdf','xlsx2pdf','imgpdf','txtpdf']],
- ['Convert from PDF','PDF से बदलें',['pdfdoc','pdfppt','pdfpics','pdftxt']],
+ ['Convert to PDF','PDF बनाएँ',['docx2pdf','pptx2pdf','xlsx2pdf','imgpdf','txtpdf','htmlpdf']],
+ ['Convert from PDF','PDF से बदलें',['pdfdoc','pdfppt','pdfpics','pdftxt','pdfhtml']],
  ['Office & images','ऑफ़िस और चित्र',['docedit','pptedit','sheetedit','jpgsmall']]
 ]
 const pen='M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'
@@ -18,6 +18,8 @@ const ppt='M6 20V4h7a5 5 0 0 1 0 10H6'
 const sheet='M5 4l14 16M19 4L5 20'
 const shrink='M3 9h6V3M9 9L3 3m18 12h-6v6m0-6 6 6'
 const tools={
+ htmlpdf:['HTML to PDF','HTML से PDF','orange','M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'],
+ pdfhtml:['PDF to HTML','PDF से HTML','violet','M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'],
  pdfedit:['PDF editor','PDF एडिटर','rose',pen],
  merge:['Merge PDF','PDF जोड़ें','violet','M5 20v-4q0-3 7-6 7 3 7 6v4M12 10V3m-4 4 4-4 4 4'],
  split:['Split PDF','PDF बाँटें','violet','M12 21v-6L4 5m0 6V5h6M12 15l8-10m-6 0h6v6'],

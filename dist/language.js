@@ -8,6 +8,7 @@ export function setLanguage(value){
  document.dispatchEvent(new Event('paperdesk-language'))
 }
 const labels={
+ 'HTML to PDF':'HTML से PDF','PDF to HTML':'PDF से HTML','Direct video downloader':'सीधा वीडियो डाउनलोड',
  'Home':'होम','All tools':'सभी टूल','Favorites':'पसंदीदा','History':'इतिहास','PDF pages':'PDF पन्ने','PDF editing':'PDF संपादन',
  'Convert':'रूपांतरण','Optimize':'अनुकूलन','Security':'सुरक्षा','Spreadsheets':'स्प्रेडशीट','Images':'चित्र','Study & office':'पढ़ाई और ऑफ़िस',
  'Categories':'श्रेणियाँ','Document workshop':'दस्तावेज़ वर्कशॉप','Edit, convert and organize your files in one place.':'एक जगह फ़ाइलें संपादित करें, बदलें और व्यवस्थित करें।',

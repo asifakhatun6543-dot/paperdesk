@@ -38,6 +38,7 @@ export const symbols={
  undoFile:'M5 4v6h6m-6 0a8 8 0 1 1 0 6'
 }
 const actions={
+ video:'download',
  merge:'merge',split:'split',extract:'extract',delete:'delete',order:'order',reverse:'undo',alternate:'swap',rotate:'rotate',blank:'add',crop:'crop',resize:'resize',nup:'sheet',cut:'side',evenodd:'rows',tabs:'bookmark',index:'list',compare:'search',
  pdfedit:'edit',addtext:'text',watermark:'drop',pagenum:'hash',header:'band',highlight:'high',underline:'underline',strike:'strike',sticky:'sticker',notes:'annotation',unannotate:'clean',fonts:'letters',metadata:'list',links:'link',stamp:'image',
  ocr:'ocr',searchpdf:'audit',pdfimgs:'image',docimgs:'image',compact:'compressFile',compress:'compress',flatten:'flatten',raster:'grid',graypdf:'contrast',repair:'undoFile',trimblank:'clean',officezip:'compress',jpgsmall:'compress',
@@ -53,7 +54,7 @@ const output={pdf:0,docx:5,odt:5,pptx:6,odp:6,xlsx:7,ods:7,csv:7,png:8,jpg:8}
 export function toolIcon(t,group,ic){
  const conversion=!actions[t.id]
  const hue=color[conversion?output[t.out]??group:group]
- const label=({json:'JSON',docx:'DOC',pptx:'PPT',xlsx:'XLS',format:'IMG',jpeg:'JPG'})[t.out]||t.out.toUpperCase().slice(0,3)
+ const label=({html:'HTML',json:'JSON',docx:'DOC',pptx:'PPT',xlsx:'XLS',format:'IMG',jpeg:'JPG'})[t.out]||t.out.toUpperCase().slice(0,3)
  const badge=conversion?`<b>${label}</b>`:ic(actions[t.id],19)
  const source=t.id==='imgpdf'?'IMG':t.id==='jsonxls'?'JSON':(t.accept[0]||'').slice(0,3).toUpperCase()
  return `<span class="chip docicon" style="--tint:${hue}" aria-hidden="true">

@@ -1,7 +1,8 @@
-import {translateUI} from './language.js?v=154f0a8c9ba8'
-import {browserJob} from './engine.js?v=fff95ec48064'
-import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=1b2eebba5717'
-import {symbols,toolIcon} from './icons.js?v=a114f026e6da'
+import {platforms,videoSource} from './webfiles.js?v=0a6c7813ad16'
+import {translateUI} from './language.js?v=ea0fc04aa09b'
+import {browserJob} from './engine.js?v=47babff04d58'
+import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
+import {symbols,toolIcon} from './icons.js?v=7954fe3330b3'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
@@ -147,12 +148,15 @@ async function startWorkshop(id,file,sample=false){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=1cc32e93cb65')
+  const {workshop}=await import('./workshop.js?v=49eedb446123')
   if(v!==version||document.body.classList.contains('working'))return
   workshop({tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
+let videoRequest
 function resetResult(){
+ videoRequest?.abort()
+ videoRequest=null
  if(resultUrl)URL.revokeObjectURL(resultUrl);
  resultUrl=null;
  if($('out')){$('out').hidden=true;$('out').textContent=''}
@@ -190,18 +194,19 @@ function openTool(id){
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
- const launch=`<button id="run" class="primary">${edit?'Apply edits & export':`Create ${out}`}</button>`;
+ const launch=id==='video'?'<button id="run" class="primary">Fetch video</button><button id="cancelVideo" class="secondary" hidden>Cancel</button>':`<button id="run" class="primary">${edit?'Apply edits & export':`Create ${out}`}</button>`;
  const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>'.'+x).join(',')}" ${t.many?'multiple':''} hidden>
  <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')} · 30 MB total</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. Word and Excel exports include a search layer for basic Latin text. Slide exports are image-only. For more complex layouts, try the desktop converter.</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
+ if(id==='video')notes=`<p class="hint">Use only links you have permission to download. The file host receives your request directly. No login or cookies are sent.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>
  <div class="workspace">${src?input:''}
  <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Social post links are not direct files. Choose a service or paste a post link to see its export instructions.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
  if(src){
@@ -224,6 +229,17 @@ function openTool(id){
   $('clear').onclick=()=>{if(!working)inputFiles([],true)};
  }
  $('form').oninput=()=>{resetResult();setStatus()};
+ if(id==='video'){
+  const input=$('f-url')
+  input.placeholder='https://example.org/video.mp4'
+  input.required=true
+  input.oninput=()=>{
+   let service
+   try{service=videoSource(input.value).platform}catch{}
+   document.querySelectorAll('.service').forEach((row,i)=>row.open=platforms[i]===service)
+   $('run').disabled=!!service
+  }
+ }
  $('run').onclick=execute;
  busy(false);
  window.scrollTo(0,0)
@@ -255,7 +271,17 @@ async function execute(){
   if(!x.reportValidity())return;
   opts[f.name]=x.value
  }
- resetResult();busy(true,'Processing on this device…');
+ resetResult()
+ const video=t.id==='video'
+ busy(true,video?'Fetching video from the file host…':'Processing on this device…')
+ let timer
+ if(video){
+  const controller=videoRequest=new AbortController()
+  opts.signal=controller.signal
+  timer=setTimeout(()=>controller.abort(),120000)
+  $('cancelVideo').hidden=false
+  $('cancelVideo').onclick=()=>controller.abort()
+ }
  try{
   const f=await work('run',opts);if(v!==version)return;
   const ext=f.name.split('.').pop();
@@ -270,7 +296,18 @@ async function execute(){
   if(['pdf','docx','pptx','xlsx'].includes(ext)&&t.id!=='lock'){
    const b=document.createElement('button');b.className='secondary';b.textContent='Edit in workshop';b.onclick=()=>openAny(f);box.querySelector('.actions').prepend(b)
   }
-  if(['txt','md','csv','json'].includes(ext)){
+  if(ext==='html'){
+   const frame=document.createElement('iframe')
+   frame.title='Offline HTML preview'
+   frame.setAttribute('sandbox','')
+   frame.style.cssText='width:100%;height:440px;border:0;background:white'
+   frame.src=resultUrl
+   $('preview').append(frame)
+  }else if(video){
+   const player=document.createElement('video')
+   player.controls=true;player.style.maxWidth='100%';player.src=resultUrl
+   $('preview').append(player)
+  }else if(['txt','md','csv','json'].includes(ext)){
    const pre=document.createElement('pre');pre.textContent=await f.slice(0,26000).text();if(v!==version)return;
    if(f.size>26000)pre.textContent+='\n… Download for the full result.';
    $('preview').append(pre)
@@ -290,20 +327,26 @@ async function execute(){
    show(editing?.page||0)
   }
   box.scrollIntoView({block:'start',behavior:'smooth'})
- }catch(e){if(v===version){record(t.id,'failed');err(e)}}
- finally{if(v===version)busy(false)}
+ }catch(e){if(v===version){record(t.id,'failed');err(video&&opts.signal.aborted?Error('Download canceled or timed out.'):e)}}
+ finally{
+  clearTimeout(timer)
+  if(v===version){
+   if(video){$('cancelVideo').hidden=true;videoRequest=null}
+   busy(false)
+  }
+ }
 }
 
 function showHelp(){
  $('info').innerHTML=`<h2>Paperdesk for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
- <p>The website loads the tools over the internet. Your browser processes documents on this device. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
+ <p>The website loads the tools over the internet. Your browser processes documents on this device. Direct video downloads contact the host of the link you enter. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files totaling 30 MB and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
  <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=551035cef17b');
+ const res=await fetch('./catalog.json?v=238c5b09a971');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  $('brand').onclick=()=>home();

@@ -1,6 +1,6 @@
 # Paperdesk
 
-A browser-based document workshop with 147 tools for PDFs, Word documents, presentations, spreadsheets, images and text.
+A browser-based document workshop with 153 tools for PDFs, Word documents, presentations, spreadsheets, images and text.
 
 [Open Paperdesk on GitHub Pages](https://asifakhatun6543-dot.github.io/paperdesk/)
 

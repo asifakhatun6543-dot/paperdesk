@@ -124,3 +124,9 @@ header{position:sticky;top:0;z-index:3}
  .heroactions{flex-wrap:wrap}
  .formats{grid-template-columns:1fr}
 }
+.service{border-top:1px solid var(--line);padding:15px 0;line-height:1.55}
+.service summary{cursor:pointer;font-weight:650}
+.service p{color:var(--muted);margin:10px 0}
+.service a{color:var(--green);text-decoration:underline}
+#cancelVideo[hidden]{display:none}
+#f-url{min-width:0;width:100%;font-size:16px}

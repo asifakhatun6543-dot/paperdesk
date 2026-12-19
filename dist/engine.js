@@ -5,7 +5,8 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-const types={txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
+import {htmlDocument,htmlBlocks,directVideo} from './webfiles.js?v=0a6c7813ad16'
+const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
  const k=t.id,f=files[0],o={...opts},g=t.group
@@ -21,7 +22,39 @@ export async function browserJob(t,files,opts={},action='run'){
  if(k==='stamp')check(ext(f)==='pdf'&&['jpg','png','jpeg'].includes(ext(files[1])),'Place a PDF first and an image second.')
  if(k==='docletter')check(ext(f)==='docx'&&ext(files[1])==='csv','Place a Word file first and a CSV second.')
  let d
- if(["audit", "detach", "dochead", "docx2odt", "docx2rtf", "fonts", "highlight", "imgdpi", "lock", "odp2pdf", "odp2pptx", "ods2pdf", "ods2xlsx", "odt2docx", "odt2pdf", "pdfedit", "pdfimgs", "pdfxls", "pptadd", "pptsplit", "pptx2odp", "redact", "searchpdf", "strike", "tabs", "underline", "unlock", "xlsx2ods"].includes(k))d=await extension(k,f,o,action)
+ if(k==='video')return directVideo(o.url,o.signal)
+ if(k==='pdfhtml')d=await readPDF(f,async doc=>{
+  const sections=[]
+  let size=0
+  for(const n of pageList(o.pages,doc.numPages)){
+   let content
+   if(o.mode==='Readable text'){
+    const page=await doc.getPage(n+1)
+    const text=await readText(page)
+    page.cleanup()
+    check(text,'No selectable text on page '+(n+1)+'. Choose Page images or use Scan to text.')
+    content='<pre>'+escape(text)+'</pre>'
+   }else{
+    const c=await render(doc,n+1,120)
+    content='<img alt="Page '+(n+1)+'" src="'+c.toDataURL('image/jpeg',.92)+'">'
+    c.width=0
+   }
+   size+=content.length
+   check(size<90*1024**2,'Choose fewer pages for this HTML file.')
+   sections.push('<section>'+content+'</section>')
+  }
+  return htmlDocument(sections.join(''))
+ })
+ else if(k==='texthtml')d=htmlDocument('<section><pre>'+escape(await f.text())+'</pre></section>')
+ else if(['htmlpdf','htmlword','htmltext'].includes(k)){
+  const blocks=htmlBlocks(await f.text(),k==='htmlpdf')
+  const plain=b=>b.cells?b.cells.join('\t'):b.text
+  const [w,h]=o.paper==='Letter'?[612,792]:[595,842]
+  if(k==='htmlpdf')d=await print(blocks,o.orientation==='Landscape'?{w:h,h:w}:{w,h})
+  else if(k==='htmlword')d=await word(blocks.map(b=>b.heading?{title:plain(b)}:plain(b)))
+  else d=blocks.map(plain).join('\n')
+ }
+ else if(["audit", "detach", "dochead", "docx2odt", "docx2rtf", "fonts", "highlight", "imgdpi", "lock", "odp2pdf", "odp2pptx", "ods2pdf", "ods2xlsx", "odt2docx", "odt2pdf", "pdfedit", "pdfimgs", "pdfxls", "pptadd", "pptsplit", "pptx2odp", "redact", "searchpdf", "strike", "tabs", "underline", "unlock", "xlsx2ods"].includes(k))d=await extension(k,f,o,action)
  else if(['txtdoc','newdoc','checklist'].includes(k))d=await word(k==='newdoc'?[{title:o.title},...o.body.split('\n')]:k==='checklist'?lines(o.lines).map(l=>'☐  '+l):(await f.text()).split(/\r?\n/))
  else if(['hash','verify'].includes(k)||g==='Study & office')d=await study(k,o,files)
  else if(g==='Images'||['imgpdf','pptphoto','docpic','jpgsmall','strip'].includes(k))d=await pictures(k,o,files)
