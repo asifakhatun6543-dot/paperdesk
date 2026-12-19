@@ -1,0 +1,32 @@
+# Paperdesk
+
+A browser-based document workshop with 147 tools for PDFs, Word documents, presentations, spreadsheets, images and text.
+
+## Run locally
+
+The complete web app is in `dist/`, including fonts, OCR data, examples and browser libraries. No build step or LibreOffice installation is required.
+
+From the repository root, run the following command with Python 3.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+On Windows you can use `py` in place of `python3`. Open [localhost port 8080](http://127.0.0.1:8080/) in a modern browser and choose **Try a sample**.
+
+For static hosting, serve `dist/` at the origin root over HTTPS. Paths start with `/`, so a hosting subdirectory requires path adjustments. Serve JavaScript modules and WebAssembly with their proper MIME types.
+
+## Edit a file
+
+Use **Open file** to open a PDF, DOCX, PPTX or XLSX file. Select text or a cell, edit it, then choose **Apply changes**. You can repeat this on the same item, use Undo and Redo, and download the latest copy before closing the tab. Processing happens in the browser.
+
+Edited PDF pages are flattened. Complex layouts, fonts and graphics may change during conversions. Spreadsheet editing covers existing non-formula cells on the first sheet. Check the output before sharing it.
+
+## Project files
+
+- `dist/app.js` and `dist/catalog.json` provide navigation and the tool list.
+- `dist/workshop.js` handles editor interaction and history.
+- `dist/engine.js` and `dist/protect.js` process documents.
+- `dist/assets/` contains bundled libraries, fonts and third-party license notices.
+- `dist/samples/` contains example files.
+- `pack.cjs` is the optional development script used to assemble a browser dependency bundle. The shipped app already contains its output.
