@@ -1,0 +1,1199 @@
+// All processing is local to the browser.
+const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
+const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
+const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);return x}
+const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
+const json=x=>JSON.stringify(x,null,2)
+const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+const types={txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
+const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
+export async function browserJob(t,files,opts={},action='run'){
+ const k=t.id,f=files[0],o={...opts},g=t.group
+ if(action==='page')return readPDF(f,async d=>({count:d.numPages,image:(await render(d,o.page+1,96)).toDataURL().split(',')[1]}))
+ for(const field of t.fields){
+  let x=field.name,v=o[x]??field.value
+  if(field.kind==='number'){v=Number(v);check(Number.isInteger(v)&&v>=field.low&&v<=field.high,'Check '+field.label+'.')}
+  else if(x!=='replace')check(String(v).trim().length,'Enter '+field.label+'.')
+  o[x]=v
+ }
+ if(['alternate','compare','verify','imgdiff','stamp','docletter'].includes(k))check(files.length===2,'Please choose exactly two files.')
+ if(['joinrows','merge'].includes(k))check(files.length>1,'Please choose at least two files.')
+ if(k==='stamp')check(ext(f)==='pdf'&&['jpg','png','jpeg'].includes(ext(files[1])),'Place a PDF first and an image second.')
+ if(k==='docletter')check(ext(f)==='docx'&&ext(files[1])==='csv','Place a Word file first and a CSV second.')
+ let d
+ if(["audit", "detach", "dochead", "docx2odt", "docx2rtf", "fonts", "highlight", "imgdpi", "lock", "odp2pdf", "odp2pptx", "ods2pdf", "ods2xlsx", "odt2docx", "odt2pdf", "pdfedit", "pdfimgs", "pdfxls", "pptadd", "pptsplit", "pptx2odp", "redact", "searchpdf", "strike", "tabs", "underline", "unlock", "xlsx2ods"].includes(k))d=await extension(k,f,o,action)
+ else if(['txtdoc','newdoc','checklist'].includes(k))d=await word(k==='newdoc'?[{title:o.title},...o.body.split('\n')]:k==='checklist'?lines(o.lines).map(l=>'☐  '+l):(await f.text()).split(/\r?\n/))
+ else if(['hash','verify'].includes(k)||g==='Study & office')d=await study(k,o,files)
+ else if(g==='Images'||['imgpdf','pptphoto','docpic','jpgsmall','strip'].includes(k))d=await pictures(k,o,files)
+ else if(k==='ocr')d=await recognize(f)
+ else if(k==='txtpdf')d=await print((await f.text()).split(/\r?\n/).map(text=>({text})))
+ else if(['txtppt','newppt'].includes(k))d=await slides(o.ratio,(o.body||await f.text()).trim().split(/\r?\n\s*\r?\n/))
+ else if(g==='Spreadsheets'||k==='xlsx2pdf')d=await sheets(k,o,files,action)
+ else if(['docx','pptx','xlsx'].includes(ext(f)))d=await office(k,o,files,action)
+ else d=await pdfJob(k,o,files)
+ if(action==='inspect'){check(d.items.length<=3500,'Choose a document with fewer than 3,500 text items.');return d}
+ const suffix=t.out==='format'?o.format:t.out||ext(f)
+ check(d!=null&&d!=='','No matching content was found.')
+ const out=new File([d],'paperdesk-'+k+'.'+suffix,{type:types[suffix]})
+ check(out.size>0&&out.size<150*1024**2,'Output too large or empty. Try a smaller file.')
+ return out
+}
+const escape=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+async function archive(f){
+ const z=await JSZip.loadAsync(await bytes(f)),list=Object.values(z.files)
+ check(list.length<4000&&list.reduce((n,x)=>n+(x._data?.uncompressedSize||0),0)<90*1024**2,'This Office file expands beyond the browser limit.')
+ return z
+}
+function parse(s){
+ check(s.length<12582912&&!/<!DOCTYPE|<!ENTITY/i.test(s),'Unsupported XML content.')
+ return OXML.xml2js(s,{alwaysChildren:true,captureSpacesBetweenElements:true,ignoreComment:true,ignoreInstruction:true})
+}
+const read=async(z,path)=>parse(await check(z.file(path),'Missing document part. Choose a standard unencrypted copy.').async('string'))
+const child=(x,name)=>x?.elements?.find(e=>e.name===name)
+const all=(x,name)=>{let a=[];function visit(e,level){check(level<120,'Document structure too complex.');if(e.name===name)a.push(e);e.elements?.forEach(k=>visit(k,level+1))}if(x)visit(x,0);return a}
+const first=(x,name)=>all(x,name)[0],at=(x,name)=>x?.attributes?.[name]
+const val=x=>x?.elements?.map(e=>e.text??e.cdata??val(e)).join('')||''
+const set=(x,s)=>x.elements=[{type:'text',text:String(s)}]
+const el=(name,attributes={},elements=[])=>({type:'element',name,attributes,elements})
+function ensure(x,name,attrs={},before=false){
+ let n=child(x,name)
+ if(!n){n=el(name);(x.elements??=[])[before?'unshift':'push'](n)}
+ Object.assign(n.attributes??={},attrs);return n
+}
+function emit(n){
+ if(!n.name)return escape(n.text??n.cdata??'')
+ const a=Object.entries(n.attributes||{}).map(([k,v])=>' '+k+'="'+escape(v)+'"').join('')
+ return '<'+n.name+a+(n.elements?.length?'>'+n.elements.map(emit).join('')+'</'+n.name+'>':'/>')
+}
+const save=(z,path,x)=>z.file(path,head+x.elements.map(emit).join(''))
+async function rels(z,part){
+ const i=part.lastIndexOf('/')+1,dir=part.slice(0,i),filename=dir+'_rels/'+part.slice(i)+'.rels'
+ if(!z.file(filename))return {}
+ const rel=all(await read(z,filename),'Relationship').filter(n=>at(n,'TargetMode')!=='External')
+ return Object.fromEntries(rel.map(n=>[at(n,'Id'),new URL(at(n,'Target'),'https://office.local/'+dir).pathname.slice(1)]))
+}
+const csv=rows=>'\ufeff'+rows.map(row=>row.map(v=>{
+ let s=String(v??'');if(/^\s*[=+\-@\t\r]/.test(s)&&!/^[-+]?\d+(\.\d+)?$/.test(s))s="'"+s
+ return '"'+s.replaceAll('"','""')+'"'
+}).join(',')).join('\r\n')
+function readCSV(str){
+ const rows=[];let row=[],s='',quoted=false,n=0
+ str=str.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n')
+ for(let i=0;i<=str.length;i++){
+  const c=str[i]
+  if(c==='"'){if(quoted&&str[i+1]==='"'){s+='"';i++}else quoted=!quoted}
+  else if(c===undefined||(!quoted&&(c===','||c==='\n'))){
+   row.push(s);s='';check(++n<=200000,'Table exceeds 200,000 cells.')
+   if(c!==','){if(row.length>1||row[0]!==''||c!==undefined)rows.push(row);row=[]}
+  }else s+=c
+ }
+ check(!quoted&&rows.length,'Check CSV quotes and rows.');return rows
+}
+function column(i){return (i>=26?column(Math.floor(i/26)-1):'')+String.fromCharCode(65+i%26)}
+function xlsx(rows){
+ const z=new JSZip(),ns='http://schemas.openxmlformats.org/',r=ns+'officeDocument/2006/relationships',main=ns+'spreadsheetml/2006/main'
+ const rel=(t,p)=>head+`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${r}/${t}" Target="${p}"/></Relationships>`
+ z.file('[Content_Types].xml',head+`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`)
+ z.file('_rels/.rels',rel('officeDocument','xl/workbook.xml'))
+ z.file('xl/_rels/workbook.xml.rels',rel('worksheet','worksheets/sheet1.xml'))
+ z.file('xl/workbook.xml',head+`<workbook xmlns="${main}" xmlns:r="${r}"><sheets><sheet name="Paperdesk" sheetId="1" r:id="rId1"/></sheets></workbook>`)
+ const max=rows.reduce((n,row)=>Math.max(n,row.length),0)
+ check(max&&max<=16384&&max*rows.length<=250000,'Use a smaller table.')
+ let sheet=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((x,j)=>{
+  check(String(x??'').length<=32767,'One cell exceeds the Excel text limit.')
+  return '<c r="'+column(j)+(i+1)+'" '+(typeof x==='number'?'t="n"><v>'+x+'</v>':'t="inlineStr"><is><t xml:space="preserve">'+escape(x)+'</t></is>')+'</c>'
+ }).join('')+'</row>').join('')
+ z.file('xl/worksheets/sheet1.xml',head+`<worksheet xmlns="${main}"><cols><col min="1" max="${max}" width="22" customWidth="1"/></cols><sheetData>${sheet}</sheetData><autoFilter ref="A1:${column(max-1)}${rows.length}"/></worksheet>`)
+ return pack(z)
+}
+async function table(f,k,o,action){
+ if(ext(f)==='csv')return readCSV(await f.text())
+ const z=await archive(f),w=await read(z,'xl/workbook.xml'),links=await rels(z,'xl/workbook.xml')
+ const strings=z.file('xl/sharedStrings.xml')?all(await read(z,'xl/sharedStrings.xml'),'si').map(si=>all(si,'t').map(val).join('')):[]
+ const formulas=[]
+ for(let sheet of all(w,'sheet')){
+  const path=links[at(sheet,'r:id')],xml=await read(z,path),items=[],rows=[]
+  for(let row of all(xml,'row')){
+   let arr=[]
+   for(const c of row.elements.filter(x=>x.name==='c')){
+    const address=at(c,'r'),type=at(c,'t'),formula=child(c,'f')
+    check(/^[A-Z]{1,3}[1-9]\d{0,6}$/.test(address),'Invalid cell address.')
+    const idx=[...address.match(/^[A-Z]+/)[0]].reduce((v,l)=>26*v+l.charCodeAt(0)-64,0)-1
+    check(idx<1000&&items.length<200000,'Worksheet too large.')
+    let v=val(child(c,'v'))
+    if(type==='s')v=strings[Number(v)]??''
+    if(type==='inlineStr')v=all(c,'t').map(val).join('')
+    if((!type||type==='n')&&v!==''&&Number.isFinite(+v))v=+v
+    if(formula)formulas.push({sheet:at(sheet,'name'),address,formula:'='+val(formula)})
+    items.push({key:address,text:formula?'='+val(formula):String(v),numeric:typeof v==='number',readonly:!!formula})
+    arr[idx]=v
+    let edit=o.edits?.[address]
+    if(k==='sheetedit'&&edit&&!formula){
+     const numeric=edit.numeric??typeof v==='number'
+     if(numeric)check(edit.text.trim()&&Number.isFinite(+edit.text),'Check numeric value in '+address+'.')
+     c.attributes.t=numeric?'n':'inlineStr';c.elements=[]
+     set(numeric?ensure(c,'v'):ensure(ensure(c,'is'),'t',{'xml:space':'preserve'}),numeric?Number(edit.text):edit.text)
+    }
+   }
+   rows.push(arr)
+  }
+  if(k==='formulas')continue
+  if(action==='inspect')return {items}
+  if(k==='sheetedit'){save(z,path,xml);return pack(z)}
+  return rows
+ }
+ if(k==='formulas')return json(formulas)
+ throw Error('No worksheet found.')
+}
+async function sheets(k,o,files,action){
+ const f=files[0]
+ if(k==='jsonxls'){
+  const a=JSON.parse(await f.text())
+  check(Array.isArray(a)&&a.length&&a.every(v=>v&&typeof v==='object'&&!Array.isArray(v)),'Use an array of JSON objects.')
+  let h=[...new Set(a.flatMap(Object.keys))];check(h.length*a.length<200000,'Table too large.')
+  return xlsx([h,...a.map(v=>h.map(k=>!Object.hasOwn(v,k)?'':typeof v[k]==='object'?json(v[k]):v[k]))])
+ }
+ let rows=await table(f,k,o,action)
+ if(k==='formulas'||k==='sheetedit')return rows
+ const max=rows.reduce((n,x)=>Math.max(n,x.length),0)
+ check(max&&max*rows.length<=200000&&rows.length<50000,'Choose a smaller nonempty table.')
+ rows=rows.map(row=>Array.from({length:max},(_,i)=>row[i]??''))
+ let [h,...a]=rows,col=o.col-1
+ if(o.col)check(col<max,'Choose a column in this table.')
+ if(k==='xlsx2pdf')return print(rows.map((cells,i)=>({cells,heading:!i})))
+ if(k==='xlscsv')return csv(rows)
+ if(k==='tojson'){
+  check(h.every(x=>String(x).trim())&&new Set(h.map(String)).size===h.length,'Headers must be unique and nonempty.')
+  return json(a.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]]))))
+ }
+ if(k==='joinrows')for(const f of files.slice(1)){let [b,...more]=await table(f,k,o,action);check(json(h)===json(b),'Headers must match.');a.push(...more)}
+ if(k==='dedup')a=[...new Map(a.map(r=>[json(r),r])).values()]
+ if(k==='clean')[h,...a]=rows.map(row=>row.map(v=>typeof v==='string'?v.trim().replace(/\s+/g,' '):v))
+ if(k==='sort')a.sort((a,b)=>String(a[col]).localeCompare(String(b[col]),undefined,{numeric:true})*(o.order==='Descending'?-1:1))
+ if(k==='filter')a=a.filter(r=>String(r[col]).toLowerCase().includes(o.find.toLowerCase()))
+ if(k==='transpose')return xlsx(h.map((_,i)=>rows.map(r=>r[i])))
+ const numeric=v=>String(v).trim()!==''&&Number.isFinite(+v)
+ if(k==='stats'){
+  const b=a.map(r=>r[col]).filter(numeric).map(Number).sort((a,b)=>a-b),n=b.length
+  check(n,'Select a numeric column.')
+  const mean=b.reduce((a,b)=>a+b,0)/n
+  return `Column  ${h[col]}\nCount  ${n}\nMean  ${mean}\nMedian  ${(b[Math.floor(n/2)]+b[Math.floor((n-1)/2)])/2}\nRange  ${b[0]} to ${b[n-1]}\nPopulation standard deviation  ${Math.sqrt(b.reduce((s,v)=>s+(v-mean)**2,0)/n)}`
+ }
+ if(k==='group'||k==='splitrows'){
+  const g=new Map(),idx=k==='group'?o.group-1:col
+  check(idx<max,'Choose a valid grouping column.')
+  for(const r of a){if(!g.has(r[idx]))g.set(r[idx],[]);g.get(r[idx]).push(r)}
+  if(k==='group')return xlsx([[h[idx],'Total'],...[...g].map(([k,a])=>[k,a.reduce((s,r)=>s+(numeric(r[col])?+r[col]:0),0)])])
+  const z=new JSZip();let i=0;check(g.size&&g.size<=200,'Choose 1 to 200 groups.')
+  for(const [k,r] of g)z.file(++i+'-'+String(k).replace(/[^\p{L}\d-]/gu,'_').slice(0,40)+'.csv',csv([h,...r]))
+  return pack(z)
+ }
+ return xlsx([h,...a])
+}
+
+async function study(k,o,files){
+ const f=files[0],s=o.text||'',a=lines(o.lines||s),words=s.trim().split(/\s+/).filter(Boolean)
+ switch(k){
+ case 'hash':return (await Promise.all(files.map(async f=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('')+'  '+f.name))).join('\n')
+ case 'verify':{let [a,b]=await Promise.all(files.map(bytes));return a.length===b.length&&a.every((n,i)=>n===b[i])?'Identical file contents.':'These files differ.'}
+ case 'count':return `Words  ${words.length}\nCharacters  ${[...s].length}\nNonempty lines  ${a.length}\nReading time  ${Math.ceil(words.length/o.speed*60)} seconds`
+ case 'freq':{const counts=new Map();for(const w of s.toLowerCase().match(/[\p{L}\p{N}\p{M}]+/gu)||[])counts.set(w,1+(counts.get(w)||0));return csv([['Word','Count'],...[...counts].sort((a,b)=>b[1]-a[1]).slice(0,o.limit)])}
+ case 'cards':case 'minutes':{
+  const rows=[k==='cards'?['Question','Answer']:['Owner','Task','Due'],...a.map(v=>v.split('|').map(x=>x.trim()))]
+  check(rows.every(r=>r.length===rows[0].length&&r.every(Boolean)),'Check the number of fields separated by | in each line.')
+  return k==='cards'?csv(rows):xlsx(rows)
+ }
+ case 'exam':{
+  const [h,...rows]=readCSV(await f.text()),z=new JSZip(),i=h.indexOf('Question'),j=h.indexOf('Answer')
+  check(i>=0&&j>=0&&rows.length,'Use Question and Answer as column names.')
+  for(let [c,k] of [[i,'Questions'],[j,'Answer key']])z.file(k+'.txt',k+'\n\n'+rows.map((r,n)=>(n+1)+'. '+r[c]).join('\n\n'))
+  return pack(z)
+ }
+ case 'average':{
+  let total=0,w=0
+  for(const row of a){let r=row.split(',');let [x,y]=r.map(Number);check(r.length===2&&r.every(x=>x.trim())&&x>=0&&x<=100&&y>0&&isFinite(y),'Use score (0 to 100), weight (>0).');total+=x*y;w+=y}
+  return 'Weighted grade  '+(total/w).toFixed(2)+'%'
+ }
+ case 'attendance':{
+  let {attended:x,held:y,target:t}=o;check(x<=y&&y>0,'Attended cannot exceed classes held.')
+  return 'Current attendance  '+(100*x/y).toFixed(2)+'%\n'+(x*100>=t*y?'Target reached.':t===100?'Perfect attendance cannot be reached after a missed class.':'Attend the next '+Math.ceil((t*y-100*x)/(100-t))+' classes to reach '+t+'%.')
+ }
+ case 'plan':return csv([['Date','Topics'],...Array.from({length:o.days},(_,i)=>[new Date(Date.parse(o.date)+86400000*i).toISOString().slice(0,10),a.filter((_,j)=>j%o.days===i).join(' · ')||a[i%a.length]])])
+ case 'textclean':return a.map(x=>x.normalize('NFC').replace(/\s+/g,' ')).join('\n')
+ case 'unique':{let seen=new Set();return a.filter(x=>{let k=x.toLowerCase();if(!seen.has(k)){seen.add(k);return true}}).join('\n')}
+ case 'references':return a.sort((a,b)=>a.localeCompare(b)).join('\n')
+ default:throw Error('Unsupported action.')
+ }
+}
+function canvas(w,h,bg){
+ check(w>0&&h>0&&w*h<=18000000&&Math.max(w,h)<=12500,'Image too large. Choose a smaller size or lower DPI.')
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h))
+ if(bg){const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
+ return c
+}
+async function picture(f){
+ let im=await createImageBitmap(f)
+ check(im.width*im.height<33000000,'Choose an image below 33 megapixels.');return im
+}
+function fit(w,h,W,H){let k=Math.min(W/w,H/h);return [w*k,h*k]}
+const encode=(c,format='png',q=.89)=>new Promise((resolve,reject)=>c.toBlob(b=>b&&b.type===types[format]?resolve(b):reject(Error('This format is unavailable. Try PNG.')),types[format],q))
+async function insertPage(pdf,c,W,H,q=.9){
+ const img=await pdf.embedJpg(await (await encode(c,'jpg',q)).arrayBuffer()),p=pdf.addPage([W,H])
+ const [w,h]=fit(c.width,c.height,W,H)
+ p.drawImage(img,{width:w,height:h,x:(W-w)/2,y:(H-h)/2})
+ check(pdf.getPageCount()<=100,'Use up to 100 pages.');return p
+}
+async function pictures(k,o,files){
+ const z=new JSZip(),pdf=await PDF.create(),pages=[],fmt=o.format||(k==='jpgsmall'?'jpg':'png'),f=files[0]
+ const grid=k==='contact'?canvas(320*o.cols,256*Math.ceil(files.length/o.cols),'white'):null
+ for(let [i,file] of files.entries()){
+  const im=await picture(file),w=im.width,h=im.height
+  if(k==='imgmeta'){im.close();return json({format:ext(f),width:w,height:h,bytes:f.size,megapixels:w*h/1e6,aspectRatio:w/h})}
+  let W=w,H=h
+  if(['batch','imgsize'].includes(k))[W,H]=o.mode==='Exact'?[o.w,o.h]:fit(w,h,o.w,o.h)
+  if(k==='imgcrop'){let [a,b]=o.ratio.split(':').map(Number);[W,H]=fit(a,b,w,h)}
+  if(k==='imgturn'&&o.angle!='180')[W,H]=[h,w]
+  if(k==='imgpad'){W+=2*o.pad;H+=2*o.pad}
+  if(grid){let [x,y]=fit(w,h,300,236);grid.getContext('2d').drawImage(im,i%o.cols*320+(320-x)/2,Math.floor(i/o.cols)*256+(256-y)/2,x,y);im.close();continue}
+  const c=canvas(W,H,o.color||(fmt==='jpg'||['imgpdf','pptphoto','docpic','imgdiff'].includes(k)?'white':null)),g=c.getContext('2d',{willReadFrequently:true})
+  g.save();g.translate(c.width/2,c.height/2)
+  if(k==='imgturn')g.rotate(Number(o.angle)*Math.PI/180)
+  if(k==='mirror')g.scale(o.axis==='Horizontal'?-1:1,o.axis==='Vertical'?-1:1)
+  const [dw,dh]=['batch','imgsize'].includes(k)?[c.width,c.height]:[w,h]
+  g.imageSmoothingQuality='high';g.drawImage(im,-dw/2,-dh/2,dw,dh);g.restore();im.close()
+  if(['scan','sharp','contrast','imgdiff'].includes(k)){
+   let pixels=g.getImageData(0,0,w,h),d=pixels.data,raw=k==='sharp'?d.slice():null
+   if(k==='imgdiff'){
+    const b=await picture(files[1]);check(b.width===w&&b.height===h,'Use two images of the same dimensions.');g.fillStyle='white';g.fillRect(0,0,w,h);g.drawImage(b,0,0);b.close();raw=g.getImageData(0,0,w,h).data
+   }
+   for(let j=0;j<d.length;j+=4){
+    if(k==='scan')d[j]=d[j+1]=d[j+2]=d[j]*.299+d[j+1]*.587+d[j+2]*.114<o.level?0:255
+    else for(let l=j;l<j+3;l++){
+     if(k==='sharp'&&j>=4*w&&j<d.length-4*w&&j%(4*w)>0&&j%(4*w)<4*w-4)d[l]+=o.amount/100*(raw[l]-(raw[l-4]+raw[l+4]+raw[l-w*4]+raw[l+w*4])/4)
+     if(k==='contrast')d[l]=(d[l]*o.light/100-128)*o.contrast/100+128
+     if(k==='imgdiff')d[l]=Math.abs(d[l]-raw[l])
+    }
+   }
+   g.putImageData(pixels,0,0)
+  }
+  if(k==='imgpdf')await insertPage(pdf,c,...(o.mode==='A4'?[595,842]:o.mode==='Letter'?[612,792]:[w*.75,h*.75]))
+  else if(k==='batch')z.file((i+1)+'.png',await (await encode(c)).arrayBuffer())
+  else if(['pptphoto','docpic'].includes(k))pages.push({pic:c.toDataURL('image/jpeg',.91),w,h,caption:file.name})
+  else return encode(c,fmt,(o.quality||92)/100)
+  c.width=0
+ }
+ if(grid)return encode(grid)
+ if(k==='imgpdf')return pdf.save()
+ if(k==='docpic')return word([{title:o.title},...pages])
+ if(k==='pptphoto')return slides(o.ratio,pages)
+ return pack(z)
+}
+async function word(blocks){
+ if(!window.docx)await script('/assets/docx.js')
+ const {Document,Paragraph,HeadingLevel,ImageRun,Packer}=window.docx
+ let i=0,children=[]
+ for(const b of blocks){
+  if(b.pic){
+   let [width,height]=fit(b.w,b.h,578,735)
+   children.push(new Paragraph({pageBreakBefore:i++>0,children:[new ImageRun({type:'jpg',data:b.pic,transformation:{width,height}})]}))
+   if(b.caption)children.push(new Paragraph({text:b.caption}))
+  }else if(b.title)children.push(new Paragraph({text:b.title,heading:HeadingLevel.HEADING_1}))
+  else children.push(new Paragraph({text:String(b)}))
+ }
+ return Packer.toBlob(new Document({creator:'Paperdesk',sections:[{children}]}))
+}
+async function slides(ratio,blocks){
+ let P=(await import('./assets/slides.mjs')).default,p=new P()
+ const [width,height]=Array.isArray(ratio)?ratio:({'4:3':[10,7.5],'16:10':[12,7.5],'1:1':[9,9],'9:16':[7.5,13.333],'A4 portrait':[8.27,11.69]})[ratio]||[13.333,7.5]
+ p.defineLayout({name:'CUSTOM',width,height});p.layout='CUSTOM';p.author='Paperdesk'
+ check(blocks.length&&blocks.length<=100,'Choose between 1 and 100 slides.')
+ for(const b of blocks){
+  const slide=p.addSlide()
+  if(b.pic){let [w,h]=fit(b.w,b.h,width,height);slide.addImage({data:b.pic,x:(width-w)/2,y:(height-h)/2,w,h});continue}
+  const [title,...body]=String(b).trim().split(/\r?\n/)
+  slide.addText(title,{x:.6,y:.52,w:width-1.2,h:1.04,fontSize:32,bold:true,color:'174838',fit:'shrink'})
+  slide.addText(body.join('\n'),{x:.6,y:1.7,w:width-1.2,h:height-2.2,fontSize:21,color:'243D37',valign:'top',fit:'shrink'})
+ }
+ return p.write({outputType:'blob'})
+}
+function wrap(g,text,max){
+ let row='',out=[]
+ for(const word of String(text).split(/(\s+)/)){
+  if(g.measureText(row+word).width<=max){row+=word;continue}
+  if(row.trim())out.push(row.trimEnd());row=''
+  for(const c of word.trimStart()){
+   if(row&&g.measureText(row+c).width>max){out.push(row);row=''}
+   row+=c
+  }
+ }
+ out.push(row);return out
+}
+async function print(blocks,dims={}){
+ const pdf=await PDF.create(),W=dims.w||595,H=dims.h||842,L=dims.left??48,R=dims.right??48,T=dims.top??48,B=dims.bottom??48,width=W-L-R
+ check(width>80&&H-T-B>100,'Margins leave too little space on the page.')
+ const latin=await pdf.embedFont(StandardFonts.Helvetica)
+ let c,g,y,ink=false,layer=[]
+ function start(){c=canvas(W*2,H*2,'white');g=c.getContext('2d');g.scale(2,2);g.textBaseline='top';y=T}
+ function draw(s,x,top,size){
+  g.fillText(s,x,top)
+  if(s.trim()&&/^[\x20-\x7e\u00a0-\u00ff\u2013-\u2014\u2018\u2019\u201c\u201d]+$/.test(s)){
+   const adjusted=g.measureText(s).width/latin.widthOfTextAtSize(s,1)
+   if(isFinite(adjusted)&&adjusted>0)layer.push([s,{font:latin,size:adjusted,x,y:H-top-size*.86,opacity:0}])
+  }
+ }
+ async function page(){const p=await insertPage(pdf,c,W,H,.95);for(const [s,opt] of layer)p.drawText(s,opt);layer=[];c.width=0;start()}
+ start()
+ for(let b of blocks){
+  if(b.pageBreak&&y>T)await page()
+  if(b.image){
+   let im=await picture(b.image),[w,h]=fit(im.width,im.height,Math.min(width,b.width||width),H-T-B)
+   if(y+h>H-B&&y>T)await page()
+   g.drawImage(im,L,y,w,h);im.close();y+=h+7;ink=true;continue
+  }
+  if(b.cells){
+   let cols=b.cells.length;if(!cols)continue
+   check(cols<=14,'For a readable PDF, use up to 14 columns.')
+   const cw=width/cols,font=(b.heading?'bold ':'')+(cols>7?8:10)+'px Arial'
+   g.font=font;const parts=b.cells.map(s=>wrap(g,s,cw-10)),n=Math.max(...parts.map(a=>a.length))
+   for(let pos=0;pos<n;){
+    if(y+23>H-B)await page()
+    let take=Math.min(n-pos,Math.max(1,Math.floor((H-B-y-10)/13))),h=10+take*13
+    g.font=font;g.lineWidth=.6;g.strokeStyle='#b4c4c2'
+    parts.forEach((lines,i)=>{let x=L+i*cw;g.fillStyle=b.heading?'#e4efec':'#fff';g.fillRect(x,y,cw,h);g.strokeRect(x,y,cw,h);g.fillStyle='#192924';lines.slice(pos,pos+take).forEach((line,j)=>draw(line,x+5,y+5+j*13,cols>7?8:10))})
+    y+=h;pos+=take;ink=true
+   }
+   continue
+  }
+  let size=Math.min(80,Math.max(6,b.size||(b.heading?19:11.5))),font=(b.italic?'italic ':'')+(b.bold||b.heading?'bold ':'')+size+'px '+(b.font||'Arial')+',sans-serif'
+  g.font=font
+  for(const para of (b.text||'').split('\n'))for(const row of wrap(g,para,width)){
+   if(y+size*1.32>H-B)await page()
+   g.font=font;g.fillStyle=b.color||'#15191e'
+   const gap=width-g.measureText(row).width
+   draw(row,L+(b.align==='center'?gap/2:b.align==='right'?gap:0),y,size)
+   y+=size*1.32;if(row.trim())ink=true
+  }
+  y+=b.heading?10:5
+ }
+ check(ink,'No printable text, images or tables were found.')
+ await page();c.width=0;return pdf.save()
+}
+
+const textOf=(x,tag)=>all(x,tag).map(val).join('')
+const tableRows=x=>all(x,'w:tr').map(r=>all(r,'w:tc').map(c=>all(c,'w:p').map(p=>textOf(p,'w:t')).join(' ')))
+const styleName=p=>at(first(p,'w:pStyle'),'w:val')||''
+const colorOf=s=>/^[a-f\d]{6}$/i.test(s)?'#'+s:undefined
+async function officeImage(z,links,shape){
+ const path=links[at(first(shape,'a:blip'),'r:embed')]
+ if(!path||!/\.(jpe?g|png|bmp|webp)$/i.test(path)||!z.file(path))return
+ return new Blob([await z.file(path).async('uint8array')],{type:'image/'+path.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg')})
+}
+async function printDoc(z,doc){
+ const blocks=[],links=await rels(z,'word/document.xml')
+ const size=first(doc,'w:pgSz'),m=first(doc,'w:pgMar'),dims={w:+at(size,'w:w')/20,h:+at(size,'w:h')/20}
+ for(const x of ['left','right','top','bottom'])if(at(m,'w:'+x))dims[x]=Math.max(0,+at(m,'w:'+x)/20)
+ for(const p of first(doc,'w:body').elements){
+  if(p.name==='w:tbl'){tableRows(p).forEach((cells,i)=>blocks.push({cells,heading:i===0}));continue}
+  if(p.name!=='w:p')continue
+  const prop=child(first(p,'w:r'),'w:rPr'),style=styleName(p),heading=/^(title|heading)/i.test(style)
+  let text='',pageBreak=!!first(p,'w:pageBreakBefore')
+  for(const r of all(p,'w:r'))for(const n of r.elements){
+   if(n.name==='w:t')text+=val(n)
+   if(n.name==='w:tab')text+='    '
+   if(n.name==='w:br'){if(at(n,'w:type')==='page'){if(text)blocks.push({text});text='';pageBreak=true}else text+='\n'}
+  }
+  const drawings=all(p,'w:drawing')
+  if(text||!drawings.length)blocks.push({text,heading,pageBreak,align:at(first(p,'w:jc'),'w:val'),font:at(first(prop,'w:rFonts'),'w:ascii')?.replace(/[^a-zA-Z0-9 ]/g,''),size:Number(at(first(prop,'w:sz'),'w:val'))/2||(/heading2/i.test(style)?15:undefined),bold:!!child(prop,'w:b'),italic:!!child(prop,'w:i'),color:colorOf(at(child(prop,'w:color'),'w:val'))})
+  for(let pic of drawings){const image=await officeImage(z,links,pic);if(image)blocks.push({image,width:+at(first(pic,'wp:extent'),'cx')/12700})}
+ }
+ return print(blocks,dims)
+}
+function editRuns(xml,slide,idx,id,o,items){
+ const tag=slide?'a:':'w:'
+ all(xml,tag+'p').forEach((p,i)=>{
+  let j=0
+  for(const r of all(p,tag+'r'))for(const n of r.elements.filter(n=>n.name===tag+'t')){
+   const key=idx+'.'+i+'.'+j++,text=val(n),e=o.edits?.[key],prop=child(r,tag+'rPr')
+   const flag=s=>slide?at(prop,s)==='1':!!child(prop,'w:'+s)&&at(child(prop,'w:'+s),'w:val')!=='0'
+   if(text)items.push({key,text,bold:flag('b'),italic:flag('i'),size:(slide?Number(at(prop,'sz'))/100:Number(at(child(prop,'w:sz'),'w:val'))/2)||'',font:slide?at(child(prop,'a:latin'),'typeface'):at(child(prop,'w:rFonts'),'w:ascii'),color:colorOf(slide?at(first(prop,'a:srgbClr'),'val'):at(child(prop,'w:color'),'w:val'))})
+   if(id==='docclean')set(n,text.replace(/[ \t]+/g,' '))
+   if(['docfind','pptfind'].includes(id))set(n,text.split(o.find).join(o.replace))
+   const change=id==='docfont'?o:e
+   if(!change)continue
+   if(e){set(n,e.text);if(!slide)(n.attributes??={})['xml:space']='preserve'}
+   const pr=ensure(r,tag+'rPr',{},true)
+   for(const [k,n] of [['bold','b'],['italic','i']])if(change[k]!=null){
+    if(slide)pr.attributes[n]=change[k]?'1':'0'
+    else ensure(pr,'w:'+n,{'w:val':change[k]?'1':'0'})
+   }
+   if(change.size){check(+change.size>0&&+change.size<=300,'Choose a size from 1 to 300.');if(slide)pr.attributes.sz=Math.round(+change.size*100);else ensure(pr,'w:sz',{'w:val':Math.round(+change.size*2)})}
+   if(change.font){if(slide)ensure(pr,'a:latin',{typeface:change.font});else ensure(pr,'w:rFonts',{'w:ascii':change.font,'w:hAnsi':change.font})}
+   if(change.color){
+    if(slide)ensure(pr,'a:solidFill',{},true).elements=[el('a:srgbClr',{val:change.color.slice(1)})]
+    else ensure(pr,'w:color',{'w:val':change.color.slice(1)})
+   }
+  }
+  if(id==='docclean')ensure(ensure(p,'w:pPr',{},true),'w:spacing',{'w:after':20*o.space})
+ })
+}
+async function office(id,o,files,action){
+ const f=files[0],z=await archive(f),out=new JSZip(),items=[]
+ if(id==='docimgs'){
+  let i=0
+  for(let path of Object.keys(z.files))if(/^(word|ppt|xl)\/media\/[^/]+\.(png|jpg|jpeg|gif|bmp|webp|tif|tiff|emf|wmf|mp3|mp4)$/i.test(path))out.file('media-'+(++i)+'.'+path.split('.').pop(),await z.file(path).async('uint8array'))
+  check(i,'No supported embedded media found.');return pack(out)
+ }
+ if(id==='officeprops'){const p='docProps/core.xml',xml=await read(z,p);first(xml,'cp:coreProperties').elements=[];save(z,p,xml);return pack(z)}
+ if(id==='officezip'){const buf=await pack(z);return buf.length<f.size?buf:f}
+ if(ext(f)==='pptx')return slideTask(z,id,o,action)
+ const path='word/document.xml',doc=await read(z,path),paras=all(doc,'w:p')
+ if(id==='docx2pdf')return printDoc(z,doc)
+ if(id==='doctxt')return paras.map(p=>textOf(p,'w:t')).join('\n')
+ if(id==='docoutline')return paras.filter(p=>/^heading/i.test(styleName(p))).map(p=>'#'.repeat(Math.min(6,+styleName(p).match(/\d+/)?.[0]||1))+' '+textOf(p,'w:t')).join('\n')
+ if(id==='doctables'){const tables=all(doc,'w:tbl');check(tables.length,'No tables found.');tables.forEach((t,i)=>out.file('Table-'+(i+1)+'.csv',csv(tableRows(t))));return pack(out)}
+ if(id==='docmargin')for(let part of all(doc,'w:sectPr'))ensure(part,'w:pgMar',Object.fromEntries(['top','bottom','left','right'].map(k=>['w:'+k,Math.round(o.mm*1440/25.4)])))
+ if(id==='docappend'){
+  const b=first(doc,'w:body'),sect=child(b,'w:sectPr')
+  const add=[o.title,...o.body.split('\n')].map((s,i)=>{
+   const p=el('w:p')
+   if(i===0){const pr=ensure(p,'w:pPr');ensure(pr,'w:pStyle',{'w:val':'Heading1'});ensure(pr,'w:pageBreakBefore')}
+   set(ensure(ensure(p,'w:r'),'w:t'),s);return p
+  })
+  b.elements.splice(sect?b.elements.indexOf(sect):b.elements.length,0,...add)
+ }
+ if(id==='docletter'){
+  const [h,...rows]=readCSV(await files[1].text()),nodes=all(doc,'w:t'),original=nodes.map(val)
+  check(rows.length&&rows.length<=50&&rows.length*f.size<=45000000,'Use at most 50 letters and 45 MB combined.')
+  let i=0
+  for(let row of rows){
+   nodes.forEach((n,j)=>set(n,original[j].replace(/\{\{([^}]+)\}\}/g,(m,k)=>row[h.indexOf(k)]??m)))
+   save(z,path,doc);out.file('Letter-'+(++i)+'.docx',await pack(z))
+  }
+  return pack(out)
+ }
+ editRuns(doc,false,0,id,o,items)
+ if(action==='inspect')return {items,layout:await wordLayout(doc,z)}
+ save(z,path,doc);return pack(z)
+}
+async function drawSlide(z,doc,links,pdf,W,H){
+ const c=canvas(W*2,H*2,colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val'))||'white'),g=c.getContext('2d')
+ g.scale(2,2);g.textBaseline='top';let count=0
+ for(const shape of first(doc,'p:spTree').elements){
+  const pos=first(shape,'a:off'),box=first(shape,'a:ext')
+  const x=+at(pos,'x')/12700||0,y=+at(pos,'y')/12700||0,w=+at(box,'cx')/12700||W,h=+at(box,'cy')/12700||H
+  if(shape.name==='p:pic'){let f=await officeImage(z,links,shape);if(f){let im=await picture(f);g.drawImage(im,x,y,w,h);im.close();count++}}
+  if(shape.name!=='p:sp')continue
+  const fill=colorOf(at(first(child(child(shape,'p:spPr'),'a:solidFill'),'a:srgbClr'),'val'))
+  if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
+  let top=y+4
+  for(let p of all(shape,'a:p')){
+   const pr=first(p,'a:rPr')||first(p,'a:defRPr'),size=+at(pr,'sz')/100||18
+   g.font=(at(pr,'b')==='1'?'bold ':'')+size+'px Arial'
+   g.fillStyle=colorOf(at(first(pr,'a:srgbClr'),'val'))||'#202830'
+   let text=textOf(p,'a:t');if(text)count++
+   for(const line of wrap(g,text,w-8)){g.fillText(line,x+5,top);top+=size*1.2}
+  }
+ }
+ check(count,'A slide contains no supported objects. Use the desktop converter for complex decks.')
+ await insertPage(pdf,c,W,H,.94);c.width=0
+}
+async function slideTask(z,id,o,action){
+ const path='ppt/presentation.xml',deck=await read(z,path),rel=await rels(z,path),size=first(deck,'p:sldSz')
+ const layouts=[],W=+at(size,'cx')/12700,H=+at(size,'cy')/12700,list=all(deck,'p:sldId'),items=[],texts=[],notes=[],handout=[],pdf=await PDF.create()
+ check(list.length&&list.length<=100,'Choose a presentation with 1 to 100 slides.')
+ if(id==='pptpick'){
+  const order=pageList(o.slides,list.length)
+  check(order.length===new Set(order).size,'Use each slide number once.')
+  first(deck,'p:sldIdLst').elements=order.map(i=>list[i]);save(z,path,deck);return pack(z)
+ }
+ for(const [i,s] of list.entries()){
+  const file=rel[at(s,'r:id')],doc=await read(z,file),links=await rels(z,file)
+  if(id==='pptx2pdf'){await drawSlide(z,doc,links,pdf,W,H);continue}
+  const block=all(doc,'a:p').map(p=>textOf(p,'a:t')).filter(Boolean).join('\n')
+  texts.push('Slide '+(i+1)+'\n'+block)
+  const notePath=Object.values(links).find(v=>v.startsWith('ppt/notesSlides/notesSlide'))
+  let note=''
+  if(notePath&&z.file(notePath)){
+   const nx=await read(z,notePath)
+   for(const sp of all(nx,'p:sp'))if(at(first(sp,'p:ph'),'type')==='body'){
+    note+=all(sp,'a:p').map(p=>textOf(p,'a:t')).join('\n')
+    if(id==='pptclear')all(sp,'a:t').forEach(t=>set(t,''))
+   }
+   if(id==='pptclear')save(z,notePath,nx)
+  }
+  notes.push('Slide '+(i+1)+'\n'+(note||'No notes'))
+  handout.push({title:'Slide '+(i+1)},...block.split('\n'));if(o.notes==='Include'&&note)handout.push(...note.split('\n'))
+  if(action==='inspect')layouts.push(await slideLayout(doc,W,H,z,links))
+  editRuns(doc,true,i,id,o,items)
+  if(id==='pptbg')ensure(first(doc,'p:cSld'),'p:bg',{},true).elements=[el('p:bgPr',{},[el('a:solidFill',{},[el('a:srgbClr',{val:o.color.slice(1)})])])]
+  if(['pptpage','ppttag'].includes(id)){
+   const n=Math.max(1,...all(doc,'p:cNvPr').map(e=>+at(e,'id')))+1
+   const label=id==='ppttag'?o.text:String(o.start+i)
+   const shape=parse(`<p:sp><p:nvSpPr><p:cNvPr id="${n}" name="Paperdesk ${n}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="254000" y="${Math.round((H-33)*12700)}"/><a:ext cx="${Math.round((W-40)*12700)}" cy="340000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="r"/><a:r><a:rPr sz="1300"><a:solidFill><a:srgbClr val="${o.color?.slice(1)||'313D43'}"/></a:solidFill></a:rPr><a:t>${escape(label)}</a:t></a:r></a:p></p:txBody></p:sp>`)
+   first(doc,'p:spTree').elements.push(shape.elements[0])
+  }
+  save(z,file,doc)
+ }
+ if(action==='inspect')return {items,layouts}
+ if(id==='ppttxt')return texts.join('\n\n')
+ if(id==='pptnotes')return notes.join('\n\n')
+ if(id==='pptword')return word(handout)
+ if(id==='pptx2pdf')return pdf.save()
+ return pack(z)
+}
+
+export async function readPDF(f,fn,password){
+ const lib=await import('./assets/pdf.min.mjs')
+ lib.GlobalWorkerOptions.workerSrc=new URL('./assets/pdf.worker.min.mjs',import.meta.url).href
+ const assets=new URL('./assets/',import.meta.url).href
+ const task=lib.getDocument({password,data:await bytes(f),standardFontDataUrl:(assets.startsWith('file:')?new URL(assets).pathname:assets)+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false,enableXfa:false,maxImageSize:36000000})
+ try{const d=await task.promise;check(d.numPages<=100,'Use a PDF of up to 100 pages.');return await fn(d)}
+ finally{await task.destroy()}
+}
+export async function render(doc,n,dpi){
+ const p=await doc.getPage(n),v=p.getViewport({scale:dpi/72}),c=canvas(v.width,v.height,'white')
+ await p.render({canvasContext:c.getContext('2d'),viewport:v,background:'#ffffff'}).promise
+ p.cleanup();return c
+}
+function pageList(s,n){
+ if(!s||s.trim().toLowerCase()==='all')return Array.from({length:n},(_,i)=>i)
+ let out=[]
+ for(let part of s.split(',')){
+  const match=part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/)
+  check(match,'Use page numbers such as 1,3-5.')
+  let a=+match[1],b=+(match[2]??a)
+  check(a>0&&b>=a&&b<=n&&out.length+b-a<200,'Choose pages between 1 and '+n+'.')
+  for(let i=a;i<=b;i++)out.push(i-1)
+ }
+ return out
+}
+async function readText(page){
+ const a=(await page.getTextContent()).items.filter(i=>typeof i.str==='string')
+ let s='',y
+ for(const i of a){const next=i.transform[5];if(y!=null&&Math.abs(next-y)>3&&!s.endsWith('\n'))s+='\n';s+=i.str+(i.hasEOL?'\n':' ');y=next}
+ return s.trim()
+}
+async function renderTask(id,o,f){
+ return readPDF(f,async doc=>{
+  const out=await PDF.create(),z=new JSZip(),blocks=[],rows=[id==='index'?['Page','Width (pt)','Height (pt)','Rotation','Words','Links']:id==='links'?['Page','Link or destination']:['Page','Author','Type','Comment']]
+  let ratio,texts=[],keep=[]
+  for(let n=1;n<=doc.numPages;n++){
+   const p=await doc.getPage(n),{width:w,height:h}=p.getViewport({scale:1})
+   ratio??=[w/72,h/72]
+   if(['index','links','notes'].includes(id)){
+    const anns=await p.getAnnotations(),links=anns.filter(a=>a.subtype==='Link')
+    if(id==='index')rows.push([n,w,h,p.rotate,(await readText(p)).split(/\s+/).filter(Boolean).length,links.length])
+    if(id==='links')for(let a of links)rows.push([n,a.url||a.unsafeUrl||json(a.dest)||''])
+    if(id==='notes')for(let a of anns)if(a.contentsObj?.str)rows.push([n,a.titleObj?.str||'',a.subtype,a.contentsObj.str])
+    continue
+   }
+   if(['compare','pdftxt'].includes(id)||o.mode?.startsWith('Editable')){
+    const text=await readText(p);texts.push(text)
+    if(id==='pdfdoc')blocks.push(...text.split('\n'),'')
+    if(id==='pdfppt')blocks.push(text||'Slide '+n)
+    continue
+   }
+   const c=await render(doc,n,id==='trimblank'?42:o.dpi||120)
+   if(id==='pdfpics')z.file('Page-'+n+'.'+o.format,await (await encode(c,o.format)).arrayBuffer())
+   else if(['pdfdoc','pdfppt'].includes(id))blocks.push({pic:c.toDataURL('image/jpeg',.93),w:c.width,h:c.height})
+   else if(id==='trimblank'){
+    let d=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+    if(d.some(x=>x<246))keep.push(n-1)
+   }else{
+    if(id==='graypdf'){let g=c.getContext('2d'),x=g.getImageData(0,0,c.width,c.height),d=x.data;for(let j=0;j<d.length;j+=4)d[j]=d[j+1]=d[j+2]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;g.putImageData(x,0,0)}
+    await insertPage(out,c,w,h,(o.quality||92)/100)
+   }
+   c.width=0
+  }
+  if(['index','links','notes'].includes(id))return csv(rows)
+  if(texts.length)check(texts.some(t=>t.trim()),'No selectable text. Try Scan to text for printed English.')
+  if(id==='pdftxt'||id==='compare')return texts.join('\n\n')
+  if(id==='pdfdoc')return word(blocks)
+  if(id==='pdfppt')return slides(ratio,blocks)
+  if(id==='pdfpics')return pack(z)
+  if(id==='trimblank')return selectPages(await PDF.load(await bytes(f)),keep)
+  const data=await out.save()
+  return id==='compress'&&data.length>=f.size?f:data
+ })
+}
+async function selectPages(doc,indices){
+ check(indices.length,'Keep at least one page.')
+ const out=await PDF.create()
+ for(const p of await out.copyPages(doc,indices))out.addPage(p)
+ return out.save()
+}
+async function pdfJob(id,o,files){
+ const f=files[0]
+ if(['index','links','notes','pdftxt','pdfdoc','pdfppt','pdfpics','trimblank','graypdf','raster','compress','flatten'].includes(id))return renderTask(id,o,f)
+ if(id==='compare'){
+  const [a,b]=await Promise.all(files.map(async f=>(await renderTask(id,o,f)).split('\n')))
+  let result=[]
+  for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!==b[i])result.push('Line '+(i+1)+'\n- '+(a[i]||'')+'\n+ '+(b[i]||''))
+  return result.join('\n\n')||'Both text layers match.'
+ }
+ const load=async f=>{const pdf=await PDF.load(await bytes(f),{updateMetadata:false});check(pdf.getPageCount()<=100,'Use files of up to 100 pages.');return pdf}
+ if(['merge','alternate'].includes(id)){
+  const out=await PDF.create(),sets=[]
+  for(const file of files){let d=await load(file);sets.push(await out.copyPages(d,d.getPageIndices()))}
+  if(id==='merge')sets.flat().forEach(p=>out.addPage(p))
+  else for(let i=0;i<Math.max(...sets.map(a=>a.length));i++)for(let s of sets)if(s[i])out.addPage(s[i])
+  check(out.getPageCount()<=200,'Merge up to 200 pages at a time.');return out.save()
+ }
+ const doc=await load(f),indices=doc.getPageIndices(),n=indices.length,selected=pageList(o.pages,n),pages=doc.getPages()
+ if(['order','extract','delete','reverse'].includes(id))return selectPages(doc,id==='reverse'?indices.reverse():id==='delete'?indices.filter(i=>!selected.includes(i)):selected)
+ if(id==='split'||id==='evenodd'){
+  const z=new JSZip()
+  if(id==='split')for(let i=0;i<n;i+=o.count)z.file('Pages-'+(i+1)+'-'+Math.min(n,i+o.count)+'.pdf',await selectPages(doc,indices.slice(i,i+o.count)))
+  else for(let i of [0,1])if(n>i)z.file(i?'Even.pdf':'Odd.pdf',await selectPages(doc,indices.filter(j=>j%2===i)))
+  return pack(z)
+ }
+ if(id==='blank'){check(o.after<=n,'Choose an existing page.');let {width,height}=pages[Math.max(0,o.after-1)].getSize();doc.insertPage(o.after,[width,height])}
+ if(id==='metadata'){doc.setAuthor(o.author);doc.setTitle(o.title);doc.setSubject(o.subject)}
+ if(id==='wipe'){
+  const ref=doc.context.trailerInfo.Info
+  if(ref)doc.context.delete(ref)
+  delete doc.context.trailerInfo.Info
+  let meta=doc.catalog.get(key('Metadata'));if(meta)doc.context.delete(meta)
+  doc.catalog.delete(key('Metadata'))
+ }
+ if(['nup','resize','cut'].includes(id)){
+  const out=await PDF.create()
+  let [W,H]=({letter:[612,792],legal:[612,1008],a3:[842,1191]})[o.paper]||[595,842],per=+o.per||1,p
+  if(o.orientation==='Landscape'||per===2)[W,H]=[H,W]
+  for(const [i,pg] of pages.entries()){
+   check(pg.getRotation().angle===0,'Use upright pages or rasterize the PDF first.')
+   const {width:w,height:h}=pg.getSize()
+   if(id==='cut'){
+    for(let j=0;j<2;j++){let page=out.addPage([w/2,h]);if(pg.node.Contents())page.drawPage(await out.embedPage(pg),{x:-j*w/2,y:0})}
+    continue
+   }
+   if(i%per===0)p=out.addPage([W,H])
+   if(!pg.node.Contents())continue
+   let cw=per>1?W/2:W,ch=per===4?H/2:H,[dw,dh]=fit(w,h,cw,ch)
+   p.drawPage(await out.embedPage(pg),{x:(i%per%2)*cw+(cw-dw)/2,y:H-Math.floor(i%per/2)*ch-(ch+dh)/2,width:dw,height:dh})
+  }
+  return out.save()
+ }
+ let img,font
+ if(id==='stamp')img=await (ext(files[1])==='png'?doc.embedPng(await bytes(files[1])):doc.embedJpg(await bytes(files[1])))
+ if(['addtext','watermark','header','pagenum'].includes(id))font=await doc.embedFont(StandardFonts.Helvetica)
+ const color=rgb(...(o.color||'#24332c').slice(1).match(/../g).map(v=>parseInt(v,16)/255))
+ for(let i of new Set(selected)){
+  const p=pages[i],{width:w,height:h}=p.getSize()
+  if(id==='rotate')p.setRotation(degrees(p.getRotation().angle+Number(o.angle)))
+  if(id==='crop'){let m=o.margin;check(2*m<Math.min(w,h),'Reduce the crop margin.');p.setCropBox(m,m,w-2*m,h-2*m)}
+  if(img){let [width,height]=fit(img.width,img.height,Math.min(w-36,o.width),h-36);p.drawImage(img,{x:w-width-18,y:18,width,height})}
+  if(font){
+   const text=id==='pagenum'?String(o.start+i):o.text
+   let size=o.size||(id==='watermark'?Math.min(66,(w*.78)/font.widthOfTextAtSize(text,1)):11)
+   let width=font.widthOfTextAtSize(text,size)
+   let x=o.x??(w-width)/2,y=id==='addtext'?h-o.y:id==='watermark'?h/2-size/3:o.side==='Top'?h-30:20
+   check(x>=0&&x+width<=w&&y>=0&&y+size<=h,'Position or text falls outside the page. Reduce the text or size.')
+   p.drawText(text,{font,x,y,color,size,opacity:(o.opacity??100)/100})
+  }
+  if(id==='sticky'){
+   let ref=doc.context.register(doc.context.obj({Type:'Annot',Subtype:'Text',Rect:[25,h-55,45,h-35],Contents:PDFHexString.fromText(o.note),T:PDFHexString.fromText('Paperdesk'),Name:'Comment',Open:false}))
+   p.node.addAnnot(ref)
+  }
+  if(['unlink','unannotate'].includes(id)){
+   let a=p.node.Annots()
+   if(a)for(let j=a.size()-1;j>=0;j--){const annot=a.lookup(j,PDFDict),sub=annot.get(key('Subtype'))?.toString()
+    if(id==='unlink'?sub==='/Link':!['/Link','/Widget'].includes(sub))a.remove(j)}
+  }
+ }
+ const data=await doc.save({useObjectStreams:true})
+ return id==='compact'&&data.length>=f.size?f:data
+}
+async function recognize(f){
+ if(!window.Tesseract)await script('/assets/tesseract.min.js')
+ const root=new URL('./assets',import.meta.url).href
+ const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'/worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'/tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+ try{
+  await worker.setParameters({tessedit_pageseg_mode:'3'})
+  if(ext(f)!=='pdf')return (await worker.recognize(f)).data.text.trim()
+  return await readPDF(f,async doc=>{
+   check(doc.numPages<=15,'Read up to 15 PDF pages at a time.')
+   const text=[]
+   for(let i=1;i<=doc.numPages;i++){let c=await render(doc,i,175);text.push((await worker.recognize(c)).data.text);c.width=0}
+   return text.join('\n\n').trim()
+  })
+ }finally{await worker.terminate()}
+}
+
+// OpenDocument interchange. Only package parts are read, never external relationships.
+const officeNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const wNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+const pkgNS='http://schemas.openxmlformats.org/package/2006/relationships'
+const paragraphStrings=p=>p.elements.filter(x=>['text:p','text:h'].includes(x.name)).map(odText)
+function odText(n){
+ if(n.type==='text')return n.text
+ if(n.name==='text:s')return ' '.repeat(Math.min(300,Math.max(1,+at(n,'text:c')||1)))
+ if(n.name==='text:tab')return '\t'
+ if(n.name==='text:line-break')return '\n'
+ return (n.elements||[]).map(odText).join('')
+}
+function odRows(t){
+ let rows=[],count=0
+ for(const tr of all(t,'table:table-row')){
+  let r=[]
+  for(const cell of tr.elements.filter(e=>e.name==='table:table-cell'||e.name==='table:covered-table-cell')){
+   const number=at(cell,'office:value'),x=number!=null&&isFinite(+number)?+number:paragraphStrings(cell).join(' '),repeat=+at(cell,'table:number-columns-repeated')||1
+   if(repeat>1000&&x==='')continue
+   check(r.length+repeat<=1000,'Too many repeated columns.')
+   for(let i=0;i<repeat;i++)r.push(x)
+  }
+  while(r.length&&r.at(-1)==='')r.pop()
+  if(!r.length)continue
+  let times=+at(tr,'table:number-rows-repeated')||1
+  check((count+=r.length*times)<200000&&times<50000,'Too many spreadsheet cells.')
+  for(let i=0;i<times;i++)rows.push(r)
+ }
+ return rows
+}
+function odPackage(kind,body){
+ const z=new JSZip(),mime='application/vnd.oasis.opendocument.'+kind,prefix='urn:oasis:names:tc:opendocument:xmlns:'
+ const ns=['office','text','table','draw','presentation','style','fo','svg'].map(x=>' xmlns:'+x+'="'+prefix+({draw:'drawing',fo:'xsl-fo-compatible',svg:'svg-compatible'}[x]||x)+':1.0"').join('')
+ z.file('mimetype',mime,{compression:'STORE'})
+ const styles=kind==='presentation'?'<style:page-layout style:name="wide"><style:page-layout-properties fo:page-width="33.87cm" fo:page-height="19.05cm" style:print-orientation="landscape"/></style:page-layout>':''
+ z.file('styles.xml',head+`<office:document-styles${ns} office:version="1.3"><office:styles><style:style style:name="Title" style:family="paragraph"><style:text-properties fo:font-size="30pt" fo:font-weight="bold" fo:color="#27395d"/></style:style><style:style style:name="Body" style:family="paragraph"><style:text-properties fo:font-size="18pt"/></style:style></office:styles><office:automatic-styles>${styles}</office:automatic-styles>${styles?'<office:master-styles><style:master-page style:name="Main" style:page-layout-name="wide"/></office:master-styles>':''}</office:document-styles>`)
+ z.file('content.xml',head+`<office:document-content${ns} office:version="1.3"><office:body><office:${kind}>${body}</office:${kind}></office:body></office:document-content>`)
+ z.file('META-INF/manifest.xml',head+`<manifest:manifest xmlns:manifest="${prefix}manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mime}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`)
+ return pack(z)
+}
+function odGrid(rows,name){
+ const n=rows.reduce((s,r)=>Math.max(s,r.length),0)
+ check(n,'No table values found.')
+ return `<table:table table:name="${name}"><table:table-column table:number-columns-repeated="${n}"/>`+rows.map(r=>'<table:table-row>'+Array.from({length:n},(_,i)=>`<table:table-cell office:value-type="${typeof r[i]==='number'?'float" office:value="'+r[i]:'string'}"><text:p>${escape(r[i])}</text:p></table:table-cell>`).join('')+'</table:table-row>').join('')+'</table:table>'
+}
+async function convertOffice(k,f){
+ if(k==='xlsx2ods')return odPackage('spreadsheet',odGrid(await table(f,k,{}),'Sheet1'))
+ const z=await archive(f)
+ if(k==='pptx2odp'){
+  const path='ppt/presentation.xml',deck=await read(z,path),links=await rels(z,path),out=[]
+  for(const s of all(deck,'p:sldId')){
+   const slide=await read(z,links[at(s,'r:id')])
+   const [title,...body]=all(first(slide,'p:spTree'),'a:p').map(p=>textOf(p,'a:t')).filter(Boolean)
+   const box=(y,style,txt)=>`<draw:frame svg:x="2cm" svg:y="${y}cm" svg:width="29cm" svg:height="${y===2?3:12}cm"><draw:text-box>${txt.map(x=>'<text:p text:style-name="'+style+'">'+escape(x)+'</text:p>').join('')}</draw:text-box></draw:frame>`
+   out.push(`<draw:page draw:name="Slide ${out.length+1}" draw:master-page-name="Main">${box(2,'Title',[title||''])}${box(5,'Body',body)}</draw:page>`)
+  }
+  return odPackage('presentation',out.join(''))
+ }
+ const blocks=[]
+ if(k.startsWith('docx')){
+  const root=first(await read(z,'word/document.xml'),'w:body')
+  let i=0
+  for(const node of root.elements){
+   if(node.name==='w:p')blocks.push({text:textOf(node,'w:t'),heading:/^(title|heading)/i.test(styleName(node))})
+   if(node.name==='w:tbl')blocks.push({rows:tableRows(node)})
+  }
+  if(k==='docx2odt')return odPackage('text',blocks.map(b=>b.rows?odGrid(b.rows,'Table'+(++i)):b.heading?'<text:h text:outline-level="1">'+escape(b.text)+'</text:h>':'<text:p>'+escape(b.text)+'</text:p>').join(''))
+  const rtf=s=>s.replace(/[\\{}]/g,'\\$&').replace(/[^\x00-\x7f]/g,c=>'\\u'+(c.charCodeAt(0)<<16>>16)+'?').replace(/\t/g,'\\tab ')
+  return '{\\rtf1\\ansi\\uc1\\deff0{\\fonttbl{\\f0 Arial;}}\\f0\\fs22 '+blocks.map(b=>(b.heading?'\\b\\fs32 ':'')+rtf(b.rows?b.rows.map(r=>r.join('\t')).join('\n'):b.text).replaceAll('\n','\\par ')+(b.heading?'\\b0\\fs22 ':'')+'\\par\n').join('')+'}'
+ }
+ const body=first(await read(z,'content.xml'),'office:body')
+ if(k.startsWith('ods')){
+  const rows=odRows(first(body,'table:table'))
+  return k==='ods2xlsx'?xlsx(rows):print(rows.map((cells,i)=>({cells,heading:i===0})))
+ }
+ if(k.startsWith('odp')){
+  const pages=all(body,'draw:page').map(p=>p.elements.filter(e=>e.name!=='presentation:notes').flatMap(e=>all(e,'text:p').map(odText)).filter(s=>s.trim()))
+  check(pages.some(a=>a.length),'No slide text found.')
+  if(k==='odp2pptx')return slides('16:9',pages.map(p=>p.join('\n')))
+  return print(pages.flatMap((a,i)=>(a.length?a:[' ']).map((text,j)=>({text,pageBreak:i>0&&j===0,heading:!j,size:j?19:32}))),{w:960,h:540})
+ }
+ for(const node of first(body,'office:text').elements){
+  if(node.name==='text:h'||node.name==='text:p')blocks.push({text:odText(node),heading:node.name==='text:h'})
+  if(node.name==='table:table')odRows(node).forEach((cells,i)=>blocks.push({cells,heading:!i}))
+  if(['text:list','text:section'].includes(node.name))all(node,'text:p').forEach(p=>blocks.push({text:odText(p)}))
+ }
+ check(blocks.length,'No readable paragraphs.')
+ if(k==='odt2pdf')return print(blocks)
+ return word(blocks.map(b=>b.cells?b.cells.join('     '):b.heading&&b.text?{title:b.text}:b.text))
+}
+async function headers(f,o){
+ const z=await archive(f),path='word/document.xml',rp='word/_rels/document.xml.rels',cp='[Content_Types].xml'
+ const doc=await read(z,path),links=await read(z,rp),ct=await read(z,cp)
+ const body=first(doc,'w:body'),parts=all(doc,'w:sectPr')
+ if(!parts.length)parts.push(ensure(body,'w:sectPr'))
+ for(const type of ['footer','header']){
+  const name=type==='header'?'hdr':'ftr',s='w:'+type+'Reference',id='rPaperdesk'+name,file='paperdesk-'+type+'.xml'
+  const root=first(links,'Relationships')
+  root.elements=root.elements.filter(e=>at(e,'Id')!==id)
+  root.elements.push(el('Relationship',{Id:id,Type:officeNS+'/'+type,Target:file}))
+  const types=first(ct,'Types');types.elements=types.elements.filter(e=>at(e,'PartName')!=='/word/'+file)
+  types.elements.push(el('Override',{PartName:'/word/'+file,ContentType:'application/vnd.openxmlformats-officedocument.wordprocessingml.'+type+'+xml'}))
+  z.file('word/'+file,head+`<w:${name} xmlns:w="${wNS}"><w:p><w:r><w:t>${escape(o[type])}</w:t></w:r></w:p></w:${name}>`)
+  for(const part of parts){
+   part.elements=part.elements.filter(e=>!(e.name===s&&at(e,'w:type')==='default'))
+   part.elements.unshift(el(s,{'w:type':'default','r:id':id,'xmlns:r':officeNS}))
+  }
+ }
+ save(z,path,doc);save(z,rp,links);save(z,cp,ct);return pack(z)
+}
+async function alterSlides(f,o,k){
+ const z=await archive(f),path='ppt/presentation.xml',rp='ppt/_rels/presentation.xml.rels',cp='[Content_Types].xml',deck=await read(z,path)
+ const list=first(deck,'p:sldIdLst'),ids=all(list,'p:sldId')
+ check(ids.length&&ids.length<=100,'Choose a presentation with 1 to 100 slides.')
+ if(k==='pptsplit'){
+  check(f.size*ids.length<=70000000,'Split a smaller deck or fewer slides.')
+  const result=new JSZip()
+  for(const [i,slide] of ids.entries()){
+   list.elements=[slide];save(z,path,deck);result.file('Slide-'+(i+1)+'.pptx',await pack(z))
+  }
+  return pack(result)
+ }
+ const links=await read(z,rp),ct=await read(z,cp),last=(await rels(z,path))[at(ids.at(-1),'r:id')],size=first(deck,'p:sldSz')
+ const layout=Object.values(await rels(z,last)).find(v=>v.startsWith('ppt/slideLayouts/'))||'ppt/slideLayouts/slideLayout1.xml'
+ const W=+at(size,'cx')/914400,H=+at(size,'cy')/914400
+ const gen=await archive(await slides([W,H],[o.title+'\n'+o.body]))
+ let i=ids.length+1;while(z.file('ppt/slides/slide'+i+'.xml'))i++
+ let id='rPaperdesk'+i
+ const filename='slides/slide'+i+'.xml'
+ z.file('ppt/'+filename,await gen.file('ppt/slides/slide1.xml').async('string'))
+ z.file('ppt/slides/_rels/slide'+i+'.xml.rels',head+`<Relationships xmlns="${pkgNS}"><Relationship Id="rId1" Type="${officeNS}/slideLayout" Target="/${escape(layout)}"/></Relationships>`)
+ list.elements.push(el('p:sldId',{id:1+Math.max(...ids.map(x=>+at(x,'id'))),'r:id':id}))
+ first(links,'Relationships').elements.push(el('Relationship',{Id:id,Type:officeNS+'/slide',Target:filename}))
+ first(ct,'Types').elements.push(el('Override',{PartName:'/ppt/'+filename,ContentType:'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'}))
+ save(z,path,deck);save(z,rp,links);save(z,cp,ct);return pack(z)
+}
+async function pngDpi(f,dpi){
+ const im=await picture(f),c=canvas(im.width,im.height)
+ c.getContext('2d').drawImage(im,0,0);im.close()
+ const src=await bytes(await encode(c)),v=new DataView(src.buffer),chunk=new Uint8Array(21),b=new DataView(chunk.buffer)
+ b.setUint32(0,9);chunk.set([112,72,89,115],4);b.setUint32(8,Math.round(dpi/.0254));b.setUint32(12,Math.round(dpi/.0254));chunk[16]=1
+ let crc=-1
+ for(let x of chunk.slice(4,17)){crc^=x;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ b.setUint32(17,~crc)
+ let pieces=[src.slice(0,33),chunk]
+ for(let i=33;i<src.length;){let end=i+v.getUint32(i)+12;if(v.getUint32(i+4)!==0x70485973)pieces.push(src.slice(i,end));i=end}
+ return new Blob(pieces)
+}
+async function wordLayout(doc,z){
+ const images=await rels(z,'word/document.xml')
+ const ps=all(doc,'w:p'),rows=[]
+ for(const x of first(doc,'w:body').elements){
+  if(x.name==='w:p')rows.push({i:ps.indexOf(x),style:styleName(x),align:at(first(x,'w:jc'),'w:val')})
+  if(x.name==='w:p')for(const pic of all(x,'w:drawing')){
+   const image=await officeImage(z,images,pic)
+   if(image)rows.push({image,width:+at(first(pic,'wp:extent'),'cx')/12700||220})
+  }
+  if(x.name==='w:tbl')rows.push({table:all(x,'w:tr').map(tr=>all(tr,'w:tc').map(tc=>all(tc,'w:p').map(p=>ps.indexOf(p))))})
+ }
+ return rows
+}
+async function slideLayout(doc,W,H,z,links){
+ const pictures=[]
+ for(const x of all(doc,'p:pic')){
+  const image=await officeImage(z,links,x),pos=first(x,'a:off'),box=first(x,'a:ext')
+  if(image)pictures.push({image,x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
+ }
+ const ps=all(doc,'a:p')
+ return {pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
+  const pos=first(shape,'a:off'),box=first(shape,'a:ext'),pr=first(shape,'a:defRPr')
+  return {x:pos?+at(pos,'x')/12700:40,y:pos?+at(pos,'y')/12700:40+80*j,w:+at(box,'cx')/12700||W-80,h:+at(box,'cy')/12700||60,size:+at(pr,'sz')/100||(j?18:30),bold:at(pr,'b')==='1',color:colorOf(at(first(pr,'a:srgbClr'),'val')),ps:all(shape,'a:p').map(p=>ps.indexOf(p))}
+ })}
+}
+
+async function extension(k,f,o,action){
+ if(k==='lock')return (await import('./protect.js')).protect(f,o.password)
+ if(k==='dochead')return headers(f,o)
+ if(k==='pptadd'||k==='pptsplit')return alterSlides(f,o,k)
+ if(k==='imgdpi')return pngDpi(f,o.dpi)
+ if(k.includes('2'))return convertOffice(k,f)
+ if(k==='searchpdf')return searchable(f)
+ if(k==='pdfedit')return action==='inspect'?readPDF(f,d=>pageModel(d,o.page||0)):editedPDF(f,o.edits||{})
+ if(k==='pdfimgs')return extractPictures(f)
+ if(k==='pdfxls')return pdfTables(f)
+ if(k==='unlock'){
+  check(o.password,'Enter the current password.')
+  return readPDF(f,async doc=>{
+   const pdf=await PDF.create()
+   for(let i=1;i<=doc.numPages;i++){
+    const c=await render(doc,i,144)
+    await insertPage(pdf,c,c.width/2,c.height/2,.94);c.width=0
+   }
+   return pdf.save()
+  },o.password)
+ }
+ const doc=await PDF.load(await bytes(f),{updateMetadata:false}),ctx=doc.context,pages=doc.getPages(),cat=doc.catalog
+ check(pages.length<=100,'Use up to 100 pages.')
+ if(k==='tabs'){
+  const outline=ctx.obj({Type:'Outlines'}),root=ctx.register(outline)
+  const titles=lines(o.list).map(line=>{
+   const m=line.match(/^(\d+)\s*\|\s*(.+)$/)
+   check(m&&pages[+m[1]-1]&&m[2].trim(),'Enter a valid page number and title, separated by |.')
+   const b=ctx.obj({Title:PDFHexString.fromText(m[2].trim()),Parent:root,Dest:[pages[+m[1]-1].ref,'Fit']})
+   return [b,ctx.register(b)]
+  })
+  check(titles.length>0&&titles.length<1000,'Enter 1–999 bookmarks.')
+  titles.forEach(([b],i)=>{if(i)b.set(key('Prev'),titles[i-1][1]);if(i<titles.length-1)b.set(key('Next'),titles[i+1][1])})
+  outline.set(key('First'),titles[0][1]);outline.set(key('Last'),titles.at(-1)[1]);outline.set(key('Count'),ctx.obj(titles.length))
+  cat.set(key('Outlines'),root);cat.set(key('PageMode'),key('UseOutlines'))
+ }else if(k==='detach'||k==='audit'){
+  const names=cat.lookup(key('Names')),inventory={pages:pages.length,links:0,fields:0,annotations:0,embeddedFiles:0,scriptMarkers:0,warning:'Counts are informational and do not establish safety.'}
+  for(const [,obj] of ctx.enumerateIndirectObjects()){
+   const d=obj.dict||obj
+   if(!(d instanceof PDFDict))continue
+   if(String(d.get(key('Type')))==='/EmbeddedFile')inventory.embeddedFiles++
+   if(d.has(key('JS'))||String(d.get(key('S')))==='/JavaScript')inventory.scriptMarkers++
+  }
+  if(k==='detach'){names?.delete(key('EmbeddedFiles'));cat.delete(key('AF'))}
+  for(const p of pages){
+   const a=p.node.Annots()
+   if(k==='detach')p.node.delete(key('AF'))
+   for(let j=(a?.size()||0)-1;j>=0;j--){
+    const type=String(a.lookup(j,PDFDict).get(key('Subtype')))
+    inventory.annotations++
+    if(type==='/Link')inventory.links++
+    if(type==='/Widget')inventory.fields++
+    if(k==='detach'&&type==='/FileAttachment')a.remove(j)
+   }
+  }
+  if(k==='audit')return json(inventory)
+  // Remove now-unreachable file streams during serialization.
+  const live=new Set()
+  function visit(item){
+   if(!item||live.has(item))return
+   live.add(item)
+   if(item instanceof PDFLib.PDFRef)visit(ctx.lookup(item))
+   else if(item instanceof PDFDict)item.entries().forEach(([,v])=>visit(v))
+   else if(item instanceof PDFLib.PDFArray)item.asArray().forEach(visit)
+   else if(item.dict)visit(item.dict)
+  }
+  Object.values(ctx.trailerInfo).forEach(visit)
+  for(const [ref] of ctx.enumerateIndirectObjects())if(!live.has(ref))ctx.delete(ref)
+ }else if(k==='fonts'){
+  const rows=[['Page','Resource','Font','Type','Encoding','Embedded']]
+  pages.forEach((p,i)=>{
+   const seen=new Set()
+   function inspect(r){
+    if(!r||seen.has(r))return
+    seen.add(r)
+    for(const [name,ref] of r.lookup(key('Font'))?.entries()||[]){
+     const font=ctx.lookup(ref),sub=font.lookup(key('DescendantFonts'))?.lookup(0)||font,desc=sub.lookup(key('FontDescriptor'))
+     const field=x=>String(font.get(key(x))||'').slice(0,160).replace(/^\//,'')
+     rows.push([i+1,String(name),field('BaseFont'),field('Subtype'),field('Encoding'),['FontFile','FontFile2','FontFile3'].some(x=>desc?.has(key(x)))?'yes':'no'])
+    }
+    for(const [,ref] of r.lookup(key('XObject'))?.entries()||[])inspect(ctx.lookup(ref).dict?.lookup(key('Resources')))
+   }
+   inspect(p.node.Resources())
+  })
+  return csv(rows)
+ }else if(['redact','highlight','underline','strike'].includes(k)){
+  const out=await PDF.create(),wanted=new Set(pageList(o.pages,pages.length)),str=o.phrase.toLowerCase()
+  check(str.length,'Enter text to find.')
+  let count=0
+  await readPDF(f,async d=>{
+   for(const i of wanted){
+    const p=await d.getPage(i+1),model=await pageModel(d,i),view=p.getViewport({scale:1})
+    let c,g
+    if(k==='redact'){c=await render(d,i+1,144);g=c.getContext('2d');g.scale(2,2);g.fillStyle='#000'}
+    for(const r of model.items){
+     const s=r.text.toLowerCase()
+     for(let j=s.indexOf(str);j!==-1;j=s.indexOf(str,j+str.length)){
+      const measure=canvas(1,1).getContext('2d');measure.font=fontCSS(r)
+      const scale=r.w/Math.max(.01,measure.measureText(r.text).width)
+      let x=r.x+measure.measureText(r.text.slice(0,j)).width*scale-1,y=r.y,w=measure.measureText(r.text.slice(j,j+str.length)).width*scale+2,h=r.h
+      if(k==='redact'){
+       // Cover the complete text run so character-width estimates cannot leave part of a match.
+       g.fillRect(r.x-3,r.y-3,r.w+6,r.h+6)
+      }else{
+       const points=[...view.convertToPdfPoint(x,y),...view.convertToPdfPoint(x+w,y),...view.convertToPdfPoint(x,y+h),...view.convertToPdfPoint(x+w,y+h)]
+       const xs=points.filter((_,j)=>j%2===0),ys=points.filter((_,j)=>j%2===1)
+       const annotation=ctx.obj({Type:'Annot',Subtype:{highlight:'Highlight',underline:'Underline',strike:'StrikeOut'}[k],Rect:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],QuadPoints:points,C:o.color.slice(1).match(/../g).map(v=>parseInt(v,16)/255),CA:k==='highlight'?.42:1,F:4})
+       pages[i].node.addAnnot(ctx.register(annotation))
+      }
+      count++
+     }
+    }
+    if(c){await insertPage(out,c,view.width,view.height,.94);c.width=0}
+   }
+  })
+  check(count,'No matching horizontal text found. Check the phrase and pages.')
+  if(k==='redact')return out.save()
+ }else throw Error('This action is unavailable.')
+ return doc.save()
+}
+async function extractPictures(f){
+ const {OPS,ImageKind}=await import('./assets/pdf.min.mjs')
+ return readPDF(f,async d=>{
+  const z=new JSZip(),seen=new Set();let n=0,size=0
+  for(let i=1;i<=d.numPages;i++){
+   const p=await d.getPage(i),list=await p.getOperatorList()
+   for(const [j,fn] of list.fnArray.entries()){
+    if(![OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintImageXObjectRepeat].includes(fn))continue
+    const ref=list.argsArray[j][0]
+    const im=typeof ref==='string'?await new Promise(resolve=>(ref.startsWith('g_')?p.commonObjs:p.objs).get(ref,resolve)):ref
+    if(!im||seen.has(im))continue
+    seen.add(im)
+    const c=canvas(im.width,im.height),g=c.getContext('2d'),data=im.data
+    if(im.bitmap)g.drawImage(im.bitmap,0,0)
+    else if(data){
+     const image=g.createImageData(im.width,im.height),a=image.data
+     if(im.kind===ImageKind.RGBA_32BPP)a.set(data)
+     else for(let l=0;l<im.width*im.height;l++){
+      if(im.kind===ImageKind.RGB_24BPP){a[l*4]=data[l*3];a[l*4+1]=data[l*3+1];a[l*4+2]=data[l*3+2]}
+      else {let x=l%im.width,y=Math.floor(l/im.width);a[l*4]=a[l*4+1]=a[l*4+2]=data[y*Math.ceil(im.width/8)+(x>>3)]&(128>>(x%8))?255:0}
+      a[l*4+3]=255
+     }
+     g.putImageData(image,0,0)
+    }else continue
+    const b=await encode(c);check((size+=b.size)<100000000,'Too many embedded images. Split the PDF first.')
+    z.file('Page-'+i+'-image-'+(++n)+'.png',await b.arrayBuffer());c.width=0
+   }
+  }
+  check(n,'No embedded raster images found. Use PDF to PNG for whole pages.');return pack(z)
+ })
+}
+async function pdfTables(f){
+ const tables=[]
+ await readPDF(f,async doc=>{
+  for(let i=0;i<doc.numPages;i++){
+   const {items}=await pageModel(doc,i),rows=[]
+   for(const item of items.sort((a,b)=>a.baseline-b.baseline||a.x-b.x)){
+    if(!rows.length||Math.abs(rows.at(-1)[0].baseline-item.baseline)>3)rows.push([])
+    rows.at(-1).push(item)
+   }
+   let seq=[]
+   function flush(){if(seq.length>1)tables.push(seq.map(r=>r.map(x=>/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(x.text)?Number(x.text):x.text)));seq=[]}
+   for(const row of rows){
+    row.sort((a,b)=>a.x-b.x)
+    if(row.length<2){flush();continue}
+    if(seq.length&&(row.length!==seq[0].length||row.some((x,i)=>Math.abs(x.x-seq[0][i].x)>38)||row[0].baseline-seq.at(-1)[0].baseline>85))flush()
+    seq.push(row)
+   }
+   flush()
+  }
+ })
+ check(tables.length,'No aligned table detected. Try a PDF with selectable rows and columns.')
+ const book=await JSZip.loadAsync(await xlsx(tables[0]))
+ const wb=await read(book,'xl/workbook.xml'),rel=await read(book,'xl/_rels/workbook.xml.rels'),ct=await read(book,'[Content_Types].xml')
+ for(let i=2;i<=tables.length;i++){
+  const name='worksheets/sheet'+i+'.xml',id='rId'+i
+  const sub=await JSZip.loadAsync(await xlsx(tables[i-1]))
+  book.file('xl/'+name,await sub.file('xl/worksheets/sheet1.xml').async('string'))
+  first(wb,'sheets').elements.push(el('sheet',{name:'Table '+i,sheetId:i,'r:id':id}))
+  first(rel,'Relationships').elements.push(el('Relationship',{Id:id,Type:officeNS+'/worksheet',Target:name}))
+  first(ct,'Types').elements.push(el('Override',{PartName:'/xl/'+name,ContentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml'}))
+ }
+ save(book,'xl/workbook.xml',wb);save(book,'xl/_rels/workbook.xml.rels',rel);save(book,'[Content_Types].xml',ct)
+ return pack(book)
+}
+function searchLayer(p,font,items,H){
+ for(const r of items){
+  const text=r.text?.replace(/[\t\r\n]/g,' ')
+  if(!text?.trim())continue
+  let width
+  try{width=font.widthOfTextAtSize(text,1)}catch{continue}
+  if(width>0&&r.w>0)p.drawText(text,{font,x:r.x,y:H-r.baseline,size:r.w/width,opacity:0})
+ }
+}
+async function searchable(f){
+ if(!window.Tesseract)await script('/assets/tesseract.min.js')
+ const root=new URL('./assets',import.meta.url).href
+ const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'/worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'/tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+ const pdf=await PDF.create(),font=await pdf.embedFont(StandardFonts.Helvetica)
+ let count=0
+ async function scan(c,scale){
+  let p=await insertPage(pdf,c,c.width/scale,c.height/scale,.94)
+  const {data}=await worker.recognize(c,{}, {text:true,blocks:true})
+  const rows=[]
+  for(const block of data.blocks||[])for(const para of block.paragraphs)for(const line of para.lines){
+   const {x0,x1,y1}=line.bbox
+   rows.push({text:line.text.trim(),x:x0/scale,w:(x1-x0)/scale,baseline:y1/scale})
+  }
+  searchLayer(p,font,rows,c.height/scale);count+=rows.length;c.width=0
+ }
+ try{
+  await worker.setParameters({tessedit_pageseg_mode:'3'})
+  if(ext(f)==='pdf')await readPDF(f,async doc=>{
+   check(doc.numPages<=15,'Choose up to 15 pages.')
+   for(let i=1;i<=doc.numPages;i++)await scan(await render(doc,i,180),2.5)
+  })
+  else{const im=await picture(f),c=canvas(im.width,im.height,'white');c.getContext('2d').drawImage(im,0,0);im.close();await scan(c,2)}
+  check(count,'No readable English text found.');return pdf.save()
+ }finally{await worker.terminate()}
+}
+
+export const fontCSS=r=>(r.italic?'italic ':'')+(r.bold?'bold ':'')+r.size+'px '+(r.font||'Arial')+',sans-serif'
+export async function pageModel(doc,index){
+ const {OPS,Util}=await import('./assets/pdf.min.mjs'),page=await doc.getPage(index+1),view=page.getViewport({scale:1})
+ const list=await page.getOperatorList(),content=await page.getTextContent(),ops=[],stack=[]
+ let state={color:'#202438',invisible:false}
+ for(const [n,fn] of list.fnArray.entries()){
+  let a=list.argsArray[n]
+  if(fn===OPS.save)stack.push({...state})
+  if(fn===OPS.restore)state=stack.pop()||state
+  if(fn===OPS.setTextRenderingMode)state.invisible=a[0]===3
+  if(fn===OPS.setFillRGBColor)state.color=colorOf(String(a[0]).replace('#',''))||'#202438'
+  if(fn===OPS.setGState)for(const pair of a[0]||[])if(pair[0]==='ca')state.invisible=pair[1]===0
+  if(fn===OPS.showText||fn===OPS.showSpacedText){
+   const text=a[0].map(v=>v.unicode||'').join('').replace(/\s+/g,' ').trim()
+   if(text)ops.push({text,n,...state})
+  }
+ }
+ const items=[];let cursor=0
+ for(const t of content.items){
+  if(!t.str?.trim()||!t.width)continue
+  const tr=Util.transform(view.transform,t.transform)
+  if(Math.abs(tr[1])>.1||tr[0]<=0||Math.abs(tr[2])>1)continue
+  let font
+  if(page.commonObjs.has(t.fontName))font=page.commonObjs.get(t.fontName)
+  const name=font?.name||content.styles[t.fontName]?.fontFamily||''
+  const size=Math.max(1,Math.hypot(tr[2],tr[3])),x=tr[4],baseline=tr[5]
+  const at=ops.slice(cursor,cursor+10).findIndex(op=>op.text===t.str.trim().replace(/\s+/g,' '))
+  const op=at<0?null:ops[cursor+at]
+  if(op)cursor+=at+1
+  const fallback=/courier|mono/i.test(name)?'Courier New':/times|^serif/i.test(name)?'Times New Roman':'Arial'
+  items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:op?.color||'#202438',op:op&&!op.invisible?op.n:null})
+ }
+ return {items,w:view.width,h:view.height,count:doc.numPages,index}
+}
+export async function pdfSurface(doc,model,changes={},scale=1.6){
+ const p=await doc.getPage(model.index+1),view=p.getViewport({scale}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
+ const edited=model.items.filter(r=>changes[r.key]),skip=new Set(edited.filter(r=>r.op!=null).map(r=>r.op))
+ await p.render({canvasContext:g,viewport:view,background:'white',operationsFilter:skip.size?i=>!skip.has(i):undefined}).promise
+ for(const r of edited)if(r.op==null){
+  const x=Math.max(0,Math.floor(r.x*scale)-2),y=Math.max(0,Math.floor(r.y*scale)-1)
+  const col=g.getImageData(x,y,1,1).data
+  g.fillStyle='rgb('+col.slice(0,3).join(',')+')';g.fillRect(r.x*scale-1,r.y*scale-1,r.w*scale+2,r.h*scale+2)
+ }
+ return c
+}
+export function drawMarks(g,marks){
+ for(const r of marks){
+  g.save()
+  if(r.kind==='pen'){
+   g.lineCap='round';g.lineJoin='round';g.strokeStyle=r.color;g.lineWidth=r.thick||2
+   g.beginPath();r.points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()
+  }else if(r.kind==='highlight'){
+   g.globalAlpha=.35;g.fillStyle=r.color;g.fillRect(r.x,r.y,r.w,r.h)
+  }else if(r.kind==='rect'){
+   g.strokeStyle=r.color;g.lineWidth=2;g.strokeRect(r.x,r.y,r.w,r.h)
+  }else if(r.text){
+   g.fillStyle=r.color;g.font=fontCSS(r);g.textBaseline='alphabetic';g.fillText(r.text,r.x,r.baseline)
+  }
+  g.restore()
+ }
+}
+export function activeMarks(model,edits){
+ return [...model.items.filter(r=>edits[r.key]).map(r=>({...r,...edits[r.key]})),...Object.values(edits).filter(r=>r.added&&r.page===model.index)]
+}
+async function editedPDF(f,edits){
+ const src=await PDF.load(await bytes(f)),out=await PDF.create(),font=await out.embedFont(StandardFonts.Helvetica)
+ await readPDF(f,async doc=>{
+  for(let i=0;i<doc.numPages;i++){
+   if(!Object.keys(edits).some(k=>k.startsWith(i+'.'))){out.addPage((await out.copyPages(src,[i]))[0]);continue}
+   const m=await pageModel(doc,i),scale=Math.min(2.6,Math.sqrt(15500000/(m.w*m.h))),c=await pdfSurface(doc,m,edits,scale),g=c.getContext('2d')
+   const marks=activeMarks(m,edits)
+   g.scale(scale,scale);drawMarks(g,marks)
+   const img=await out.embedPng(await bytes(await encode(c)))
+   const p=out.addPage([m.w,m.h]);p.drawImage(img,{width:m.w,height:m.h})
+   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text).map(r=>{g.font=fontCSS(r);return {...r,w:g.measureText(r.text).width}})]
+   searchLayer(p,font,layer.sort((a,b)=>a.baseline-b.baseline||a.x-b.x),m.h)
+   c.width=0
+  }
+ })
+ return out.save()
+}
