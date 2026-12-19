@@ -1,3 +1,4 @@
+import {translateUI} from './language.js?v=154f0a8c9ba8'
 import {browserJob} from './engine.js?v=fff95ec48064'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=1b2eebba5717'
 import {symbols,toolIcon} from './icons.js?v=a114f026e6da'
@@ -94,6 +95,7 @@ function nav(){
   const count=counts[i]??catalog.filter(t=>t.group===g).length
   return (i===4?'<div class="kicker">Categories</div>':'')+`<button class="navitem ${selected?'selected':''}" ${selected?'aria-current="page"':''} data-nav="${esc(g)}">${ic(marks[i])}${esc(g)}<span class="num">${count}</span></button>`
  }).join('')
+ translateUI()
 }
 function star(t){return `<button class="iconbtn star ${stars.has(t.id)?'active':''}" data-star="${t.id}" aria-pressed="${stars.has(t.id)}" aria-label="Favorite ${esc(t.title)}">${ic('star',17)}</button>`}
 function draw(){
@@ -114,6 +116,7 @@ function draw(){
  <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
  <section class="grid">${cards||'<div class="empty">No matching tools found. <button class="soft" data-nav="All tools">Show all tools</button></div>'}</section>
 `
+ translateUI()
  if(home){
   $('openAny').onclick=()=>pickEditor()
   $('demo').onclick=()=>startWorkshop('pdfedit',null,true)

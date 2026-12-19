@@ -21,7 +21,8 @@ function update(path, assets) {
 }
 
 update('dist/workshop.js', ['engine.js'])
-update('dist/app.js', ['engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
+update('dist/footer.js', ['language.js'])
+update('dist/app.js', ['language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
 for (const path of ['index.html', 'dist/index.html']) {
-  update(path, ['style.css', 'design.css', 'appearance.css', 'app.js'])
+  update(path, ['footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
 }
