@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme')==='dark'?'dark':'light'}catch{}
+</script>
 <title>Paperdesk · Document workshop</title>
-<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./design.css"><link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./design.css"><link rel="stylesheet" href="./appearance.css"><link rel="icon" href="./mark.svg">
 <script src="./assets/documents.js"></script><script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -11,11 +14,11 @@
 <aside id="side">
 <button class="brand" id="brand"><img src="./mark.svg" width="35" height="35" alt="">Paperdesk</button>
 <nav id="nav" aria-label="Tool categories"></nav>
-<button class="local" id="local"><span class="light"></span><span>Local processing<small>Files stay on your device</small></span></button>
+<button class="local" id="local" title="About Paperdesk and privacy"><span class="light"></span><span>Local processing<small>Files stay on your device</small></span></button>
 </aside>
 <button id="scrim" aria-label="Close menu"></button>
 <div class="stage">
-<header><button class="iconbtn" id="menu" aria-label="Menu"></button><div id="crumb"></div><div class="spacer"></div><label class="search" id="searchlabel"><span id="glass"></span><input type="search" id="search" aria-label="Search tools" placeholder="Search tools or formats"><kbd>/</kbd></label><button id="help" class="iconbtn" title="About Paperdesk" aria-label="Help"></button></header>
+<header><button class="iconbtn" id="menu" aria-label="Menu"></button><div id="crumb"></div><div class="spacer"></div><label class="search" id="searchlabel"><span id="glass"></span><input type="search" id="search" aria-label="Search tools" placeholder="Search tools or formats"><kbd>/</kbd></label><button id="theme" class="iconbtn theme" aria-label="Switch to dark mode"></button></header>
 <main id="main" aria-live="polite"><p>Loading your tools…</p></main>
 </div>
 </div>

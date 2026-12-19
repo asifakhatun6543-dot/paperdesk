@@ -2,14 +2,14 @@ import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fon
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
-export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample}){
+export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
  const urls=new Map()
  const root=document.createElement('div'),controller=new AbortController()
  root.className='workbench'
  document.body.append(root);document.body.classList.add('working')
- let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='edit',color='#5c4cdd',viewToken=0,exportUrl=null,originalY=window.scrollY
+ let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='edit',color='#5c4cdd',viewToken=0,exportUrl=null
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>`<div class="bar"><button class="wbrand" id="leave" title="Back to Paperdesk" aria-label="Back to Paperdesk"><img src="./mark.svg" width="32" height="32" alt="">Paperdesk</button><i></i><div class="filename">${esc(state?.file.name||'Workshop')}<small id="fileStatus">${state?fmt(state.file.size):'Choose an editor'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','pages','Download','Download edited file'):btn('cancel','close','Close')}</div>`
+ const mainBar=()=>`<div class="bar">${btn('leave','back','Back','Back to previous screen')}<span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||'Workshop')}<small id="fileStatus">${state?fmt(state.file.size):'Choose an editor'}</small></div><div class="grow"></div><button class="theme" type="button" aria-label="Change theme"></button>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):btn('cancel','close','Close')}</div>`
  function discard(){
   if(!state||(!draft&&saved===state.history[state.pos]))return true
   return confirm('Leave without downloading the latest changes? Your original file stays unchanged.')
@@ -22,17 +22,19 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
  }
  function close(){
   if(!discard())return
-  clear();controller.abort();root.remove();document.body.classList.remove('working');home();window.scrollTo(0,originalY)
+  clear();controller.abort();root.remove();document.body.classList.remove('working');home()
  }
- function choose(id=tool.id){
+ function choose(id=tool.id,logOpen=true){
   if(!discard())return
   clear();tool=tools[id]
+  if(logOpen)record(tool.id,'open')
   root.innerHTML=mainBar()+`<section class="startdesk"><h1>Document workshop</h1><p>Choose a format or drop a file to open its editor.</p>
   <div class="formats">${features.map((k,i)=>`<button data-format="${k}" class="${tool.id===k?'active':''}">${formatIcon(i)}${formatInfo[i][1]}</button>`).join('')}</div>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
   <small>Up to 30 MB · Processed on your device</small>
   <input type="file" accept=".pdf,.docx,.xlsx,.pptx" id="loadfile" hidden></div><div role="status" id="wStatus"></div></section>`
+  paintTheme()
   $('leave').onclick=$('cancel').onclick=close
   root.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>choose(b.dataset.format))
   $('browse').onclick=()=>$('loadfile').click()
@@ -47,7 +49,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   $('wStatus').textContent=s;$('wStatus').classList.toggle('problem',bad)
  }
  async function load(f){
-  const v=++seq;info('Opening document…')
+  const example=!f,v=++seq;info('Opening document…')
   try{
    if(!f){
     const path=tool.samples[0],res=await fetch('./samples/'+path);if(!res.ok)throw Error('Sample unavailable.')
@@ -61,8 +63,8 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
    if(v!==seq)return
    saved={}
    state={file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
-   board();await paint(true);if(v===seq)thumbnails(state)
-  }catch(err){if(v===seq){if(state){state=null;choose()}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
+   board();await paint(true);if(v===seq){record(tool.id,example?'sample':'file');thumbnails(state)}
+  }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
  function board(){
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx'
@@ -79,6 +81,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   <section id="props" class="props"></section>
   </div>
   <div class="deskfoot"><div id="paging">${state.count>1?'<button id="earlier">Prev</button>':''}<span id="counter"></span>${state.count>1?'<button id="later">Next</button>':''}</div><div id="wStatus" role="status"></div><div class="grow"></div><span id="changed"></span></div>`
+  paintTheme()
   $('leave').onclick=close;$('switch').onclick=()=>choose()
   $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1);$('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
@@ -148,7 +151,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   const s=state
   s.history.splice(s.pos+1);s.history.push(next);s.pos++
   if(s.history.length>101){s.history.shift();s.pos--}
-  draft=null;toolbar()
+  draft=null;toolbar();record(tool.id,'edit')
  }
  function apply(redraw=true){
   if(!draft)return true
@@ -167,6 +170,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
    const pos=state.pos+step;if(pos<0||pos>=state.history.length)return
    state.pos=pos;draft=null;info(step<0?'Change undone.':'Change restored.')
   }
+  record(tool.id,step<0?'undo':'redo')
   if(selected&&!currentItem(selected))selected=null
   toolbar();inspector();paint()
  }
@@ -392,7 +396,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
    if(exportUrl)URL.revokeObjectURL(exportUrl)
    exportUrl=URL.createObjectURL(f);a.href=exportUrl
    a.download=s.file.name.replace(/\.[^.]+$/,'')+'-edited.'+s.kind
-   root.append(a);a.click();a.remove();saved=at;toolbar();info('Download ready. Keep editing here.')
+   root.append(a);a.click();a.remove();record(tool.id,'download');saved=at;toolbar();info('Download ready. Keep editing here.')
   }catch(e){if(s===state)info(e.message,true)}
   finally{if(s===state){s.busy=false;$('export').disabled=false}}
  }

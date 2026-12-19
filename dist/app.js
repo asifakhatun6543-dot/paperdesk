@@ -1,5 +1,6 @@
 import {browserJob} from './engine.js'
-'use strict';
+import {features,visibleTools,createActivityLog,displayHistory} from './library.js'
+import {symbols,toolIcon} from './icons.js'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
@@ -13,7 +14,7 @@ const paths={
  fit:'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M7 12h10',
  minus:'M5 12h14',check:'M4 13l5 5L20 6',history:'M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2',
 
- grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ ...symbols,
  star:'M12 2.6 15 9l7 .9-5.2 5 1.3 7-6.1-3.5-6.1 3.5 1.3-7-5.2-5L9 9Z',
  pages:'M8 3h9l4 4v11H8zM16 3v5h5M4 7v15h13',
  edit:'M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M9 15l1-4L19 2l3 3-9 9z',
@@ -42,23 +43,42 @@ const paths={
 };
 function ic(n,s=19){return `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]||paths.pages}"/></svg>`}
 const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study'];
-const palette=[['#c34e48','#ffefea'],['#b44750','#fce9ed'],['#4265be','#e9efff'],['#92630e','#fff1cf'],['#7956aa','#f1eaff'],['#3269c3','#e3edff'],['#c76026','#ffecdb'],['#208053','#e2f6e9'],['#077e84','#def4f3'],['#6155b4','#eeecfe']];
-const special={merge:'merge',split:'split',rotate:'rotate',lock:'lock',compress:'compress',crop:'crop',delete:'delete',blank:'add',ocr:'ocr',hash:'hash',pdfdoc:'word',pdfppt:'slides',pdfxls:'sheet',imgpdf:'image',searchpdf:'ocr',highlight:'edit',compare:'swap',extract:'pages'};
+let log,store
+try{store=window.localStorage}catch{}
+function paintTheme(){
+ const dark=document.documentElement.dataset.theme==='dark'
+ for(const el of document.querySelectorAll('.theme')){
+  el.title=dark?'Switch to light mode':'Switch to dark mode'
+  el.setAttribute('aria-label',el.title)
+  el.innerHTML=ic(dark?'sun':'moon',20)
+  el.onclick=()=>{
+   document.documentElement.dataset.theme=dark?'light':'dark'
+   try{store?.setItem('paperdeskTheme',document.documentElement.dataset.theme)}catch{}
+   paintTheme()
+  }
+ }
+}
+function record(id,action){
+ log.record(id,action)
+ const count=document.querySelector('[data-nav="History"] .num')
+ if(count)count.textContent=log.events.length
+}
+function activityScreen(){
+ $('main').innerHTML=displayHistory(log,byId,chip,ic,esc)
+ $('clearLog').onclick=()=>{
+  if(!confirm('Clear activity history in this browser? Your files and favorites will stay unchanged.'))return
+  log.clear();draw()
+ }
+ $('pauseLog').onclick=()=>{log.pause(!log.paused);draw()}
+}
 let catalog,groups,token,caps,byId,group='Home',sort='Popular',current,files=[],edits={},resultUrl,editing,version=0,working=false;
 const storage={get(){try{return JSON.parse(localStorage.paperdeskStars||'[]')}catch{return []}},save(x){try{localStorage.paperdeskStars=JSON.stringify(x)}catch{}}};
-let stars=new Set(storage.get());
-const priority=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','pdfppt','pptx2pdf','lock','ocr','rotate','pdfxls','xlsx2pdf','redact','imgsize','newdoc','newppt','count','plan','attendance','average','minutes'];
-const features=['pdfedit','docedit','pptedit','sheetedit'];
-const all=()=>group==='Home';
+const savedStars=storage.get()
+let stars=new Set(Array.isArray(savedStars)?savedStars:[]);
+let returnY=0
 const closeMenu=()=>document.body.classList.remove('menu-open');
 const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
-function settings(t){
- let i=groups.indexOf(t.group),p=palette[i];
- const overrides={merge:0,split:0,compress:3,pdfdoc:5,pdfppt:6,pdfxls:7,imgpdf:8,docx2pdf:0,pptx2pdf:0};
- p=palette[overrides[t.id]]||p;
- return `style="--tone:${p[0]};--wash:${p[1]}"`;
-}
-function chip(t){return `<span class="chip" ${settings(t)}>${ic(special[t.id]||icons[groups.indexOf(t.group)],21)}</span>`}
+function chip(t){return toolIcon(t,groups.indexOf(t.group),ic)}
 
 const formatInfo=[['PDF','PDF editor','#ef6159','M8 17c4-7 6-16 4-14s-1 11 6 12-5-5-12 1 2 3 2 1Z'],['DOCX','Word editor','#4385ed','M4 6l4 13 4-11 4 11 4-13'],['PPTX','PowerPoint editor','#f38a42','M10 4a8 8 0 1 0 10 10H10ZM14 3v7h7q-1-6-7-7Z'],['XLSX','Excel editor','#22a576','M6 5l12 14M18 5 6 19']]
 function formatIcon(i){
@@ -66,34 +86,32 @@ function formatIcon(i){
  return `<svg aria-hidden="true" class="fileart" width="54" height="56" viewBox="0 0 54 56"><path d="M13 4h21l11 11v31q0 6-6 6H13q-6 0-6-6V10q0-6 6-6" fill="${c}" opacity=".19"/><path d="M34 4v8q0 4 4 4h7Z" fill="${c}" opacity=".55"/><rect x="2" y="15" width="33" height="32" rx="7" fill="${c}"/><path transform="translate(6 19)" d="${path}" stroke="white" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 24h4m-4 6h4m-4 6h4" stroke="${c}" opacity=".6" stroke-width="2"/></svg>`
 }
 function nav(){
- $('nav').innerHTML=['Home','All tools','Favorites',...groups].map((g,i)=>{
- const count=i===0?'':i===1?catalog.length:i===2?stars.size:catalog.filter(t=>t.group===g).length
- return (i===3?'<div class="kicker">Categories</div>':'')+`<button class="navitem ${g===group?'selected':''}" data-nav="${esc(g)}">${ic(['house','grid','star',...icons][i])}${esc(g)}<span class="num">${count}</span></button>`
+ const links=['Home','All tools','Favorites','History',...groups]
+ const marks=['house','grid','star','history',...icons]
+ const counts=['',catalog.length,stars.size,log.events.length]
+ $('nav').innerHTML=links.map((g,i)=>{
+  const selected=g===group&&!$('search').value.trim()
+  const count=counts[i]??catalog.filter(t=>t.group===g).length
+  return (i===4?'<div class="kicker">Categories</div>':'')+`<button class="navitem ${selected?'selected':''}" ${selected?'aria-current="page"':''} data-nav="${esc(g)}">${ic(marks[i])}${esc(g)}<span class="num">${count}</span></button>`
  }).join('')
 }
 function star(t){return `<button class="iconbtn star ${stars.has(t.id)?'active':''}" data-star="${t.id}" aria-pressed="${stars.has(t.id)}" aria-label="Favorite ${esc(t.title)}">${ic('star',17)}</button>`}
 function draw(){
  nav();
  const query=$('search').value.trim().toLowerCase();
- const home=all()&&!query;
+ const home=group==='Home'&&!query;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(query?'Search':group)+'</b>';
 
+ if(!query&&group==='History')return activityScreen()
  const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
  const hero=`<section class="hero" id="hero"><div><h1>Document workshop</h1><p>Edit, convert and organize your files in one place.</p><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
- let items=catalog.filter(t=>{
-  if(query) return query.split(/\s+/).every(q=>[t.title,t.group,...t.accept,t.out,t.details,t.need].join(' ').toLowerCase().includes(q));
-  if(home)return !features.includes(t.id);
-  return group==='Favorites'?stars.has(t.id):t.group===group;
- });
- const rank=t=>priority.includes(t.id)?priority.indexOf(t.id):1000;
- items.sort((a,b)=>!home&&sort==='A–Z'?a.title.localeCompare(b.title):rank(a)-rank(b));
- if(home)items=items.slice(0,12);
+ const items=visibleTools(catalog,group,query,sort,stars)
  const cards=items.map(t=>`<article class="card"><button class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></button>${star(t)}</article>`).join('');
  const title=query?'Search results':group;
 
- $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
- <div class="sec"><h2>${home?'Popular tools':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}">${x}</button>`).join('')}</div>`}</div>
+ $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${title==='All tools'?'<span class="librarymark">'+ic('grid',26)+'</span>':''}${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
+ <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
  <section class="grid">${cards||'<div class="empty">No matching tools yet.</div>'}</section>`
  if(home){
   $('openAny').onclick=()=>pickEditor()
@@ -116,11 +134,18 @@ function openAny(file){
  else{$('info').innerHTML='<h2>Choose an editable file</h2><p>Open a PDF, DOCX, PPTX or XLSX here. For other formats, choose a tool in All tools.</p>';$('dialog').showModal()}
 }
 async function startWorkshop(id,file,sample=false){
- closeMenu();resetResult();version++;current=byId[id];files=[]
+ closeMenu()
+ const originY=window.scrollY,focus=document.activeElement
+ const restore=()=>{
+  if(group==='History'&&!current&&!$('search').value.trim())draw()
+  if(focus?.isConnected)focus.focus({preventScroll:true})
+  window.scrollTo(0,originY)
+ }
  const v=version
  try{
   const {workshop}=await import('./workshop.js')
-  if(v===version)workshop({tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:()=>home(),file,sample})
+  if(v!==version||document.body.classList.contains('working'))return
+  workshop({tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
 function resetResult(){
@@ -156,6 +181,7 @@ function field(f){
 }
 function openTool(id){
  if(features.includes(id))return startWorkshop(id);
+ returnY=window.scrollY;record(id,'open')
  version++;resetResult(); working=false;closeMenu();current=byId[id];files=[];edits={};editing=null;
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
@@ -168,12 +194,12 @@ function openTool(id){
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. Word and Excel exports include a search layer for basic Latin text. Slide exports are image-only. For more complex layouts, try the desktop converter.</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
- $('main').innerHTML=`<button class="back" id="back">${ic('grid',17)} Back to tools</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>
+ $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>
  <div class="workspace">${src?input:''}
  <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
  ${!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
- $('back').onclick=()=>home(group,false);
+ $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
  if(src){
   const zone=$('pick');
   zone.onclick=()=>$('picker').click();
@@ -188,7 +214,7 @@ function openTool(id){
     if(v!==version)return;
     busy(false);
     if(id==='unlock')$('f-password').value='Paperdesk1234';
-    inputFiles(set,true)
+    inputFiles(set,true,'sample')
    }catch(e){if(v===version){busy(false);err(e)}}
   };
   $('clear').onclick=()=>{if(!working)inputFiles([],true)};
@@ -198,13 +224,14 @@ function openTool(id){
  busy(false);
  window.scrollTo(0,0)
 }
-function inputFiles(set,replace=false){
+function inputFiles(set,replace=false,action='input'){
  const t=current;
  if(set.some(f=>!f.size))return err(Error('This file is empty. Choose a file with content.'));
  if(!t.many&&set.length>1)return err(Error('Choose one file.'));
  if(set.some(f=>!t.accept.includes(f.name.split('.').pop().toLowerCase())))return err(Error('Unsupported file format.'));
  const incoming=t.many&&!replace?[...files,...set]:set;
  if(incoming.length>30||incoming.reduce((n,f)=>n+f.size,0)>30*1024**2)return err(Error('Use up to 30 files totaling 30 MB.'));
+ if(set.length&&action)record(t.id,action)
  version++; files=incoming;edits={};editing=null;setStatus();resetResult();
  $('editor').hidden=true;
  $('filelist').innerHTML=files.map((f,i)=>`<div class="file"><span>${i+1}. ${esc(f.name)}</span><small>${fmt(f.size)}</small>${i>0?`<button class="iconbtn" data-up="${i}" aria-label="Move up">${ic('menu',16)}</button>`:''}<button class="iconbtn" data-remove="${i}" aria-label="Remove file">${ic('close',16)}</button></div>`).join('');
@@ -228,13 +255,14 @@ async function execute(){
  try{
   const f=await work('run',opts);if(v!==version)return;
   const ext=f.name.split('.').pop();
-  resultUrl=URL.createObjectURL(f);
+  resultUrl=URL.createObjectURL(f);record(t.id,'create')
   const old=files.reduce((n,x)=>n+x.size,0);
   const change=t.group==='Optimize'&&old?' · '+(old===f.size?'Size unchanged':Math.round(Math.abs(1-f.size/old)*100)+'% '+(old>f.size?'smaller':'larger')):'';
   const box=$('out');
   box.hidden=false;
   box.innerHTML=`<div class="row"><div><h2>Ready to download</h2><small>${f.name} · ${fmt(f.size)}${change}</small></div><div class="actions">${t.accept.includes(ext)&&!t.many&&t.id!=='unlock'?'<button id="reuse" class="secondary">Use result</button>':''}<a class="primary" download="${f.name}" href="${resultUrl}"> Download ${ext.toUpperCase()}</a></div></div><div id="preview"></div>`;
-  if($('reuse'))$('reuse').onclick=()=>inputFiles([f],true);
+  box.querySelector('a[download]').onclick=()=>record(t.id,'download')
+  if($('reuse'))$('reuse').onclick=()=>inputFiles([f],true,'reuse');
   if(['pdf','docx','pptx','xlsx'].includes(ext)&&t.id!=='lock'){
    const b=document.createElement('button');b.className='secondary';b.textContent='Edit in workshop';b.onclick=()=>openAny(f);box.querySelector('.actions').prepend(b)
   }
@@ -258,13 +286,13 @@ async function execute(){
    show(editing?.page||0)
   }
   box.scrollIntoView({block:'start',behavior:'smooth'})
- }catch(e){if(v===version)err(e)}
+ }catch(e){if(v===version){record(t.id,'failed');err(e)}}
  finally{if(v===version)busy(false)}
 }
 
 function showHelp(){
  $('info').innerHTML=`<h2>Paperdesk for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
- <p>The website loads the tools over the internet. Your browser processes documents on this device. Keep the tab open until your file is ready. Only favorites are stored by the app.</p>
+ <p>The website loads the tools over the internet. Your browser processes documents on this device. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files totaling 30 MB and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
  <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
@@ -275,24 +303,38 @@ async function init(){
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  $('brand').onclick=()=>home();
- $('local').onclick=$('help').onclick=showHelp;$('help').innerHTML=ic('help',21);
+ const ids=new Set(catalog.map(t=>t.id))
+ stars=new Set([...stars].filter(id=>ids.has(id)))
+ log=createActivityLog(ids,store)
+ $('local').onclick=showHelp;paintTheme()
+ window.addEventListener('storage',e=>{
+  if(e.key==='paperdeskTheme'||e.key===null){
+   document.documentElement.dataset.theme=e.newValue==='dark'?'dark':'light'
+   paintTheme()
+  }
+  if(log.sync(e.key)){
+   if(!current&&group==='History'&&!$('search').value.trim())draw()
+   else nav()
+  }
+ })
  $('menu').innerHTML=ic('menu',22);$('menu').onclick=()=>document.body.classList.add('menu-open');
  $('scrim').onclick=closeMenu;$('glass').innerHTML=ic('search',18);
- $('search').oninput=()=>home('Home',false);
+ $('search').oninput=()=>home(group,false);
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled||document.body.classList.contains('working'))return;
   const a=b.dataset;
+  if(a.forget!==undefined){log.remove(Number(a.forget));draw();return}
   if(a.nav){home(a.nav);return}
   if(a.open){openTool(a.open);return}
   if(a.sort){sort=a.sort;draw()}
   if(a.star){
    if(stars.has(a.star))stars.delete(a.star);else stars.add(a.star);
-   storage.save([...stars]);nav();
+   storage.save([...stars]);record(a.star,stars.has(a.star)?'star':'unstar');nav();
    if(!current&&group==='Favorites')draw();
    else b.outerHTML=star(byId[a.star])
   }
-  if(a.remove!==undefined)inputFiles(files.filter((_,i)=>i!==Number(a.remove)),true);
-  if(a.up){const i=Number(a.up);[files[i-1],files[i]]=[files[i],files[i-1]];inputFiles(files,true)}
+  if(a.remove!==undefined)inputFiles(files.filter((_,i)=>i!==Number(a.remove)),true,null);
+  if(a.up){const i=Number(a.up);[files[i-1],files[i]]=[files[i],files[i-1]];inputFiles(files,true,null)}
 
  });
  document.addEventListener('keydown',e=>{
