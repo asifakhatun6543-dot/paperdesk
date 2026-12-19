@@ -112,7 +112,8 @@ function draw(){
 
  $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${title==='All tools'?'<span class="librarymark">'+ic('grid',26)+'</span>':''}${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
  <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
- <section class="grid">${cards||'<div class="empty">No matching tools yet.</div>'}</section>`
+ <section class="grid">${cards||'<div class="empty">No matching tools yet.</div>'}</section>
+ <p><a href="/tools/">Browse searchable tool pages</a></p>`
  if(home){
   $('openAny').onclick=()=>pickEditor()
   $('demo').onclick=()=>startWorkshop('pdfedit',null,true)
@@ -343,4 +344,7 @@ async function init(){
  });
  draw()
 }
-init().catch(()=>{$('main').textContent='Could not load the tools. Check your connection and reload.'});
+init().then(()=>{
+ const id=new URLSearchParams(location.search).get('tool')
+ if(id&&Object.hasOwn(byId,id))openTool(id)
+}).catch(()=>{$('main').textContent='Could not load the tools. Check your connection and reload.'});
