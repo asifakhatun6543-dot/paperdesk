@@ -1,6 +1,7 @@
+import {navigation,guide} from './guide.js?v=c259a758be0b'
 import {platforms,videoSource} from './webfiles.js?v=0a6c7813ad16'
-import {translateUI} from './language.js?v=ea0fc04aa09b'
-import {browserJob} from './engine.js?v=47babff04d58'
+import {translateUI} from './language.js?v=d5d6e852957b'
+import {browserJob} from './engine.js?v=45d48f146f5a'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
 import {symbols,toolIcon} from './icons.js?v=7954fe3330b3'
 const $=id=>document.getElementById(id);
@@ -148,9 +149,9 @@ async function startWorkshop(id,file,sample=false){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=49eedb446123')
+  const {workshop}=await import('./workshop.js?v=3954c726a008')
   if(v!==version||document.body.classList.contains('working'))return
-  workshop({tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
+  workshop({guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
 let videoRequest
@@ -208,6 +209,7 @@ function openTool(id){
  <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
  ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Social post links are not direct files. Choose a service or paste a post link to see its export instructions.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
+ $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
  if(src){
   const zone=$('pick');
@@ -349,7 +351,7 @@ async function init(){
  const res=await fetch('./catalog.json?v=238c5b09a971');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
- $('brand').onclick=()=>home();
+ navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();
  const ids=new Set(catalog.map(t=>t.id))
  stars=new Set([...stars].filter(id=>ids.has(id)))
  log=createActivityLog(ids,store)

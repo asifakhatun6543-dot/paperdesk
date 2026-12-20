@@ -1,4 +1,4 @@
-import {language, setLanguage, tr} from './language.js?v=ea0fc04aa09b'
+import {language, setLanguage, tr} from './language.js?v=d5d6e852957b'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'
@@ -77,14 +77,13 @@ function render(){
  <section><h2>${tr('Company','कंपनी')}</h2>${topics('about','faq')}</section>
  <section><h2>${tr('Solutions','समाधान')}</h2>${topics('students','teachers','office')}</section>
  <section><h2>${tr('Legal','कानूनी जानकारी')}</h2>${topics('privacy','usage')}<a href="${new URL('assets/NOTICES.txt',assets)}">${tr('Open source licenses','ओपन सोर्स लाइसेंस')}</a></section>
- <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option></select></div></section>
+ <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="as" lang="as">অসমীয়া</option></select></div></section>
  </div>
  <div class="pd-base"><span>© ${new Date().getFullYear()} PDF With Love</span><span>${tr('Files are processed in your browser','फ़ाइलों पर काम आपके ब्राउज़र में होता है')}</span><a href="#top">${tr('Back to top','ऊपर जाएँ')} ↑</a></div></div>`
  const select=footer.querySelector('select')
  select.value=language()
  select.onchange=()=>{
   setLanguage(select.value)
-  render()
   footer.querySelector('select').focus({preventScroll:true})
  }
  footer.querySelector('.pd-base a').onclick=e=>{
@@ -105,3 +104,5 @@ footer.addEventListener('click',e=>{
  popup.showModal()
 })
 render()
+
+document.addEventListener('paperdesk-language',render)

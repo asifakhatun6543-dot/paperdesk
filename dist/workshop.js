@@ -1,15 +1,16 @@
-import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=47babff04d58'
+import {picture,signature} from './sign.js?v=6d52e3aa9a06'
+import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=45d48f146f5a'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
-export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
+export function workshop({guide,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
  const urls=new Map()
  const root=document.createElement('div'),controller=new AbortController()
  root.className='workbench'
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='edit',color='#5c4cdd',viewToken=0,exportUrl=null
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>`<div class="bar">${btn('leave','back','Back','Back to previous screen')}<span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||'Workshop')}<small id="fileStatus">${state?fmt(state.file.size):'Choose an editor'}</small></div><div class="grow"></div><button class="theme" type="button" aria-label="Change theme"></button>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):btn('cancel','close','Close')}</div>`
+ const mainBar=()=>`<div class="bar">${btn('leave','back','Back','Back to previous screen')}<span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):''}</div>`
  function discard(){
   if(!state||(!draft&&saved===state.history[state.pos]))return true
   return confirm('Leave without downloading the latest changes? Your original file stays unchanged.')
@@ -28,15 +29,14 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   if(!discard())return
   clear();tool=tools[id]
   if(logOpen)record(tool.id,'open')
-  root.innerHTML=mainBar()+`<section class="startdesk"><h1>Document workshop</h1><p>Choose a format or drop a file to open its editor.</p>
-  <div class="formats">${features.map((k,i)=>`<button data-format="${k}" class="${tool.id===k?'active':''}">${formatIcon(i)}${formatInfo[i][1]}</button>`).join('')}</div>
+  root.innerHTML=mainBar()+`<section class="startdesk"><h1>${esc(tool.title)}</h1>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
   <small>Up to 30 MB · Processed on your device</small>
-  <input type="file" accept=".pdf,.docx,.xlsx,.pptx" id="loadfile" hidden></div><div role="status" id="wStatus"></div></section>`
+  <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
   paintTheme()
-  $('leave').onclick=$('cancel').onclick=close
-  root.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>choose(b.dataset.format))
+  $('leave').onclick=close;translateUI()
+  root.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();close();openTool(b.dataset.open)})
   $('browse').onclick=()=>$('loadfile').click()
   $('loadfile').onchange=e=>load(e.target.files[0])
   $('example').onclick=()=>load()
@@ -57,6 +57,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
    }
    if(v!==seq)return
    const kind=f.name.split('.').pop().toLowerCase(),t=features.map(k=>tools[k]).find(t=>t.editor===kind)
+   if(t!==tool)throw Error("Choose a "+tool.editor.toUpperCase()+" file for this editor.")
    if(!t||!f.size||f.size>30*1024**2)throw Error('Choose a nonempty PDF, DOCX, PPTX or XLSX under 30 MB.')
    tool=t
    const data=await browserJob(tool,[f],{page:0},'inspect')
@@ -70,8 +71,10 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx'
   root.innerHTML=mainBar()+`<div class="commands">
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
-  <div class="modes">${[['edit','edit',sheet?'Edit cell':'Edit text'],...(pdf?[['add','text','Add text'],['highlight','high','Highlight'],['pen','pen','Draw'],['sign','pen','Sign'],['rect','rect','Box']]:[])].map(([id,icon,title])=>`<button data-mode="${id}">${ic(icon,17)}${title}</button>`).join('')}</div>
-  ${pdf?'<input type="color" id="ink" aria-label="Drawing color" title="Drawing color" value="'+color+'">':''}
+  <div class="modes">${[['edit','edit',sheet?'Edit cell':'Edit text'],...(pdf?[['add','text','Add text']]:[]),['highlight','high','Highlight'],['pen','pen','Draw'],['erase','undo','Erase'],['image','image','Image'],['check','check','Check'],['cross','close','Cross'],['blank','rect','Blankout'],['sticky','text','Sticky'],['watermark','text','Watermark'],['date','history','Date'],['sign','pen','Sign ▾']].map(([id,icon,title])=>`<button data-mode="${id}">${ic(icon,17)}${title}</button>`).join('')}
+  <select aria-label="Shape" id="shapePick"><option value="">Shape ▾</option><option value="circle">Circle</option><option value="rect">Rectangle</option><option value="arrow">Arrow</option><option value="line">Line</option></select>
+  <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="addPic"></div>
+  <input type="color" id="ink" aria-label="Drawing color" value="${color}">
   <div class="grow"></div>
   <div class="scale">${btn('zoomout','minus','','Zoom out')}<button id="zoom" title="Fit to view">100%</button>${btn('zoomin','add','','Zoom in')}${btn('fit','fit','','Fit to view')}</div>
   </div>
@@ -87,7 +90,23 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
   if($('ink'))$('ink').oninput=e=>{color=e.target.value}
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
-  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode))
+  translateUI()
+  $('shapePick').onchange=e=>setMode(e.target.value||'edit')
+  $('addPic').onchange=async e=>{
+   const s=state
+   try{const img=await picture(e.target.files[0]);if(s===state){stamp=img;setMode('image')}}catch(err){info(err.message,true)}
+   e.target.value=''
+  }
+  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+   const m=b.dataset.mode
+   if(m==='sign')return signature(img=>{stamp=img;setMode('sign')})
+   if(m==='image')return $('addPic').click()
+   if(m==='watermark'||m==='sticky'){
+    const note=prompt(m==='sticky'?'Sticky note':'Watermark text');if(!note?.trim())return
+    label=note.trim().slice(0,140)
+   }
+   setMode(m)
+  })
   root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>move(+b.dataset.page))
   toolbar();inspector();info('Select text to edit it.')
  }
@@ -125,6 +144,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   return {...r,...changes()[k],...(k===selected?draft:null)}
  }
  function zoom(delta){if(!apply(false))return;state.zoom=delta?S(state.zoom+delta,.45,3):1;toolbar();paint()}
+ let stamp,label
  function setMode(value){
   if(!apply(false))return
   mode=value;selected=null
@@ -132,7 +152,8 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   if(mode==='sign')color='#172845'
   if(mode==='pen')color='#5846df'
   if($('ink'))$('ink').value=color
-  info(({edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Draw your signature on the page.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a box.'})[mode])
+  $('shapePick').value=['rect','line','circle','arrow'].includes(mode)?mode:''
+  info(({edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:'Click an added mark to remove it.',blank:'Drag to cover. This is not secure redaction.'})[mode]||'Click to place or drag to size.')
   toolbar();inspector();paint()
  }
  async function move(index){
@@ -195,7 +216,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
  function inspector(){
   const target=$('props'),sheet=state.kind==='xlsx',pdf=state.kind==='pdf',r=selected&&editRecord(selected)
   if(!r){
-   target.innerHTML=`<h3>${sheet?'Cell properties':'Properties'}</h3><div class="helper">${ic(mode==='sign'||mode==='pen'?'pen':mode==='highlight'?'high':mode==='rect'?'rect':'edit',24)}<strong>${mode==='edit'?(sheet?'Select a cell':'Select text'):mode==='add'?'Place text':'Draw on the page'}</strong><p>${mode==='edit'?'Click '+(sheet?'a cell':'the text')+' to edit. Apply changes as often as you like.':mode==='add'?'Click anywhere on the page, then type your text.':'Drag to create a mark. Use Undo to remove it.'}</p></div><p class="note">${esc(tool.details)}</p><p class="note">Download a copy before leaving this workshop.</p>`
+   target.innerHTML=`<h3>${sheet?'Cell properties':'Properties'}</h3><div class="helper">${ic(mode==='sign'||mode==='pen'?'pen':mode==='highlight'?'high':mode==='rect'?'rect':'edit',24)}<strong>${mode==='edit'?(sheet?'Select a cell':'Select text'):mode==='add'?'Place text':'Draw on the page'}</strong><p>${mode==='edit'?'Click '+(sheet?'a cell':'the text')+' to edit. Apply changes as often as you like.':mode==='add'?'Click anywhere on the page, then type your text.':mode==='erase'?'Tap an annotation to remove it.':mode==='blank'?'Visual cover only. Underlying data may remain.':'Click to place or drag to size. Use Undo to remove it.'}</p></div><p class="note">${esc(tool.details)}</p><p class="note">Download a copy before leaving. Marks are visual overlays. Review Office placement after export.</p>`
    return
   }
   const fontOptions=[...new Set(['',r.font,...faces].filter(x=>x!=null))]
@@ -261,7 +282,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   }
   if(s.kind==='docx'){
    for(const part of s.data.layout||[]){
-    if(part.image){const img=imageNode(part.image);img.style.width=part.width+'px';img.style.maxWidth='100%';paper.append(img);continue}
+    if(part.image){const img=imageNode(part.image);if(part.overlay)img.className='priorMark';else img.style.width=part.width+'px';img.style.maxWidth='100%';paper.append(img);continue}
     if(part.table){
      const table=document.createElement('table')
      for(const row of part.table){const tr=table.insertRow();for(const cell of row){let td=tr.insertCell();for(const j of cell)td.append(paragraph(j))}}
@@ -284,13 +305,16 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
     const tr=table.insertRow();tr.insertCell().textContent=n
     for(let c of headers){let cell=tr.insertCell();if(row[c]){const b=textNode(row[c].key);b.title=c+n;b.setAttribute('aria-label',c+n+' '+editRecord(row[c].key).text);cell.append(b)}}
    }
-   paper.append(table);return
+   paper.append(table)
+   for(const img of s.data.overlays||[]){const im=imageNode(img);im.className='priorMark';paper.append(im)}
+   return
   }else{
    const layout=s.data.layouts[s.index]
    paper.style.background=layout.bg||'#fff'
    $('mini'+s.index).textContent=s.data.items.filter(r=>+r.key.split('.')[0]===s.index).map(r=>editRecord(r.key).text).join(' ').slice(0,85)
    for(const pic of layout.pictures){
     const im=imageNode(pic.image);Object.assign(im.style,{position:'absolute',left:pic.x+'px',top:pic.y+'px',width:pic.w+'px',height:pic.h+'px'})
+    if(pic.overlay)im.className='priorMark'
     paper.append(im)
    }
    for(const sh of layout.shapes){
@@ -325,7 +349,14 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
    if(reset){box.scrollTop=0;box.scrollLeft=0}
   }
-  if(!pdf){redraw();officePaper(s,paper);return}
+  if(!pdf){
+   redraw();officePaper(s,paper)
+   const w=paper.offsetWidth,h=paper.offsetHeight
+   if(!w||!h||w*h>16000000||Math.max(w,h)>16000){info('Document too large for annotations.',true);return}
+   const c=document.createElement('canvas');c.className='overlay';c.width=w;c.height=h;paper.append(c)
+   const marks=Object.values(changes()).filter(m=>m.added&&m.page===s.index)
+   bind(c,w,h,marks,()=>c.getContext('2d').clearRect(0,0,w,h));drawMarks(c.getContext('2d'),marks);return
+  }
   try{
    const values=draft?{...changes(),[selected]:draft}:changes()
    const code=s.index+'_'+model.items.filter(r=>values[r.key]).map(r=>r.key).join(',')
@@ -359,31 +390,47 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
      paper.append(b)
     }
    }
-   c.onpointerdown=e=>{
-    if(mode==='edit'||e.button!==0)return
-    const box=c.getBoundingClientRect(),pos=ev=>[S((ev.clientX-box.left)*W/box.width,0,W),S((ev.clientY-box.top)*H/box.height,0,H)]
-    const [x,y]=pos(e),id=s.index+'.add.'+(++revision)
-    if(mode==='add'){
-     selected=id;draft={key:id,added:true,kind:'text',page:s.index,text:'New text',x,baseline:y,font:'Arial',color:'#1b2539',size:16}
-     mode='edit';toolbar();inspector();paint();$('content').focus();$('content').select()
-     return
-    }
-    c.setPointerCapture(e.pointerId)
-    const mark={added:true,page:s.index,key:id,kind:mode==='sign'?'pen':mode,x,y,w:0,h:0,color,points:[[x,y]],thick:mode==='sign'?1.6:2.4}
-    c.onpointermove=ev=>{
-     const [X,Y]=pos(ev)
-     if(mark.kind==='pen')mark.points.push([X,Y])
-     else Object.assign(mark,{x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y)})
-     g.drawImage(bg,0,0,W,H);drawMarks(g,[...marks,mark])
-    }
-    c.onpointerup=ev=>{
-     c.onpointermove(ev);c.onpointermove=null;c.onpointerup=null
-     if(mark.kind==='pen'||mark.w>1&&mark.h>1){commit({...changes(),[id]:mark});info('Applied. Use Undo to remove the last mark.')}
-     paint()
-    }
-    c.onpointercancel=()=>{c.onpointermove=null;paint()}
-   }
+   bind(c,W,H,marks,()=>g.drawImage(bg,0,0,W,H))
   }catch(e){if(state===s)info(e.message,true)}
+ }
+ function bind(c,W,H,marks,reset){
+  const g=c.getContext('2d'),s=state
+  c.onpointerdown=e=>{
+   if(s!==state||mode==='edit'||e.button!==0||!e.isPrimary)return
+   const box=c.getBoundingClientRect(),pos=ev=>[S((ev.clientX-box.left)*W/box.width,0,W),S((ev.clientY-box.top)*H/box.height,0,H)]
+   const [x,y]=pos(e),id=s.index+'.add.'+(++revision)
+   if(mode==='add'){
+    selected=id;draft={key:id,added:true,kind:'text',page:s.index,text:'New text',x,baseline:y,font:'Arial',color:'#1b2539',size:16}
+    mode='edit';toolbar();inspector();paint();$('content').focus();$('content').select();return
+   }
+   if(mode==='erase'){
+    const hit=[...marks].reverse().find(m=>m.added&&(m.kind==='pen'?m.points.some(([a,b])=>Math.hypot(x-a,y-b)<12):m.kind==='text'?x>=m.x&&x<=m.x+m.size*m.text.length&&Math.abs(y-m.baseline)<m.size:x>=m.x-5&&y>=m.y-5&&x<=m.x+m.w+5&&y<=m.y+m.h+5))
+    if(hit){const next={...changes()};delete next[hit.key];commit(next);paint()}else info('Select an added mark to erase it.')
+    return
+   }
+   c.setPointerCapture(e.pointerId)
+   if(s.kind==='docx'&&H>840){info('This Word preview spans multiple pages. Convert to PDF for precise annotation placement.',true);return}
+   const img=['image','sign'].includes(mode)?stamp:null
+   const m={added:true,page:s.index,key:id,kind:mode,x,y,w:0,h:0,color,points:[[x,y]],thick:2.4,img,label:mode==='date'?new Date().toLocaleDateString('en-IN'):label,W,H}
+   c.onpointermove=ev=>{
+    const [X,Y]=pos(ev)
+    if(m.kind==='pen')m.points.push([X,Y])
+    else Object.assign(m,{x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y),end:[X,Y]})
+    reset();drawMarks(g,[...marks,m])
+   }
+   c.onpointerup=ev=>{
+    c.onpointermove(ev);c.onpointermove=c.onpointerup=null
+    if(s!==state)return
+    if(m.kind!=='pen'&&m.w+m.h<5){
+     m.w=Math.min(W,img||['date','watermark','sticky'].includes(mode)?160:['check','cross'].includes(mode)?26:70)
+     m.h=Math.min(H,img?m.w*img.height/img.width:mode==='date'?28:mode==='sticky'?90:m.w*.75)
+     m.x=Math.min(x,W-m.w);m.y=Math.min(y,H-m.h)
+     if(['line','arrow'].includes(mode)){m.points=[[m.x,m.y]];m.end=[m.x+m.w,m.y];m.h=0}
+    }
+    commit({...changes(),[id]:m});paint();info('Applied. Use Erase or Undo to remove marks.')
+   }
+   c.onpointercancel=()=>{c.onpointermove=c.onpointerup=null;paint()}
+  }
  }
  async function download(){
   if(state.busy||!apply())return
@@ -401,7 +448,7 @@ export function workshop({tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,h
   finally{if(s===state){s.busy=false;$('export').disabled=false}}
  }
  window.addEventListener('keydown',e=>{
-  if(!state)return
+  if(!state||document.querySelector('.signBox[open]'))return
   const ctrl=e.metaKey||e.ctrlKey
   if(ctrl&&e.key==='Enter'){e.preventDefault();apply()}
   if(ctrl&&e.key.toLowerCase()==='s'){e.preventDefault();download()}

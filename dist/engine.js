@@ -172,8 +172,22 @@ async function table(f,k,o,action){
    rows.push(arr)
   }
   if(k==='formulas')continue
-  if(action==='inspect')return {items}
-  if(k==='sheetedit'){save(z,path,xml);return pack(z)}
+  if(action==='inspect'){
+   const overlays=[],drawing=first(xml,'drawing')
+   if(drawing){
+    const part=(await rels(z,path))[at(drawing,'r:id')]
+    if(part&&z.file(part)){
+     const shapes=await read(z,part),links=await rels(z,part)
+     for(const pic of all(shapes,'xdr:pic')){
+      if(at(first(pic,'xdr:cNvPr'),'name')!=='Paperdesk overlay')continue
+      const img=await officeImage(z,links,pic)
+      if(img)overlays.push(img)
+     }
+    }
+   }
+   return {items,overlays}
+  }
+  if(k==='sheetedit'){await officeMarks(z,path,xml,o.edits);save(z,path,xml);return pack(z)}
   return rows
  }
  if(k==='formulas')return json(formulas)
@@ -507,6 +521,7 @@ async function office(id,o,files,action){
  }
  editRuns(doc,false,0,id,o,items)
  if(action==='inspect')return {items,layout:await wordLayout(doc,z)}
+ if(id==="docedit")await officeMarks(z,path,doc,o.edits)
  save(z,path,doc);return pack(z)
 }
 async function drawSlide(z,doc,links,pdf,W,H){
@@ -566,6 +581,7 @@ async function slideTask(z,id,o,action){
    const shape=parse(`<p:sp><p:nvSpPr><p:cNvPr id="${n}" name="Paperdesk ${n}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="254000" y="${Math.round((H-33)*12700)}"/><a:ext cx="${Math.round((W-40)*12700)}" cy="340000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="r"/><a:r><a:rPr sz="1300"><a:solidFill><a:srgbClr val="${o.color?.slice(1)||'313D43'}"/></a:solidFill></a:rPr><a:t>${escape(label)}</a:t></a:r></a:p></p:txBody></p:sp>`)
    first(doc,'p:spTree').elements.push(shape.elements[0])
   }
+  if(id==='pptedit')await officeMarks(z,file,doc,o.edits,i)
   save(z,file,doc)
  }
  if(action==='inspect')return {items,layouts}
@@ -909,7 +925,7 @@ async function wordLayout(doc,z){
   if(x.name==='w:p')rows.push({i:ps.indexOf(x),style:styleName(x),align:at(first(x,'w:jc'),'w:val')})
   if(x.name==='w:p')for(const pic of all(x,'w:drawing')){
    const image=await officeImage(z,images,pic)
-   if(image)rows.push({image,width:+at(first(pic,'wp:extent'),'cx')/12700||220})
+   if(image)rows.push({image,overlay:at(first(pic,'wp:docPr'),'name')==='Paperdesk marks',width:+at(first(pic,'wp:extent'),'cx')/12700||220})
   }
   if(x.name==='w:tbl')rows.push({table:all(x,'w:tr').map(tr=>all(tr,'w:tc').map(tc=>all(tc,'w:p').map(p=>ps.indexOf(p))))})
  }
@@ -919,7 +935,7 @@ async function slideLayout(doc,W,H,z,links){
  const pictures=[]
  for(const x of all(doc,'p:pic')){
   const image=await officeImage(z,links,x),pos=first(x,'a:off'),box=first(x,'a:ext')
-  if(image)pictures.push({image,x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
+  if(image)pictures.push({image,overlay:at(first(x,'p:cNvPr'),'name')==='Paperdesk overlay',x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
  }
  const ps=all(doc,'a:p')
  return {pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
@@ -1204,6 +1220,34 @@ export function drawMarks(g,marks){
    g.globalAlpha=.35;g.fillStyle=r.color;g.fillRect(r.x,r.y,r.w,r.h)
   }else if(r.kind==='rect'){
    g.strokeStyle=r.color;g.lineWidth=2;g.strokeRect(r.x,r.y,r.w,r.h)
+  }else if(r.img){
+   if(r.w&&r.h){
+    const scale=Math.min(r.w/r.img.width,r.h/r.img.height)
+    g.drawImage(r.img,r.x,r.y,r.img.width*scale,r.img.height*scale)
+   }
+  }else if(r.kind==='blank'){
+   g.fillStyle='white';g.fillRect(r.x,r.y,r.w,r.h)
+  }else if(['sticky','date','watermark'].includes(r.kind)){
+   const {x,y,w,h,label}=r
+   if(r.kind==='sticky'){g.fillStyle='#ffed97';g.fillRect(x,y,w,h)}
+   if(r.kind==='watermark')g.globalAlpha=.35
+   g.fillStyle=r.kind==='sticky'?'#29261f':r.color
+   g.textBaseline='middle';g.textAlign='center'
+   const lines=r.kind==='sticky'?label.match(/[\s\S]{1,20}/gu):[label]
+   g.font='600 '+Math.max(1,Math.min(r.kind==='watermark'?72:18,h/(lines.length+1)))+'px sans-serif'
+   lines.forEach((line,i)=>g.fillText(line,x+w/2,y+(i+.5)*h/lines.length,w*.92))
+  }else if(['circle','line','arrow','check','cross'].includes(r.kind)){
+   const {x,y,w,h}=r
+   g.strokeStyle=r.color;g.lineWidth=2.5;g.lineCap='round';g.beginPath()
+   if(r.kind==='circle')g.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2)
+   else if(r.kind==='check'){g.moveTo(x,y+h*.55);g.lineTo(x+w*.38,y+h);g.lineTo(x+w,y)}
+   else if(r.kind==='cross'){g.moveTo(x,y);g.lineTo(x+w,y+h);g.moveTo(x+w,y);g.lineTo(x,y+h)}
+   else{
+    const [a,b]=r.points[0],[u,v]=r.end,angle=Math.atan2(v-b,u-a)
+    g.moveTo(a,b);g.lineTo(u,v)
+    if(r.kind==='arrow')for(const d of [-.5,.5]){g.moveTo(u,v);g.lineTo(u-12*Math.cos(angle+d),v-12*Math.sin(angle+d))}
+   }
+   g.stroke()
   }else if(r.text){
    g.fillStyle=r.color;g.font=fontCSS(r);g.textBaseline='alphabetic';g.fillText(r.text,r.x,r.baseline)
   }
@@ -1229,4 +1273,60 @@ async function editedPDF(f,edits){
   }
  })
  return out.save()
+}
+
+// Store one transparent drawing per annotated Office surface.
+async function officeMarks(z,path,doc,edits,page=0){
+ const marks=Object.values(edits||{}).filter(m=>m.added&&m.page===page)
+ if(!marks.length)return
+ const {W,H}=marks[0],c=document.createElement('canvas')
+ c.width=W;c.height=H;drawMarks(c.getContext('2d'),marks)
+ const ns='http://schemas.openxmlformats.org/',r=ns+'officeDocument/2006/relationships',a=ns+'drawingml/2006/',uid='pd'+crypto.randomUUID().replaceAll('-','')
+ const base=path.split('/')[0],img=base+'/media/'+uid+'.png'
+ z.file(img,await bytes(await encode(c)))
+ const types=await read(z,'[Content_Types].xml')
+ const override=(part,type)=>first(types,'Types').elements.push(el('Override',{PartName:'/'+part,ContentType:type}))
+ override(img,'image/png')
+ async function link(part,target,type){
+  const idx=part.lastIndexOf('/')+1,file=part.slice(0,idx)+'_rels/'+part.slice(idx)+'.rels'
+  const xml=z.file(file)?await read(z,file):parse('<Relationships xmlns="'+ns+'package/2006/relationships"/>')
+  first(xml,'Relationships').elements.push(el('Relationship',{Id:uid,Type:r+'/'+type,Target:'/'+target}))
+  save(z,file,xml)
+ }
+ const node=s=>parse(s).elements[0]
+ const dims=(x,y)=>`cx="${Math.round(x)}" cy="${Math.round(y)}"`
+ const pic=(tag,size,id)=>`<${tag}:pic xmlns:a="${a}main" xmlns:r="${r}" ${tag==='pic'?'xmlns:pic="'+a+'picture"':''}><${tag}:nvPicPr><${tag}:cNvPr id="${id}" name="Paperdesk overlay"/><${tag}:cNvPicPr/>${tag==='p'?'<p:nvPr/>':''}</${tag}:nvPicPr><${tag}:blipFill><a:blip r:embed="${uid}"/><a:stretch><a:fillRect/></a:stretch></${tag}:blipFill><${tag}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${tag}:spPr></${tag}:pic>`
+ if(base==='xl'){
+  const sheet=first(doc,'worksheet')
+  let drawing=child(sheet,'drawing'),part,xml
+  if(drawing){
+   part=(await rels(z,path))[at(drawing,'r:id')]
+   xml=await read(z,part)
+   check(first(xml,'xdr:wsDr'),'Unsupported worksheet drawing. Remove annotations or use another workbook.')
+  }else{
+   part='xl/drawings/'+uid+'.xml'
+   await link(path,part,'drawing')
+   override(part,'application/vnd.openxmlformats-officedocument.drawing+xml')
+   xml=parse(`<xdr:wsDr xmlns:xdr="${a}spreadsheetDrawing"/>`)
+   const i=sheet.elements.findIndex(n=>['legacyDrawing','legacyDrawingHF','picture','oleObjects','controls','webPublishItems','tableParts','extLst'].includes(n.name))
+   sheet.elements.splice(i<0?sheet.elements.length:i,0,node(`<drawing xmlns:r="${r}" r:id="${uid}"/>`))
+  }
+  await link(part,img,'image')
+  const size=dims(W*9525,H*9525),id=Math.max(1,...all(xml,'xdr:cNvPr').map(n=>+at(n,'id')))+1
+  first(xml,'xdr:wsDr').elements.push(node(`<xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext ${size}/>${pic('xdr',size,id)}<xdr:clientData/></xdr:absoluteAnchor>`))
+  save(z,part,xml)
+ }else{
+  await link(path,img,'image')
+  if(base==='ppt'){
+   const tree=first(doc,'p:spTree'),id=Math.max(1,...all(doc,'p:cNvPr').map(n=>+at(n,'id')))+1
+   const i=tree.elements.findIndex(n=>n.name==='p:extLst')
+   tree.elements.splice(i<0?tree.elements.length:i,0,node(pic('p',dims(W*12700,H*12700),id)))
+  }else{
+   const pg=first(doc,'w:pgSz'),size=dims((+at(pg,'w:w')||12240)*635,(+at(pg,'w:h')||15840)*635)
+   const id=Math.max(1,...all(doc,'wp:docPr').map(n=>+at(n,'id')))+1
+   const p=first(doc,'w:p')||ensure(first(doc,'w:body'),'w:p',{},true)
+   p.elements.push(node(`<w:r><w:drawing><wp:anchor xmlns:wp="${a}wordprocessingDrawing" xmlns:a="${a}main" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent ${size}/><wp:wrapNone/><wp:docPr id="${id}" name="Paperdesk marks"/><a:graphic><a:graphicData uri="${a}picture">${pic('pic',size,id)}</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`))
+  }
+ }
+ save(z,'[Content_Types].xml',types)
 }
