@@ -1,5 +1,5 @@
-import {picture,signature} from './sign.js?v=6d52e3aa9a06'
-import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=45d48f146f5a'
+import {picture,signature} from './sign.js?v=ccc599ca85ec'
+import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=7c454d290112'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -10,7 +10,8 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='edit',color='#5c4cdd',viewToken=0,exportUrl=null
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>`<div class="bar">${btn('leave','back','Back','Back to previous screen')}<span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):''}</div>`
+ const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):''}</div>`
+ const backButton=()=>btn('leave','back','Back','Back to previous screen')
  function discard(){
   if(!state||(!draft&&saved===state.history[state.pos]))return true
   return confirm('Leave without downloading the latest changes? Your original file stays unchanged.')
@@ -29,10 +30,10 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(!discard())return
   clear();tool=tools[id]
   if(logOpen)record(tool.id,'open')
-  root.innerHTML=mainBar()+`<section class="startdesk"><h1>${esc(tool.title)}</h1>
+  root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
-  <small>Up to 30 MB · Processed on your device</small>
+  <small>Processed on your device</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
   paintTheme()
   $('leave').onclick=close;translateUI()
@@ -58,7 +59,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    if(v!==seq)return
    const kind=f.name.split('.').pop().toLowerCase(),t=features.map(k=>tools[k]).find(t=>t.editor===kind)
    if(t!==tool)throw Error("Choose a "+tool.editor.toUpperCase()+" file for this editor.")
-   if(!t||!f.size||f.size>30*1024**2)throw Error('Choose a nonempty PDF, DOCX, PPTX or XLSX under 30 MB.')
+   if(!t||!f.size)throw Error('Choose a nonempty PDF, DOCX, PPTX or XLSX.')
    tool=t
    const data=await browserJob(tool,[f],{page:0},'inspect')
    if(v!==seq)return
@@ -69,10 +70,11 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  }
  function board(){
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx'
-  root.innerHTML=mainBar()+`<div class="commands">
+  root.innerHTML=mainBar()+`<div class="commands" aria-label="Editor tools">
+  ${backButton()}<i></i>
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
   <div class="modes">${[['edit','edit',sheet?'Edit cell':'Edit text'],...(pdf?[['add','text','Add text']]:[]),['highlight','high','Highlight'],['pen','pen','Draw'],['erase','undo','Erase'],['image','image','Image'],['check','check','Check'],['cross','close','Cross'],['blank','rect','Blankout'],['sticky','text','Sticky'],['watermark','text','Watermark'],['date','history','Date'],['sign','pen','Sign ▾']].map(([id,icon,title])=>`<button data-mode="${id}">${ic(icon,17)}${title}</button>`).join('')}
-  <select aria-label="Shape" id="shapePick"><option value="">Shape ▾</option><option value="circle">Circle</option><option value="rect">Rectangle</option><option value="arrow">Arrow</option><option value="line">Line</option></select>
+  <select aria-label="Shape" id="shapePick"><option value="">Shape</option><option value="circle">Circle</option><option value="rect">Rectangle</option><option value="arrow">Arrow</option><option value="line">Line</option></select>
   <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="addPic"></div>
   <input type="color" id="ink" aria-label="Drawing color" value="${color}">
   <div class="grow"></div>
@@ -85,6 +87,11 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   </div>
   <div class="deskfoot"><div id="paging">${state.count>1?'<button id="earlier">Prev</button>':''}<span id="counter"></span>${state.count>1?'<button id="later">Next</button>':''}</div><div id="wStatus" role="status"></div><div class="grow"></div><span id="changed"></span></div>`
   paintTheme()
+  const strip=root.querySelector('.commands')
+  strip.addEventListener('wheel',e=>{
+   if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||strip.scrollWidth<=strip.clientWidth)return
+   e.preventDefault();strip.scrollLeft+=e.deltaY*(e.deltaMode===1?20:1)
+  },{passive:false})
   $('leave').onclick=close;$('switch').onclick=()=>choose()
   $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1);$('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
@@ -121,6 +128,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if($('earlier')){$('earlier').disabled=s.index===0;$('later').disabled=s.index===s.count-1}
   root.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))
   root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',+b.dataset.page===s.index))
+  $('shapePick').value=['rect','arrow','line','circle'].includes(mode)?mode:''
   $('surface').dataset.mode=mode
  }
  async function thumbnails(s){
@@ -152,7 +160,6 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(mode==='sign')color='#172845'
   if(mode==='pen')color='#5846df'
   if($('ink'))$('ink').value=color
-  $('shapePick').value=['rect','line','circle','arrow'].includes(mode)?mode:''
   info(({edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:'Click an added mark to remove it.',blank:'Drag to cover. This is not secure redaction.'})[mode]||'Click to place or drag to size.')
   toolbar();inspector();paint()
  }
@@ -342,7 +349,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   const s=state,v=++viewToken,box=$('surface'),paper=$('paper'),model=s.data
   const pdf=s.kind==='pdf',ppt=s.kind==='pptx',sheet=s.kind==='xlsx'
   const W=pdf?model.w:ppt?model.layouts[s.index].w:612,H=pdf?model.h:ppt?model.layouts[s.index].h:792
-  const scale=s.zoom*(sheet?1:Math.min(1.45,(box.clientWidth-(window.innerWidth<650?26:65))/W,ppt?(box.clientHeight-72)/H:Infinity))
+  const scale=s.zoom*(sheet?1:Math.min(2.4,(box.clientWidth-(window.innerWidth<650?26:65))/W,ppt?(box.clientHeight-72)/H:Infinity))
   const az=Math.max(.12,scale)
   const redraw=()=>{
    paper.replaceChildren();paper.className='page-'+s.kind;paper.removeAttribute('style')

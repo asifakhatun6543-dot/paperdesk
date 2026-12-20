@@ -5,7 +5,7 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-import {htmlDocument,htmlBlocks,directVideo} from './webfiles.js?v=0a6c7813ad16'
+import {htmlDocument,htmlBlocks,directVideo} from './webfiles.js?v=9cefdf3d7acf'
 const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
@@ -25,7 +25,6 @@ export async function browserJob(t,files,opts={},action='run'){
  if(k==='video')return directVideo(o.url,o.signal)
  if(k==='pdfhtml')d=await readPDF(f,async doc=>{
   const sections=[]
-  let size=0
   for(const n of pageList(o.pages,doc.numPages)){
    let content
    if(o.mode==='Readable text'){
@@ -39,8 +38,6 @@ export async function browserJob(t,files,opts={},action='run'){
     content='<img alt="Page '+(n+1)+'" src="'+c.toDataURL('image/jpeg',.92)+'">'
     c.width=0
    }
-   size+=content.length
-   check(size<90*1024**2,'Choose fewer pages for this HTML file.')
    sections.push('<section>'+content+'</section>')
   }
   return htmlDocument(sections.join(''))
@@ -68,14 +65,14 @@ export async function browserJob(t,files,opts={},action='run'){
  const suffix=t.out==='format'?o.format:t.out||ext(f)
  check(d!=null&&d!=='','No matching content was found.')
  const out=new File([d],'paperdesk-'+k+'.'+suffix,{type:types[suffix]})
- check(out.size>0&&out.size<150*1024**2,'Output too large or empty. Try a smaller file.')
+ check(out.size>0,'The result was empty.')
  return out
 }
 const escape=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
 async function archive(f){
  const z=await JSZip.loadAsync(await bytes(f)),list=Object.values(z.files)
- check(list.length<4000&&list.reduce((n,x)=>n+(x._data?.uncompressedSize||0),0)<90*1024**2,'This Office file expands beyond the browser limit.')
+ check(list.length<4000&&list.reduce((n,x)=>n+(x._data?.uncompressedSize||0),0)<Math.max(90*1024**2,100*f.size),'This Office file expands beyond the browser limit.')
  return z
 }
 function parse(s){
@@ -511,7 +508,7 @@ async function office(id,o,files,action){
  }
  if(id==='docletter'){
   const [h,...rows]=readCSV(await files[1].text()),nodes=all(doc,'w:t'),original=nodes.map(val)
-  check(rows.length&&rows.length<=50&&rows.length*f.size<=45000000,'Use at most 50 letters and 45 MB combined.')
+  check(rows.length&&rows.length<=50,'Use at most 50 letters.')
   let i=0
   for(let row of rows){
    nodes.forEach((n,j)=>set(n,original[j].replace(/\{\{([^}]+)\}\}/g,(m,k)=>row[h.indexOf(k)]??m)))
@@ -885,7 +882,6 @@ async function alterSlides(f,o,k){
  const list=first(deck,'p:sldIdLst'),ids=all(list,'p:sldId')
  check(ids.length&&ids.length<=100,'Choose a presentation with 1 to 100 slides.')
  if(k==='pptsplit'){
-  check(f.size*ids.length<=70000000,'Split a smaller deck or fewer slides.')
   const result=new JSZip()
   for(const [i,slide] of ids.entries()){
    list.elements=[slide];save(z,path,deck);result.file('Slide-'+(i+1)+'.pptx',await pack(z))
@@ -1067,7 +1063,7 @@ async function extension(k,f,o,action){
 async function extractPictures(f){
  const {OPS,ImageKind}=await import('./assets/pdf.min.mjs')
  return readPDF(f,async d=>{
-  const z=new JSZip(),seen=new Set();let n=0,size=0
+  const z=new JSZip(),seen=new Set();let n=0
   for(let i=1;i<=d.numPages;i++){
    const p=await d.getPage(i),list=await p.getOperatorList()
    for(const [j,fn] of list.fnArray.entries()){
@@ -1088,7 +1084,7 @@ async function extractPictures(f){
      }
      g.putImageData(image,0,0)
     }else continue
-    const b=await encode(c);check((size+=b.size)<100000000,'Too many embedded images. Split the PDF first.')
+    const b=await encode(c);
     z.file('Page-'+i+'-image-'+(++n)+'.png',await b.arrayBuffer());c.width=0
    }
   }

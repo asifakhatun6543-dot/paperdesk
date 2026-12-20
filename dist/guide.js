@@ -1,24 +1,78 @@
-import {language,setLanguage,translateUI} from './language.js?v=d5d6e852957b'
+import {language,setLanguage,translateUI} from './language.js?v=a0ce961f846f'
+import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
+
+export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
+const buckets=(items,key)=>{
+ const sets=new Map()
+ for(const t of items){
+  const name=key(t)
+  if(!sets.has(name))sets.set(name,[])
+  sets.get(name).push(t)
+ }
+ return [...sets]
+}
+function conversion(t){
+ if(t.id==='ocr'||t.id==='searchpdf')return 'Scan & OCR'
+ if(t.out==='pdf')return 'Convert to PDF'
+ if(t.accept[0]==='pdf')return 'Convert from PDF'
+ if(t.id==='video'||t.accept.includes('html')||t.out==='html')return 'Web & media'
+ return 'Office & text'
+}
 export function navigation(catalog,features,groups,esc){
  const header=document.querySelector('.stage header')
- const menu=(name,html)=>`<details><summary>${name}</summary><div class="fly">${html}</div></details>`
- const tools=items=>items.map(t=>`<button data-open="${t.id}">${esc(t.title)}</button>`).join('')
- const cats=items=>items.map(g=>`<button data-nav="${esc(g)}">${esc(g)}</button>`).join('')
- header.insertAdjacentHTML('afterbegin',`<nav class="wide"><button class="brand" data-nav="Home"><img src="./mark.svg" width="33" alt="">Paperdesk</button><button data-open="compress">Compress</button>${menu('Editor',tools(catalog.filter(t=>features.includes(t.id))))}${menu('Convert tools',tools(catalog.filter(t=>t.group==='Convert'||/2pdf$/.test(t.id))))}${menu('All tools',cats(['All tools',...groups]))}</nav>`)
- header.insertAdjacentHTML('beforeend',`<select id="langTop" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="as">অসমীয়া</option></select><nav class="wide apps">${menu('<span class="dots" aria-label="Quick links"></span>',cats(['Home','Favorites','History','All tools'])+tools(catalog.filter(t=>t.editor)))}</nav>`)
+ const menu=(name,html,kind)=>`<details class="${kind}"><summary>${name}</summary><div class="fly">${html}</div></details>`
+ const buttons=items=>items.map(t=>`<button data-open="${t.id}">${badge(t,groups)}<span>${esc(t.title)}</span></button>`).join('')
+ const block=([name,list])=>`<section><h3>${esc(name)}</h3>${buttons(list)}</section>`
+ const all=buckets(catalog,t=>t.group==='Convert'?conversion(t):t.group)
+ const convert=buckets(catalog.filter(t=>t.group==='Convert'||/2pdf$/.test(t.id)),conversion)
+ // Keep each category with its heading, even on short desktop screens.
+ const columns=sections=>{
+  const lanes=Array.from({length:5},()=>({weight:0,html:''}))
+  for(const section of sections){
+   const lane=lanes.reduce((a,b)=>a.weight<=b.weight?a:b)
+   lane.weight+=section[1].length+1
+   lane.html+=block(section)
+  }
+  return lanes.map(l=>'<div>'+l.html+'</div>').join('')
+ }
+ const editors=catalog.filter(t=>features.includes(t.id))
+ const quick=['Home','Favorites','History'].map(g=>`<button data-nav="${g}">${g}</button>`).join('')
+ const directory=new URL('../tools/',import.meta.url).pathname
+ header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><button class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">Paperdesk</button><button data-open="compress">Compress</button>
+ ${menu('Editor',buttons(editors),'editmenu')}
+ ${menu('Convert tools',columns(convert),'convertmenu')}
+ ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span></div>`+columns(all),'allmenu')}</nav>`)
+ header.insertAdjacentHTML('beforeend',`<select id="langTop" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="as">অসমীয়া</option></select><nav class="wide apps">${menu('<span class="dots" aria-label="Quick links"></span>',quick+'<a href="'+directory+'">All tools ↗</a>'+buttons(editors),'quickmenu')}</nav>`)
  const lang=document.getElementById('langTop')
  lang.value=language();lang.onchange=()=>setLanguage(lang.value)
  document.addEventListener('paperdesk-language',()=>{lang.value=language()})
  const menus=header.querySelectorAll('details')
  document.addEventListener('click',e=>menus.forEach(m=>{if(!m.querySelector('summary').contains(e.target))m.open=false}))
- document.addEventListener('keydown',e=>{if(e.key==='Escape')menus.forEach(m=>m.open=false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')menus.forEach(m=>{if(m.open)m.querySelector('summary').focus();m.open=false})})
  translateUI()
 }
-export function guide(t,catalog,esc){
- const input=t.accept.join(', ').toUpperCase(),out=t.editor?.toUpperCase()||({format:'image'}[t.out]||t.out||'result').toUpperCase()
+export function guide(t,catalog,esc,links=false){
+ const groups=[...new Set(catalog.map(x=>x.group))]
+ const input=t.accept.join(', ').toUpperCase(),out=t.editor?.toUpperCase()||({format:'image',video:'MP4 or WebM'}[t.out]||t.out||'original format').toUpperCase()
  const related=catalog.filter(x=>x.id!==t.id).map(x=>[x,5*(x.group===t.group)+3*x.accept.includes(t.out)+2*x.accept.some(a=>t.accept.includes(a))]).sort((a,b)=>b[1]-a[1]).slice(0,4)
- const steps=[input?'Choose '+(t.many?'files':'a file')+' · '+input:t.id==='video'?'Paste a direct HTTPS video URL':'Enter your information',t.editor?'Select an item or draw on the document. Apply your edits.':t.id==='video'?'Choose Fetch video to check the file and size.':t.fields.length?'Set '+t.fields.slice(0,3).map(f=>f.label).join(', ')+', then create the result.':t.details+' Select Create '+out+'.','Download '+out+' and check the result.']
- const icons=['M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5','M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6h4V4zM6 14v6h4v-6z','M12 4v12m-5-5 5 5 5-5M4 16v4h16v-4']
- const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+' · Up to 30 MB total. '+(t.many?'Select multiple files as needed.':'Start with one file.'):t.id==='video'?'Browser-accessible MP4 and WebM files up to 100 MB. Social posts use official export links.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Marks are visual overlays, not secure redactions. Office positions can vary with document layout.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
- return `<section class="learn"><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map((s,i)=>`<article><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[i]}"/></svg><b>0${i+1}</b><p>${esc(s)}</p></article>`).join('')}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>`<button data-open="${x.id}">${esc(x.title)} ↗</button>`).join('')}</div><h2>FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`
+ const video=t.id==='video'
+ const tips={
+  merge:'Use the arrows to put the files in the right order. Choose Create PDF.',
+  compress:'Choose the resolution and JPEG quality. Check small text in the preview before saving.',
+  split:'Set the number of pages per file, then create a ZIP archive.',
+  pdfedit:'Select text and apply edits. For a signature, choose Sign, pick a style and click the page.',
+  docedit:'Select a text run, edit its content or font, then apply changes.',
+  sheetedit:'Select a cell, update its value and apply. Formula cells stay read-only.',
+  pptedit:'Choose a slide and select text to edit it. Apply the change before moving on.',
+  video:'Choose Fetch video. If you pasted a social post, use the official export link instead.'
+ }
+ const steps=[
+  [input?'Choose '+(t.many?'your files':'a file'):video?'Paste the video link':'Enter your details',input?'Select '+input+' '+(t.many?'files':'from your device')+' or drag '+(t.many?'them':'it')+' into the upload area.':video?'Use a direct HTTPS link to a video you can download.':'Replace the sample values with your own information.'],
+  [t.editor?'Make your edits':t.fields.length?'Adjust the settings':'Create the result',tips[t.id]||(t.fields.length?'Check '+t.fields.slice(0,3).map(f=>f.label).join(', ')+', then create the result.':t.details+' Choose Create '+(t.out?out:'file')+'.')],
+  ['Save a copy','Download the '+out+' '+(t.out==='zip'?'archive and extract it to view your files.':'file and review it before closing the tab.')]
+ ]
+ const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):video?'Browser-accessible MP4 and WebM files. Social posts use official export links.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['Can I work with large files?', 'There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Marks are visual overlays. Use a dedicated redaction tool for sensitive data. Office positions can vary with document layout.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
+ const diagram=`<div class="demoArt" aria-hidden="true"><div class="mock"><div class="mockhead"><i></i><i></i><i></i><strong>${esc(t.title)}</strong></div><div class="mockbody"><div class="mockdoc">${badge(t,groups)}<b>${esc((t.accept[0]||'Input').toUpperCase())}</b><i></i><i></i></div><span>→</span><div class="mockdoc finished"><em>✓</em><b>${esc(out)}</b><i></i><i></i></div></div><div class="progress"></div></div></div>`
+ const peer=x=>`<${links?'a href="/tools/'+x.id+'/"':'button data-open="'+x.id+'"'}>${badge(x,groups)}<span>${esc(x.title)}</span><b>↗</b></${links?'a':'button'}>`
+ return `<section class="learn"><div class="walk"><div><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map(([name,s],i)=>`<article><b>${i+1}</b><div><strong>${esc(name)}</strong><p>${esc(s)}</p></div></article>`).join('')}</div></div>${diagram}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>peer(x)).join('')}</div><div class="questions"><h2>${esc(t.title)} · FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`
 }

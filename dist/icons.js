@@ -64,3 +64,43 @@ export function toolIcon(t,group,ic){
   ${conversion?`<text x="10" y="16" font-size="9" font-weight="700">${source}</text><path d="M12 21v8h6m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`:'<path d="M12 13h9m-9 6h13m-13 6h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".72"/>'}
  </svg><span class="glyph${conversion?' extension':''}">${badge}</span></span>`
 }
+
+const paths={
+ house:'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+ folder:'M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2Z M3 10h18',
+ play:'M9 7l8 5-8 5Z M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0Z',
+ bookmark:'M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z',
+ undo:'M4 5v6h6M4 11q3-7 10-5a7 7 0 1 1-2 14',redo:'M20 5v6h-6m6 0q-3-7-10-5a7 7 0 1 0 2 14',
+ pen:'M4 20c-3-8 6-20 8-16s-7 17-6 15 7-10 8-6-1 8 3 4l4-4',
+ rect:'M4 5h16v14H4z', high:'M3 21h14M8 16l-3-3L16 2l6 6-11 11zM6 14l-4 4h8',text:'M4 7V4h16v3M12 4v16M8 20h8',
+ fit:'M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5M7 12h10',
+ minus:'M5 12h14',check:'M4 13l5 5L20 6',history:'M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2',
+
+ ...symbols,
+ star:'M12 2.6 15 9l7 .9-5.2 5 1.3 7-6.1-3.5-6.1 3.5 1.3-7-5.2-5L9 9Z',
+ pages:'M8 3h9l4 4v11H8zM16 3v5h5M4 7v15h13',
+ edit:'M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M9 15l1-4L19 2l3 3-9 9z',
+ swap:'M3 7h17l-4-4M21 17H4l4 4',
+ optimize:'M4 4l6 6m0-6v6H4m16 10-6-6m6 0h-6v6M14 4h6v6M10 20H4v-6',
+ shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5',
+ word:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h5',
+ slides:'M2 4h20M4 4v13h16V4M12 17v4m-4 0h8M8 13v-2m4 2V7m4 6V9',
+ sheet:'M3 4h18v16H3zM3 9h18M3 14h18M10 9v11',
+ image:'M3 3h18v18H3zM3 17l5-5 4 4 4-6 5 7M9 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+ study:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ search:'M17 10.5A6.5 6.5 0 1 1 4 10.5a6.5 6.5 0 1 1 13 0M15 15l6 6',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.3q-2 1-2 2.7m0 3h.01',
+ arrow:'M5 12h14m-6-6 6 6-6 6',back:'M20 12H4m6-6-6 6 6 6',
+ up:'M12 20V4M6 10l6-6 6 6',down:'M12 4v16m-6-6 6 6 6-6',close:'M6 6l12 12M6 18 18 6',
+ merge:'M3 4h4a5 5 0 0 1 5 5v11m9-16h-4a5 5 0 0 0-5 5M7 15l5 5 5-5',
+ split:'M12 21V11Q12 6 6 6H2m4-4L2 6l4 4m6 1q0-5 6-5h4m-4-4 4 4-4 4',
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+ compress:'M3 3l7 7M4 10h6V4m11 17-7-7m6 0h-6v6M3 21l7-7m-6 0h6v6M21 3l-7 7m6 0h-6V4',
+ rotate:'M20 9a8 8 0 1 0 .2 6M20 3v6h-6',
+ upload:'M12 16V3M6 9l6-6 6 6M4 15v5h16v-5',download:'M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5',
+ menu:'M3 6h18M3 12h18M3 18h18',
+ crop:'M6 3v15h15M3 6h15v15',delete:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ add:'M4 12h16M12 4v16',ocr:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8m-4 0v8m-2 0h4',
+ hash:'M4 8h17M3 16h17M10 3 7 21M17 3l-3 18'
+};
+export function ic(n,s=19){return `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]||paths.pages}"/></svg>`}

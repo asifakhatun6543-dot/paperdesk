@@ -8,7 +8,7 @@ test('Only direct HTTPS links, with social posts routed to exports',()=>{
   assert.ok(videoSource('https://'+host+'/x').platform)
  assert.equal(videoSource('https://youtube.com.example.org/x').platform,undefined)
 })
-test('Download validation and size limits',async t=>{
+test('Download validation without a fixed byte cap',async t=>{
  const signal=new AbortController().signal
  const data=new Uint8Array(512)
  data.set(new TextEncoder().encode('ftypisom'),4)
@@ -22,7 +22,7 @@ test('Download validation and size limits',async t=>{
  reply.mock.mockImplementation(async()=>new Response('login page'))
  await assert.rejects(directVideo(url,signal),/supported video/)
  reply.mock.mockImplementation(async()=>new Response(data,{headers:{'Content-Type':'video/mp4','Content-Length':'120000000'}}))
- await assert.rejects(directVideo(url,signal),/100 MB/)
+ assert.equal((await directVideo(url,signal)).size,512)
 })
 test('HTML output is self-contained with a restrictive policy and all new pages are linked',()=>{
  assert.match(htmlDocument(''),/default-src 'none'/)

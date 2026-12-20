@@ -1,6 +1,5 @@
 // Read inert markup only. Never attach user HTML to the live document.
 export function htmlBlocks(source,images=false){
- if(source.length>8*1024**2)throw Error('Use an HTML file under 8 MB.')
  const template=document.createElement('template')
  template.innerHTML=source
  const out=[]
@@ -68,7 +67,6 @@ export function videoSource(value){
 export async function directVideo(value,signal){
  const {url,platform}=videoSource(value)
  if(platform)throw Error('This is a '+platform[0]+' page. Use the official export option below for your own videos.')
- const limit=100*1024**2
  let response
  try{response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal,redirect:'error'})}
  catch(e){if(signal.aborted)throw e;throw Error('This host may block browser downloads or redirect the link. Use a direct, public MP4 or WebM URL.')}
@@ -78,24 +76,11 @@ export async function directVideo(value,signal){
   await response.body.cancel()
   throw Error('This link does not serve a supported video file.')
  }
- const reader=response.body.getReader()
- let total=0
- const parts=[]
- try{
-  if(Number(response.headers.get('content-length'))>limit)throw Error('Choose a video up to 100 MB.')
-  while(true){
-   const {value,done}=await reader.read()
-   if(done)break
-   total+=value.length
-   if(total>limit)throw Error('Choose a video up to 100 MB.')
-   parts.push(value)
-  }
- }finally{await reader.cancel().catch(()=>{})}
- const blob=new Blob(parts)
+ const blob=await response.blob()
  const head=new Uint8Array(await blob.slice(0,128).arrayBuffer())
  const ascii=new TextDecoder().decode(head)
  const ext=ascii.slice(4,8)==='ftyp'&&!/^(avif|heic|mif1)/.test(ascii.slice(8,12))?'mp4':
   head[0]===26&&head[1]===69&&head[2]===223&&head[3]===163&&ascii.includes('webm')?'webm':null
- if(!ext||total<128)throw Error('The response is not a recognized MP4 or WebM file.')
+ if(!ext||blob.size<128)throw Error('The response is not a recognized MP4 or WebM file.')
  return new File([blob],'paperdesk-video.'+ext,{type:'video/'+ext})
 }
