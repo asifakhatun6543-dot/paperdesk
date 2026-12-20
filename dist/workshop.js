@@ -1,5 +1,6 @@
+import {bounds,contains,shift,textHits,dateColor,renderedInk,editorDialog} from './markup.js?v=b5b218e8431b'
 import {picture,signature} from './sign.js?v=ccc599ca85ec'
-import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=7c454d290112'
+import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=566b1c15d2ad'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -8,26 +9,26 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  const root=document.createElement('div'),controller=new AbortController()
  root.className='workbench'
  document.body.append(root);document.body.classList.add('working')
- let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='edit',color='#5c4cdd',viewToken=0,exportUrl=null
+ let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#5c4cdd',viewToken=0,exportUrl=null
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
  const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):''}</div>`
  const backButton=()=>btn('leave','back','Back','Back to previous screen')
- function discard(){
-  if(!state||(!draft&&saved===state.history[state.pos]))return true
-  return confirm('Leave without downloading the latest changes? Your original file stays unchanged.')
+ function requestExit(next,back=false){
+  if(state&&(back||draft||saved!==changes()))editorDialog(root,'leave',next)
+  else next()
  }
+ const editing=()=>mode==='select'||mode==='edit'
  function clear(){
+  clearTimeout(renderTimer)
   for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()
-  viewToken++;seq++;revision++;state=null;draft=null;selected=null;mode='edit'
+  viewToken++;seq++;revision++;state=null;draft=null;selected=null;mode='select';picked=null
   if(exportUrl)URL.revokeObjectURL(exportUrl)
   exportUrl=null
  }
  function close(){
-  if(!discard())return
   clear();controller.abort();root.remove();document.body.classList.remove('working');home()
  }
  function choose(id=tool.id,logOpen=true){
-  if(!discard())return
   clear();tool=tools[id]
   if(logOpen)record(tool.id,'open')
   root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
@@ -36,7 +37,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   <small>Processed on your device</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
   paintTheme()
-  $('leave').onclick=close;translateUI()
+  $('leave').onclick=()=>requestExit(close,true);translateUI()
   root.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();close();openTool(b.dataset.open)})
   $('browse').onclick=()=>$('loadfile').click()
   $('loadfile').onchange=e=>load(e.target.files[0])
@@ -92,13 +93,23 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    if(e.ctrlKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY)||strip.scrollWidth<=strip.clientWidth)return
    e.preventDefault();strip.scrollLeft+=e.deltaY*(e.deltaMode===1?20:1)
   },{passive:false})
-  $('leave').onclick=close;$('switch').onclick=()=>choose()
+  $('leave').onclick=()=>requestExit(close,true);$('switch').onclick=()=>requestExit(()=>choose())
   $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1);$('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
-  if($('ink'))$('ink').oninput=e=>{color=e.target.value}
+  $('ink').oninput=e=>{
+   if(mode==='date'){
+    dateInk=e.target.value
+    const date=changes()[picked]
+    if(date?.kind==='date'){commit({...changes(),[picked]:{...date,color:dateInk}});paint()}
+   }
+   else color=e.target.value
+  }
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
   translateUI()
-  $('shapePick').onchange=e=>setMode(e.target.value||'edit')
+  $('shapePick').onchange=e=>setMode(e.target.value||'select')
+  $('shapePick').onpointerdown=e=>{
+   if(e.currentTarget.value){e.preventDefault();setMode('select')}
+  }
   $('addPic').onchange=async e=>{
    const s=state
    try{const img=await picture(e.target.files[0]);if(s===state){stamp=img;setMode('image')}}catch(err){info(err.message,true)}
@@ -106,12 +117,10 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
    const m=b.dataset.mode
+   if(mode===m)return setMode('select')
    if(m==='sign')return signature(img=>{stamp=img;setMode('sign')})
    if(m==='image')return $('addPic').click()
-   if(m==='watermark'||m==='sticky'){
-    const note=prompt(m==='sticky'?'Sticky note':'Watermark text');if(!note?.trim())return
-    label=note.trim().slice(0,140)
-   }
+   if(m==='watermark'||m==='sticky')return editorDialog(root,m,note=>{label=note;setMode(m)})
    setMode(m)
   })
   root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>move(+b.dataset.page))
@@ -126,10 +135,14 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   $('fileStatus').textContent=draft?'Editing':saved===changes()?(n?'Downloaded':fmt(s.file.size)):'Changes applied'
   $('counter').textContent=s.kind==='xlsx'?'Sheet 1':s.kind==='docx'?'Document':(s.kind==='pdf'?'Page ':'Slide ')+(s.index+1)+' / '+s.count
   if($('earlier')){$('earlier').disabled=s.index===0;$('later').disabled=s.index===s.count-1}
-  root.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode))
+  root.querySelectorAll('button[data-mode]').forEach(b=>{
+   b.classList.toggle('active',b.dataset.mode===mode)
+   b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
+  })
   root.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',+b.dataset.page===s.index))
   $('shapePick').value=['rect','arrow','line','circle'].includes(mode)?mode:''
-  $('surface').dataset.mode=mode
+  $('surface').dataset.mode=editing()?'edit':mode
+  $('ink').disabled=mode==='blank'
  }
  async function thumbnails(s){
   if(s.kind==='pptx')s.data.layouts.forEach((l,i)=>{
@@ -155,17 +168,18 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  let stamp,label
  function setMode(value){
   if(!apply(false))return
-  mode=value;selected=null
+  mode=value;selected=null;picked=null
   if(mode==='highlight')color='#ffcc24'
   if(mode==='sign')color='#172845'
   if(mode==='pen')color='#5846df'
-  if($('ink'))$('ink').value=color
-  info(({edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:'Click an added mark to remove it.',blank:'Drag to cover. This is not secure redaction.'})[mode]||'Click to place or drag to size.')
+  if(mode==='date')dateInk=null
+  $('ink').value=mode==='blank'?'#000000':mode==='date'?paperInk(0,0):color
+  info(({select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click an added mark to erase it.',blank:'Drag to cover. This is not secure redaction.'})[mode]||'Click to place or drag to size.')
   toolbar();inspector();paint()
  }
  async function move(index){
   if(index<0||index>=state.count||!apply(false))return
-  selected=null;mode='edit'
+  selected=null;mode='select';picked=null
   const s=state,v=++revision;info('Opening page…')
   try{
    if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index)))
@@ -185,6 +199,9 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(!draft)return true
   const e={...draft}
   if(state.kind==='xlsx'&&e.numeric&&(!e.text.trim()||!Number.isFinite(+e.text))){info('Enter a number or uncheck Save as number.',true);return false}
+  if(e.added&&e.kind==='text'){
+   const g=$('paper').querySelector('canvas').getContext('2d');g.font=fontCSS(e);e.w=g.measureText(e.text).width
+  }
   if(state.kind==='pdf'&&((e.x!=null&&(e.x<0||e.x>=state.data.w))||(e.baseline!=null&&(e.baseline<1||e.baseline>state.data.h)))){info('Position the text within the page.',true);return false}
   if(e.size!==undefined&&!(+e.size>=1&&+e.size<=300)){info('Set the font size between 1 and 300.',true);return false}
   commit({...changes(),[selected]:e})
@@ -193,6 +210,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  }
  function travel(step){
   if(!state)return
+  picked=null
   if(step<0&&draft){draft=null;info('Draft reverted.')}
   else{
    const pos=state.pos+step;if(pos<0||pos>=state.history.length)return
@@ -204,18 +222,19 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  }
  function select(k){
   if(!apply(false))return
-  selected=k;mode='edit';toolbar();inspector();paint()
+  selected=k;picked=changes()[k]?.added?k:null;mode='edit';toolbar();inspector();paint()
   if($('content')&&!$('content').readOnly){$('content').focus({preventScroll:true});$('content').select()}
   info('Edit, then apply. Ctrl + Enter also works.')
  }
- function update(prop,value){
+ function update(prop,value,inline=false){
   const r=editRecord(selected);if(!r)return
   draft={text:r.text,...changes()[selected],...draft,[prop]:value}
   if(state.kind==='xlsx'&&draft.numeric===undefined)draft.numeric=!!r.numeric
   if($('apply'))$('apply').disabled=false
   const item=$('paper').querySelector('.selected')
-  if(item&&state.kind!=='pdf'){
-   item.textContent=draft.text||' ';styleText(item,{...r,...draft});if(state.kind==='xlsx')item.setAttribute('aria-label',selected+' '+draft.text)
+  if(inline)$('content').value=value
+  if(item&&state.kind!=='pdf'&&!inline){
+   item.textContent=draft.text||(item.isContentEditable?'':' ');styleText(item,{...r,...draft});if(state.kind==='xlsx')item.setAttribute('aria-label',selected+' '+draft.text)
   }
   toolbar()
   if(state.kind==='pdf')preview()
@@ -223,7 +242,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  function inspector(){
   const target=$('props'),sheet=state.kind==='xlsx',pdf=state.kind==='pdf',r=selected&&editRecord(selected)
   if(!r){
-   target.innerHTML=`<h3>${sheet?'Cell properties':'Properties'}</h3><div class="helper">${ic(mode==='sign'||mode==='pen'?'pen':mode==='highlight'?'high':mode==='rect'?'rect':'edit',24)}<strong>${mode==='edit'?(sheet?'Select a cell':'Select text'):mode==='add'?'Place text':'Draw on the page'}</strong><p>${mode==='edit'?'Click '+(sheet?'a cell':'the text')+' to edit. Apply changes as often as you like.':mode==='add'?'Click anywhere on the page, then type your text.':mode==='erase'?'Tap an annotation to remove it.':mode==='blank'?'Visual cover only. Underlying data may remain.':'Click to place or drag to size. Use Undo to remove it.'}</p></div><p class="note">${esc(tool.details)}</p><p class="note">Download a copy before leaving. Marks are visual overlays. Review Office placement after export.</p>`
+   target.innerHTML=`<h3>${sheet?'Cell properties':'Properties'}</h3><div class="helper">${ic(mode==='sign'||mode==='pen'?'pen':mode==='highlight'?'high':mode==='rect'?'rect':'edit',24)}<strong>${editing()?(sheet?'Select a cell':'Select text'):mode==='add'?'Place text':'Draw on the page'}</strong><p>${editing()?'Click '+(sheet?'a cell':'the text')+' to edit. Apply changes as often as you like.':mode==='add'?'Click anywhere on the page, then type your text.':mode==='erase'?(pdf?'Tap selectable text or an annotation to erase it.':'Tap an annotation to remove it.'):mode==='blank'?'Visual cover only. Underlying data may remain.':'Click to place or drag to size. Use Undo to remove it.'}</p></div><p class="note">${esc(tool.details)}</p><p class="note">Download a copy before leaving. Marks are visual overlays. Review Office placement after export.</p>`
    return
   }
   const fontOptions=[...new Set(['',r.font,...faces].filter(x=>x!=null))]
@@ -243,7 +262,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   $('resetText').onclick=()=>{
    const next={...changes()};delete next[selected]
    if(changes()[selected])commit(next)
-   draft=null;if(r.added)selected=null;toolbar();inspector();paint();info('Original restored.')
+   draft=null;if(r.added)selected=picked=null;toolbar();inspector();paint();info(r.added?'Text removed.':'Original restored.')
   }
   if(sheet){$('numeric').onchange=e=>update('numeric',e.target.checked);return}
   for(const [id,prop] of [['size','size'],['font','font'],['wColor','color'],['left','x'],['base','baseline']]){
@@ -260,10 +279,29 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(r.bold!=null)node.style.fontWeight=r.bold?'bold':'normal'
   if(r.italic!=null)node.style.fontStyle=r.italic?'italic':'normal'
  }
- function textNode(key,tag='button'){
-  const r=editRecord(key),b=document.createElement(tag)
-  b.textContent=r.text||' ';b.className='piece'+(selected===key?' selected':'')+(changes()[key]?' revised':'')
-  b.onclick=()=>select(key);b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
+ function textNode(key){
+  const inline=state.kind==='docx'||state.kind==='pptx'
+  const r=editRecord(key),b=document.createElement(inline?'span':'button')
+  b.textContent=r.text||(inline?'':' ')
+  b.className='piece'+(selected===key?' selected':'')+(changes()[key]?' revised':'')
+  b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
+  if(!inline){b.onclick=()=>select(key);return b}
+  if(!editing())return b
+  b.contentEditable='plaintext-only'
+  b.setAttribute('role','textbox');b.setAttribute('aria-label','Edit '+(r.text||'empty text').slice(0,80))
+  const activate=()=>{
+   if(selected===key)return
+   if(!apply(false))return
+   clearHandles()
+   $('paper').querySelector('.piece.selected')?.classList.remove('selected')
+   selected=key;b.classList.add('selected')
+   toolbar();inspector();info('Type directly, then press Enter or Apply changes.')
+  }
+  b.onfocus=activate
+  b.oninput=()=>{activate();if(selected===key)update('text',b.innerText.replace(/\r?\n$/,''),true)}
+  b.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();apply()}
+  }
   return b
  }
  function officePaper(s,paper){
@@ -346,6 +384,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   clearTimeout(renderTimer);renderTimer=setTimeout(()=>{if(state)paint()},110)
  }
  async function paint(reset=false){
+  clearTimeout(renderTimer)
   const s=state,v=++viewToken,box=$('surface'),paper=$('paper'),model=s.data
   const pdf=s.kind==='pdf',ppt=s.kind==='pptx',sheet=s.kind==='xlsx'
   const W=pdf?model.w:ppt?model.layouts[s.index].w:612,H=pdf?model.h:ppt?model.layouts[s.index].h:792
@@ -377,14 +416,19 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    const bg=s.cache.base
    const c=document.createElement('canvas');c.width=bg.width;c.height=bg.height;paper.append(c)
    const g=c.getContext('2d');g.drawImage(bg,0,0);g.scale(c.width/W,c.height/H)
-   const marks=activeMarks(model,values);drawMarks(g,marks)
+   const marks=activeMarks(model,values).map(m=>{
+    if(m.kind!=='text')return m
+    g.font=fontCSS(m)
+    return {...m,w:g.measureText(m.text).width}
+   })
+   drawMarks(g,marks)
    const thumb=$('mini'+s.index)
    if(thumb&&!draft){
     const tiny=document.createElement('canvas');tiny.width=165;tiny.height=Math.ceil(165*H/W)
     tiny.getContext('2d').drawImage(c,0,0,tiny.width,tiny.height);thumb.replaceChildren(tiny);thumb.dataset.fresh='yes'
    }
-   if(mode==='edit'){
-    const candidates=[...model.items,...marks.filter(r=>r.added&&r.kind==='text')]
+   if(editing()){
+    const candidates=model.items.filter(r=>!values[r.key]?.removed)
     for(const r of candidates){
      const a=editRecord(r.key)||r
      let b=document.createElement('button')
@@ -400,43 +444,193 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    bind(c,W,H,marks,()=>g.drawImage(bg,0,0,W,H))
   }catch(e){if(state===s)info(e.message,true)}
  }
+ function clearHandles(){
+  picked=null
+  $('paper').querySelector('.markActions')?.remove()
+  $('paper').querySelector('.markTarget.chosen')?.classList.remove('chosen')
+ }
+ function removeMark(key){
+  if(!changes()[key]?.added&&draft?.key!==key)return
+  const next={...changes()}
+  delete next[key];picked=null;selected=null
+  commit(next);inspector();paint();info('Removed. Use Undo to restore.')
+ }
+ function paperInk(x,y){
+  const paper=$('paper'),box=paper.getBoundingClientRect()
+  const hex=rgb=>'#'+Array.from(rgb).slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join('')
+  let bg='#ffffff',items=[],sample
+  if(state.kind==='pdf'){
+   const base=state.cache?.base
+   if(base){
+    const px=S(Math.floor(x*base.width/state.data.w),0,base.width-1)
+    const py=S(Math.floor(y*base.height/state.data.h),0,base.height-1)
+    const ctx=base.getContext('2d')
+    bg=hex(ctx.getImageData(px,py,1,1).data)
+    sample=t=>{
+     if(changes()[t.key])return null
+     const sx=base.width/state.data.w,sy=base.height/state.data.h
+     const left=S(Math.floor(t.x*sx),0,base.width-1),top=S(Math.floor(t.y*sy),0,base.height-1)
+     const w=S(Math.ceil(t.w*sx),1,Math.min(640,base.width-left))
+     const h=S(Math.ceil(t.h*sy),1,Math.min(180,base.height-top))
+     return renderedInk(ctx.getImageData(left,top,w,h).data)
+    }
+   }
+   items=state.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>({...t,...changes()[t.key]}))
+  }else{
+   const scale=paper.offsetWidth/box.width
+   bg=hex(getComputedStyle(paper).backgroundColor.match(/\d+/g))
+   for(const node of paper.querySelectorAll('.piece')){
+    const r=node.getBoundingClientRect()
+    items.push({x:(r.left-box.left)*scale,y:(r.top-box.top)*scale,w:r.width*scale,h:r.height*scale,color:hex(getComputedStyle(node).color.match(/\d+/g))})
+   }
+  }
+  return dateColor(items,x,y,bg,sample)
+ }
  function bind(c,W,H,marks,reset){
-  const g=c.getContext('2d'),s=state
+  const g=c.getContext('2d'),s=state,paper=$('paper')
+  const zoom=c.getBoundingClientRect().width/W
+  const redraw=items=>{reset();drawMarks(g,items)}
+  const pos=e=>{
+   const box=c.getBoundingClientRect()
+   return [S((e.clientX-box.left)*W/box.width,0,W),S((e.clientY-box.top)*H/box.height,0,H)]
+  }
+  const save=m=>{
+   picked=m.key;selected=null
+   commit({...changes(),[m.key]:m});inspector();paint()
+  }
+  function actions(m,target){
+   clearHandles();picked=m.key;target.classList.add('chosen')
+   if(mode==='date'&&m.kind==='date')$('ink').value=m.color
+   const bar=document.createElement('div')
+   bar.className='markActions'
+   function action(name,icon,run){
+    const b=document.createElement('button')
+    b.type='button';b.title=name;b.setAttribute('aria-label',name);b.textContent=icon;b.onclick=run
+    bar.append(b)
+   }
+   if(['sticky','watermark'].includes(m.kind)){
+    action('Edit '+m.kind,'✎',()=>editorDialog(root,m.kind,value=>save({...m,label:value}),m.label))
+   }
+   if(m.kind==='text')action('Edit added text','✎',()=>select(m.key))
+   action('Rotate 45 degrees','↻',()=>{
+    if(!apply(false))return
+    const value=changes()[m.key]||m
+    save(shift({...value,angle:((value.angle||0)+45)%360},0,0,W,H))
+   })
+   action('Delete object','×',()=>removeMark(m.key))
+   paper.append(bar)
+   const b=bounds(m),a=(m.angle||0)*Math.PI/180
+   const radius=(Math.abs(Math.cos(a))*b.h+Math.abs(Math.sin(a))*b.w)/2
+   const cy=b.y+b.h/2,gap=8/zoom,h=bar.offsetHeight/zoom,w=bar.offsetWidth/zoom
+   const top=cy-radius-gap-h
+   Object.assign(bar.style,{transform:'scale('+(1/zoom)+')',top:S(top>=0?top:cy+radius+gap,0,H-h)+'px',left:S(b.x+(b.w-w)/2,0,W-w)+'px'})
+  }
+  function targetFor(m){
+   const b=document.createElement('button')
+   b.className='markTarget';b.type='button'
+   b.setAttribute('aria-label','Move '+m.kind)
+   b.title='Drag to move or select for more options'
+   function place(value){
+    const {x,y,w,h}=bounds(value),width=Math.max(w,10/zoom),height=Math.max(h,10/zoom)
+    Object.assign(b.style,{left:x+(w-width)/2+'px',top:y+(h-height)/2+'px',width:width+'px',height:height+'px',transform:'rotate('+(value.angle||0)+'deg)'})
+   }
+   place(m);paper.append(b)
+   if(picked===m.key)actions(m,b)
+   function activate(){
+    if(!apply(false))return false
+    if(m.kind==='text')m=changes()[m.key]||m
+    selected=null;inspector();actions(m,b)
+    return true
+   }
+   b.onclick=e=>{if(!e.detail&&picked!==m.key)activate()}
+   b.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||!activate())return
+    e.preventDefault();b.setPointerCapture(e.pointerId)
+    const [x,y]=pos(e)
+    let moved
+    b.onpointermove=ev=>{
+     const [X,Y]=pos(ev)
+     if(!moved&&Math.hypot(X-x,Y-y)*zoom<3)return
+     paper.querySelector('.markActions')?.remove()
+     moved=shift(m,X-x,Y-y,W,H)
+     place(moved);redraw(marks.map(r=>r.key===m.key?moved:r))
+    }
+    b.onpointerup=ev=>{
+     b.onpointermove(ev);b.onpointermove=b.onpointerup=b.onpointercancel=null
+     if(moved)save(moved)
+     else if(m.kind==='text')select(m.key)
+    }
+    b.onpointercancel=()=>paint()
+   }
+  }
+  paper.onpointerdown=e=>{if(!e.target.closest('.markTarget,.markActions'))clearHandles()}
+  if(mode!=='erase')for(const m of marks){
+   // Explicit text editing must reach text below highlights and other overlays.
+   if(m.added&&(mode!=='edit'||m.kind==='text'))targetFor(m)
+  }
   c.onpointerdown=e=>{
-   if(s!==state||mode==='edit'||e.button!==0||!e.isPrimary)return
-   const box=c.getBoundingClientRect(),pos=ev=>[S((ev.clientX-box.left)*W/box.width,0,W),S((ev.clientY-box.top)*H/box.height,0,H)]
+   if(s!==state||editing()||e.button!==0||!e.isPrimary)return
    const [x,y]=pos(e),id=s.index+'.add.'+(++revision)
    if(mode==='add'){
-    selected=id;draft={key:id,added:true,kind:'text',page:s.index,text:'New text',x,baseline:y,font:'Arial',color:'#1b2539',size:16}
-    mode='edit';toolbar();inspector();paint();$('content').focus();$('content').select();return
-   }
-   if(mode==='erase'){
-    const hit=[...marks].reverse().find(m=>m.added&&(m.kind==='pen'?m.points.some(([a,b])=>Math.hypot(x-a,y-b)<12):m.kind==='text'?x>=m.x&&x<=m.x+m.size*m.text.length&&Math.abs(y-m.baseline)<m.size:x>=m.x-5&&y>=m.y-5&&x<=m.x+m.w+5&&y<=m.y+m.h+5))
-    if(hit){const next={...changes()};delete next[hit.key];commit(next);paint()}else info('Select an added mark to erase it.')
-    return
+    if(!apply(false))return
+    selected=picked=id;draft={key:id,added:true,kind:'text',page:s.index,text:'New text',x,baseline:Math.max(1,y),font:'Arial',color:'#1b2539',size:16}
+    toolbar();inspector();paint();$('content').focus();$('content').select();return
    }
    c.setPointerCapture(e.pointerId)
+   c.onpointercancel=()=>{c.onpointermove=c.onpointerup=null;paint()}
+   if(mode==='erase'){
+    const hit=[...marks].reverse().find(m=>m.added&&contains(m,x,y,3/zoom))
+    if(hit)return removeMark(hit.key)
+    if(s.kind!=='pdf')return info('Click an added mark to erase it.')
+    const items=s.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>{
+     const r={...t,...changes()[t.key]}
+     if(changes()[t.key]){g.font=fontCSS(r);r.w=g.measureText(r.text).width}
+     return r
+    })
+    c.onpointermove=ev=>{
+     const [X,Y]=pos(ev);redraw(marks)
+     g.save();g.fillStyle='#eb445533';g.fillRect(x,y,X-x,Y-y)
+     for(const r of textHits(items,x,y,X,Y)){
+      const b=bounds(r);g.fillRect(b.x,b.y,b.w,b.h)
+     }
+     g.restore()
+    }
+    c.onpointerup=ev=>{
+     const hits=textHits(items,x,y,...pos(ev))
+     c.onpointermove=c.onpointerup=null
+     if(!hits.length){redraw(marks);return info('No selectable text here. Scans and pictures need a visual cover.')}
+     const next={...changes()}
+     for(const r of hits)next[r.key]={removed:true,text:''}
+     commit(next);paint();info('Text erased. Use Undo to restore.')
+    }
+    return
+   }
    if(s.kind==='docx'&&H>840){info('This Word preview spans multiple pages. Convert to PDF for precise annotation placement.',true);return}
    const img=['image','sign'].includes(mode)?stamp:null
-   const m={added:true,page:s.index,key:id,kind:mode,x,y,w:0,h:0,color,points:[[x,y]],thick:2.4,img,label:mode==='date'?new Date().toLocaleDateString('en-IN'):label,W,H}
+   const ink=mode==='blank'?'#000000':mode==='date'?(dateInk||paperInk(x,y)):color
+   if(mode==='date')$('ink').value=ink
+   const m={added:true,page:s.index,key:id,kind:mode,x,y,w:0,h:0,color:ink,points:[[x,y]],thick:2.4,img,label:mode==='date'?new Date().toLocaleDateString('en-IN'):label,W,H}
    c.onpointermove=ev=>{
     const [X,Y]=pos(ev)
     if(m.kind==='pen')m.points.push([X,Y])
     else Object.assign(m,{x:Math.min(x,X),y:Math.min(y,Y),w:Math.abs(X-x),h:Math.abs(Y-y),end:[X,Y]})
-    reset();drawMarks(g,[...marks,m])
+    redraw([...marks,m])
    }
    c.onpointerup=ev=>{
     c.onpointermove(ev);c.onpointermove=c.onpointerup=null
     if(s!==state)return
-    if(m.kind!=='pen'&&m.w+m.h<5){
+    if(m.kind==='pen'){
+     let l=x,t=y,r=x,b=y
+     for(const [px,py] of m.points){l=Math.min(l,px);t=Math.min(t,py);r=Math.max(r,px);b=Math.max(b,py)}
+     Object.assign(m,{x:l,y:t,w:r-l,h:b-t})
+    }else if(m.w+m.h<5||(!['line','arrow'].includes(m.kind)&&Math.min(m.w,m.h)<1)){
      m.w=Math.min(W,img||['date','watermark','sticky'].includes(mode)?160:['check','cross'].includes(mode)?26:70)
      m.h=Math.min(H,img?m.w*img.height/img.width:mode==='date'?28:mode==='sticky'?90:m.w*.75)
      m.x=Math.min(x,W-m.w);m.y=Math.min(y,H-m.h)
      if(['line','arrow'].includes(mode)){m.points=[[m.x,m.y]];m.end=[m.x+m.w,m.y];m.h=0}
     }
-    commit({...changes(),[id]:m});paint();info('Applied. Use Erase or Undo to remove marks.')
+    save(m);info('Drag to move. Select a mark to rotate or delete it.')
    }
-   c.onpointercancel=()=>{c.onpointermove=c.onpointerup=null;paint()}
   }
  }
  async function download(){
@@ -455,16 +649,19 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   finally{if(s===state){s.busy=false;$('export').disabled=false}}
  }
  window.addEventListener('keydown',e=>{
-  if(!state||document.querySelector('.signBox[open]'))return
+  if(!state||document.querySelector('dialog[open]'))return
   const ctrl=e.metaKey||e.ctrlKey
   if(ctrl&&e.key==='Enter'){e.preventDefault();apply()}
   if(ctrl&&e.key.toLowerCase()==='s'){e.preventDefault();download()}
-  if(ctrl&&e.key.toLowerCase()==='z'&&(!draft||e.target.tagName!=='TEXTAREA')){e.preventDefault();travel(e.shiftKey?1:-1)}
+  if((e.key==='Delete'||e.key==='Backspace')&&picked&&!e.target.isContentEditable&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
+   e.preventDefault();removeMark(picked);return
+  }
+  if(ctrl&&e.key.toLowerCase()==='z'&&(!draft||e.target.tagName!=='TEXTAREA'&&!e.target.isContentEditable)){e.preventDefault();travel(e.shiftKey?1:-1)}
   if(ctrl&&e.key.toLowerCase()==='y'){e.preventDefault();travel(1)}
-  if(e.key==='Escape'){selected=null;draft=null;setMode('edit')}
+  if(e.key==='Escape'){selected=null;draft=null;setMode('select')}
  },{signal:controller.signal})
  let resizeTimer
- window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state)paint()},140)},{signal:controller.signal})
+ window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state&&!document.activeElement?.isContentEditable)paint()},140)},{signal:controller.signal})
  window.addEventListener('beforeunload',e=>{if(state&&(draft||changes()!==saved)){e.preventDefault();e.returnValue=''}},{signal:controller.signal})
  choose()
  if(file||sample)load(file)

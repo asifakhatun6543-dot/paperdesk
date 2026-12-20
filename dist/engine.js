@@ -1,3 +1,4 @@
+import {bounds} from './markup.js?v=b5b218e8431b'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -1209,6 +1210,10 @@ export async function pdfSurface(doc,model,changes={},scale=1.6){
 export function drawMarks(g,marks){
  for(const r of marks){
   g.save()
+  if(r.angle){
+   const {x,y,w,h}=bounds(r),cx=x+w/2,cy=y+h/2
+   g.translate(cx,cy);g.rotate(r.angle*Math.PI/180);g.translate(-cx,-cy)
+  }
   if(r.kind==='pen'){
    g.lineCap='round';g.lineJoin='round';g.strokeStyle=r.color;g.lineWidth=r.thick||2
    g.beginPath();r.points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()
@@ -1222,7 +1227,7 @@ export function drawMarks(g,marks){
     g.drawImage(r.img,r.x,r.y,r.img.width*scale,r.img.height*scale)
    }
   }else if(r.kind==='blank'){
-   g.fillStyle='white';g.fillRect(r.x,r.y,r.w,r.h)
+   g.fillStyle='#000000';g.fillRect(r.x,r.y,r.w,r.h)
   }else if(['sticky','date','watermark'].includes(r.kind)){
    const {x,y,w,h,label}=r
    if(r.kind==='sticky'){g.fillStyle='#ffed97';g.fillRect(x,y,w,h)}
@@ -1251,7 +1256,7 @@ export function drawMarks(g,marks){
  }
 }
 export function activeMarks(model,edits){
- return [...model.items.filter(r=>edits[r.key]).map(r=>({...r,...edits[r.key]})),...Object.values(edits).filter(r=>r.added&&r.page===model.index)]
+ return [...model.items.filter(r=>edits[r.key]&&!edits[r.key].removed).map(r=>({...r,...edits[r.key]})),...Object.values(edits).filter(r=>r.added&&r.page===model.index)]
 }
 async function editedPDF(f,edits){
  const src=await PDF.load(await bytes(f)),out=await PDF.create(),font=await out.embedFont(StandardFonts.Helvetica)

@@ -20,8 +20,8 @@ function update(path, assets) {
   writeFileSync(file(path), after)
 }
 
-update('dist/engine.js', ['webfiles.js'])
-update('dist/workshop.js', ['sign.js','engine.js'])
+update('dist/engine.js', ['markup.js','webfiles.js'])
+update('dist/workshop.js', ['markup.js','sign.js','engine.js'])
 update('dist/footer.js', ['language.js'])
 update('dist/guide.js', ['language.js','icons.js'])
 update('dist/directory.js', ['language.js','icons.js','guide.js','catalog.json'])
