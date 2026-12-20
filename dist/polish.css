@@ -166,8 +166,6 @@ dialog.signBox{width:min(96vw,570px);max-height:92dvh;padding:22px}
 }
 
 /* In-document text, selection handles and editor prompts */
-#paper .piece[contenteditable]{cursor:text;user-select:text;caret-color:currentColor;position:relative}
-#paper .piece[contenteditable]:empty{display:inline-block;min-width:.8em;min-height:1em}
 #paper .markTarget{position:absolute;z-index:4;border:0;padding:0;background:transparent;touch-action:none;cursor:move}
 #paper .markTarget:is(:focus-visible,:hover,.chosen){outline:1.5px dashed #6453db;outline-offset:2px;box-shadow:0 0 0 2px #ffffffb3}
 #paper .markActions{position:absolute;z-index:6;display:flex;align-items:center;gap:2px;transform-origin:top left;padding:4px;background:#24253a;color:white;border-radius:12px;box-shadow:0 4px 14px #13122b38}
@@ -184,5 +182,23 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
 .editorDialog .dismiss:hover{background:var(--tile)}
 .editorDialog label{display:block;margin-top:14px;font-size:14px;font-weight:600}
 .editorDialog textarea{display:block;width:100%;padding:12px;margin-top:6px;background:var(--float);border-radius:12px;border:1px solid var(--line);font-weight:400;resize:vertical}
-.editorDialog .promptActions{margin-top:24px;display:flex;justify-content:flex-start;gap:10px}
+.editorDialog .promptActions{margin-top:24px;display:flex;justify-content:flex-end;gap:10px}
 .editorDialog .promptActions button{min-width:85px;justify-content:center}
+
+/* Shared editor controls */
+.stage .wide .brand,.bar .wbrand,.pd-name,.miniHome{letter-spacing:-.04em;font-weight:800}
+@media(min-width:961px) and (max-width:1140px){
+ .stage .wide .brand{font-size:18px}
+ .stage .wide{gap:16px}
+}
+.editorDialog .noteColor{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.editorDialog .noteColor label{display:flex;align-items:center;gap:8px;margin:0 auto 0 0}
+.editorDialog .noteColor input{width:34px;height:32px;border:0;padding:0;cursor:pointer;background:transparent}
+.editorDialog .swatch{width:26px;height:26px;background:var(--swatch);border:1px solid #7775;border-radius:50%}
+.editorDialog .swatch[aria-pressed=true]{outline:2px solid var(--brand);outline-offset:2px}
+.editorDialog .noteSample{padding:11px 14px;margin-top:16px;border-radius:9px;overflow-wrap:anywhere;max-height:100px;overflow:auto;line-height:1.4;font-weight:600;white-space:pre-wrap}
+#sheetList{max-width:165px;color:var(--ink);border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:8px 10px;font-size:14px;flex:none}
+#paper button.piece{position:relative;cursor:text;min-width:3px}
+#paper button.piece:empty{min-width:.6em;min-height:1em}
+#paper #inlineValue{position:absolute;display:block;z-index:9;padding:2px 3px;resize:none;overflow:auto;border:0;outline:1.5px solid #6552d9;outline-offset:0;box-shadow:0 0 0 4px #6552d91f;border-radius:3px;white-space:pre-wrap;overflow-wrap:anywhere;caret-color:currentColor;margin:0}
+#paper.page-xlsx .piece{text-align:left;min-width:80px}

@@ -1,7 +1,7 @@
-import {navigation,guide} from './guide.js?v=9c71a7ee9df6'
-import {platforms,videoSource} from './webfiles.js?v=9cefdf3d7acf'
+import {navigation,guide} from './guide.js?v=bec00934a984'
+import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
 import {translateUI} from './language.js?v=a0ce961f846f'
-import {browserJob} from './engine.js?v=566b1c15d2ad'
+import {browserJob} from './engine.js?v=e1dda983a40b'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
 import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
 const $=id=>document.getElementById(id);
@@ -110,7 +110,7 @@ async function startWorkshop(id,file,sample=false){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=a2fdd1bf33b7')
+  const {workshop}=await import('./workshop.js?v=bfa76aec2e21')
   if(v!==version||document.body.classList.contains('working'))return
   workshop({guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
@@ -301,7 +301,7 @@ async function execute(){
 }
 
 function showHelp(){
- $('info').innerHTML=`<h2>Paperdesk for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
+ $('info').innerHTML=`<h2>PDFWITHLOVE for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
  <p>The website loads the tools over the internet. Your browser processes documents on this device. Direct video downloads contact the host of the link you enter. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
@@ -309,7 +309,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=bacd290a3e67');
+ const res=await fetch('./catalog.json?v=92897269d6df');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();

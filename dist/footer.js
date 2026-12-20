@@ -47,8 +47,8 @@ function link(id){
  return `<a href="${root}?tool=${id}"><i class="pd-tile ${tone}">${icon(path)}</i>${tr(en,hi)}</a>`
 }
 const info={
- about:['About us','हमारे बारे में',()=>tr('Paperdesk is the document workspace at PDF With Love. It brings PDF, Office and image tools together for students, teachers and office teams. Open a file or try a sample, then download a copy of your work.','Paperdesk, PDF With Love का दस्तावेज़ कार्यक्षेत्र है। विद्यार्थी, शिक्षक और ऑफ़िस टीमें यहाँ PDF, Office फ़ाइलों और चित्रों पर काम कर सकते हैं। फ़ाइल खोलें या नमूना आज़माएँ और अपनी कॉपी डाउनलोड करें।')],
- privacy:['Privacy & storage','गोपनीयता और स्टोरेज',()=>tr('Paperdesk processes documents in your browser. Opening a page sends a web request to GitHub Pages, which may log your IP address. Search terms entered on the 404 page appear in the URL. Keep personal details out of search. Your language, theme, favorites and up to 200 recent actions are stored in this browser. History excludes file names and contents. Pause or clear it in History. Clearing site data also resets preferences.','Paperdesk आपके ब्राउज़र में दस्तावेज़ों पर काम करता है। पेज खोलने पर GitHub Pages को अनुरोध जाता है और वह आपका IP पता दर्ज कर सकता है। 404 पेज की खोज URL में दिखती है। खोज में निजी जानकारी न लिखें। भाषा, थीम, पसंदीदा टूल और हाल की 200 तक गतिविधियाँ इसी ब्राउज़र में रहती हैं। इतिहास में फ़ाइल के नाम या सामग्री नहीं रहती। इतिहास रोक या मिटा सकते हैं। साइट डेटा मिटाने से सेटिंग भी रीसेट होती हैं।')],
+ about:['About us','हमारे बारे में',()=>tr('PDFWITHLOVE brings PDF, Office and image tools together for students, teachers and office teams. Open a file or try a sample, then download a copy of your work.','PDFWITHLOVE दस्तावेज़ों के लिए एक कार्यक्षेत्र है। विद्यार्थी, शिक्षक और ऑफ़िस टीमें यहाँ PDF, Office फ़ाइलों और चित्रों पर काम कर सकते हैं। फ़ाइल खोलें या नमूना आज़माएँ और अपनी कॉपी डाउनलोड करें।')],
+ privacy:['Privacy & storage','गोपनीयता और स्टोरेज',()=>tr('PDFWITHLOVE processes documents in your browser. Opening a page sends a web request to GitHub Pages, which may log your IP address. Search terms entered on the 404 page appear in the URL. Keep personal details out of search. Your language, theme, favorites and up to 200 recent actions are stored in this browser. History excludes file names and contents. Pause or clear it in History. Clearing site data also resets preferences.','PDFWITHLOVE आपके ब्राउज़र में दस्तावेज़ों पर काम करता है। पेज खोलने पर GitHub Pages को अनुरोध जाता है और वह आपका IP पता दर्ज कर सकता है। 404 पेज की खोज URL में दिखती है। खोज में निजी जानकारी न लिखें। भाषा, थीम, पसंदीदा टूल और हाल की 200 तक गतिविधियाँ इसी ब्राउज़र में रहती हैं। इतिहास में फ़ाइल के नाम या सामग्री नहीं रहती। इतिहास रोक या मिटा सकते हैं। साइट डेटा मिटाने से सेटिंग भी रीसेट होती हैं।')],
  usage:['Usage guidelines','उपयोग के निर्देश',()=>tr('Use files you have permission to edit. Keep your originals and review the exported copy. Conversion can change formatting, and edits can invalidate digital signatures. Check sensitive information carefully before sharing a document.','केवल उन फ़ाइलों को बदलें जिनकी अनुमति आपके पास है। मूल फ़ाइल सुरक्षित रखें और नई कॉपी जाँचें। रूप बदलने से फ़ॉर्मैट बदल सकता है और संपादन से डिजिटल हस्ताक्षर अमान्य हो सकते हैं। साझा करने से पहले संवेदनशील जानकारी जाँचें।')],
  faq:['FAQ','अक्सर पूछे गए सवाल',()=>[
  ['Where is my file?','मेरी फ़ाइल कहाँ है?','Use Download before leaving the tool. Check your browser’s Downloads list for the saved copy.','टूल छोड़ने से पहले डाउनलोड करें। कॉपी ब्राउज़र की डाउनलोड सूची में देखें।'],
@@ -70,7 +70,7 @@ function topics(...ids){
 function render(){
  footer.lang=popup.lang=language()
  footer.innerHTML=`<div class="pd-wrap">
- <div class="pd-head"><a href="${root}" class="pd-name"><img width="36" height="36" src="${new URL('mark.svg',assets)}" alt="">Paperdesk</a>
+ <div class="pd-head"><a href="${root}" class="pd-name"><img width="36" height="36" src="${new URL('mark.svg',assets)}" alt="">PDFWITHLOVE</a>
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>
  <div class="pd-links">${groups.map(([name,hindi,ids])=>`<section><h2>${tr(name,hindi)}</h2>${ids.map(link).join('')}</section>`).join('')}</div>
  <div class="pd-links pd-info">
@@ -79,7 +79,7 @@ function render(){
  <section><h2>${tr('Legal','कानूनी जानकारी')}</h2>${topics('privacy','usage')}<a href="${new URL('assets/NOTICES.txt',assets)}">${tr('Open source licenses','ओपन सोर्स लाइसेंस')}</a></section>
  <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="as" lang="as">অসমীয়া</option></select></div></section>
  </div>
- <div class="pd-base"><span>© ${new Date().getFullYear()} PDF With Love</span><span>${tr('Files are processed in your browser','फ़ाइलों पर काम आपके ब्राउज़र में होता है')}</span><a href="#top">${tr('Back to top','ऊपर जाएँ')} ↑</a></div></div>`
+ <div class="pd-base"><span>© ${new Date().getFullYear()} PDFWITHLOVE</span><span>${tr('Files are processed in your browser','फ़ाइलों पर काम आपके ब्राउज़र में होता है')}</span><a href="#top">${tr('Back to top','ऊपर जाएँ')} ↑</a></div></div>`
  const select=footer.querySelector('select')
  select.value=language()
  select.onchange=()=>{

@@ -22,7 +22,7 @@ async function derive(pass,salt,u){
 }
 export async function protect(f,password){
  if(!/^[\x20-\x7e]{12,40}$/.test(password)||!password.trim())throw Error('Choose a password with 12–40 printable ASCII characters.')
- if(!crypto.subtle)throw Error('Open Paperdesk over HTTPS.')
+ if(!crypto.subtle)throw Error('Open PDFWITHLOVE over HTTPS.')
  const {PDFDocument,PDFString,PDFHexString,PDFDict,PDFArray,PDFRawStream,PDFName}=PDFLib
  const src=await PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false})
  if(src.getPageCount()>100)throw Error('Choose up to 100 pages.')

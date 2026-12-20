@@ -1,6 +1,6 @@
-import {bounds,contains,shift,textHits,dateColor,renderedInk,editorDialog} from './markup.js?v=b5b218e8431b'
+import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=c19e03aa9d2f'
 import {picture,signature} from './sign.js?v=ccc599ca85ec'
-import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=566b1c15d2ad'
+import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=e1dda983a40b'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -11,7 +11,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#5c4cdd',viewToken=0,exportUrl=null
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">Paperdesk</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):''}</div>`
+ const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+btn('export','download','Download','Download edited file'):''}</div>`
  const backButton=()=>btn('leave','back','Back','Back to previous screen')
  function requestExit(next,back=false){
   if(state&&(back||draft||saved!==changes()))editorDialog(root,'leave',next)
@@ -74,6 +74,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   root.innerHTML=mainBar()+`<div class="commands" aria-label="Editor tools">
   ${backButton()}<i></i>
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
+  ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select>':''}
   <div class="modes">${[['edit','edit',sheet?'Edit cell':'Edit text'],...(pdf?[['add','text','Add text']]:[]),['highlight','high','Highlight'],['pen','pen','Draw'],['erase','undo','Erase'],['image','image','Image'],['check','check','Check'],['cross','close','Cross'],['blank','rect','Blankout'],['sticky','text','Sticky'],['watermark','text','Watermark'],['date','history','Date'],['sign','pen','Sign ▾']].map(([id,icon,title])=>`<button data-mode="${id}">${ic(icon,17)}${title}</button>`).join('')}
   <select aria-label="Shape" id="shapePick"><option value="">Shape</option><option value="circle">Circle</option><option value="rect">Rectangle</option><option value="arrow">Arrow</option><option value="line">Line</option></select>
   <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="addPic"></div>
@@ -106,6 +107,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
   translateUI()
+  if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
   $('shapePick').onchange=e=>setMode(e.target.value||'select')
   $('shapePick').onpointerdown=e=>{
    if(e.currentTarget.value){e.preventDefault();setMode('select')}
@@ -120,11 +122,11 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    if(mode===m)return setMode('select')
    if(m==='sign')return signature(img=>{stamp=img;setMode('sign')})
    if(m==='image')return $('addPic').click()
-   if(m==='watermark'||m==='sticky')return editorDialog(root,m,note=>{label=note;setMode(m)})
+   if(m==='watermark'||m==='sticky')return editorDialog(root,m,(note,ink)=>{label=note;color=ink;setMode(m)})
    setMode(m)
   })
   root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>move(+b.dataset.page))
-  toolbar();inspector();info('Select text to edit it.')
+  toolbar();inspector();info(state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
  }
  const changes=()=>state.history[state.pos]
  function toolbar(){
@@ -133,7 +135,8 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   $('zoom').textContent=Math.round(s.zoom*100)+'%'
   $('changed').textContent=n+' change'+(n===1?'':'s')
   $('fileStatus').textContent=draft?'Editing':saved===changes()?(n?'Downloaded':fmt(s.file.size)):'Changes applied'
-  $('counter').textContent=s.kind==='xlsx'?'Sheet 1':s.kind==='docx'?'Document':(s.kind==='pdf'?'Page ':'Slide ')+(s.index+1)+' / '+s.count
+  if($('sheetList'))$('sheetList').value=s.index
+  $('counter').textContent=s.kind==='xlsx'?'Sheet '+(s.index+1)+' / '+s.count:s.kind==='docx'?'Document':(s.kind==='pdf'?'Page ':'Slide ')+(s.index+1)+' / '+s.count
   if($('earlier')){$('earlier').disabled=s.index===0;$('later').disabled=s.index===s.count-1}
   root.querySelectorAll('button[data-mode]').forEach(b=>{
    b.classList.toggle('active',b.dataset.mode===mode)
@@ -158,7 +161,10 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    }
   })}catch{}
  }
- function currentItem(k){return state.data.items.find(r=>r.key===k)||changes()[k]||(draft?.added&&draft.key===k?draft:null)}
+ function currentItem(k){
+  const data=state.data
+  data.byKey??=new Map(data.items.map(r=>[r.key,r]))
+  return data.byKey.get(k)||changes()[k]||(draft?.added&&draft.key===k?draft:null)}
  function editRecord(k){
   const r=currentItem(k)
   if(!r)return null
@@ -174,18 +180,19 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(mode==='pen')color='#5846df'
   if(mode==='date')dateInk=null
   $('ink').value=mode==='blank'?'#000000':mode==='date'?paperInk(0,0):color
-  info(({select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click an added mark to erase it.',blank:'Drag to cover. This is not secure redaction.'})[mode]||'Click to place or drag to size.')
+  info(({select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click an added mark to erase it.',blank:state.kind==='pdf'?'Click text to fit a black box or drag to cover an area. Visual cover only.':'Drag to cover. Visual cover only.'})[mode]||'Click to place or drag to size.')
   toolbar();inspector();paint()
  }
  async function move(index){
-  if(index<0||index>=state.count||!apply(false))return
+  if(index<0||index>=state.count||!apply(false)){toolbar();return}
   selected=null;mode='select';picked=null
   const s=state,v=++revision;info('Opening page…')
   try{
+   if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(tool,[s.file],{page:index},'inspect'))
    if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index)))
    if(state!==s||revision!==v)return
    s.index=index;s.data=s.models.get(index)||s.data
-   inspector();toolbar();await paint(true);info('Select text to edit it.')
+   inspector();toolbar();await paint(true);info(state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
    root.querySelector('[data-page="'+index+'"]')?.scrollIntoView({block:'nearest'})
   }catch(e){info(e.message,true)}
  }
@@ -198,6 +205,10 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  function apply(redraw=true){
   if(!draft)return true
   const e={...draft}
+  if(state.kind==='pdf'&&!e.added&&!e.text.trim()){
+   if(!currentItem(selected).ops.length){info('This text cannot be separated from the background.',true);return false}
+   e.removed=true
+  }
   if(state.kind==='xlsx'&&e.numeric&&(!e.text.trim()||!Number.isFinite(+e.text))){info('Enter a number or uncheck Save as number.',true);return false}
   if(e.added&&e.kind==='text'){
    const g=$('paper').querySelector('canvas').getContext('2d');g.font=fontCSS(e);e.w=g.measureText(e.text).width
@@ -205,7 +216,10 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(state.kind==='pdf'&&((e.x!=null&&(e.x<0||e.x>=state.data.w))||(e.baseline!=null&&(e.baseline<1||e.baseline>state.data.h)))){info('Position the text within the page.',true);return false}
   if(e.size!==undefined&&!(+e.size>=1&&+e.size<=300)){info('Set the font size between 1 and 300.',true);return false}
   commit({...changes(),[selected]:e})
-  if(redraw){inspector();paint();info('Applied. Select any item to edit again.')}
+  if(redraw){
+   if(state.kind!=='pdf'||e.removed)selected=null
+   inspector();paint();info('Applied. Select any item to edit again.')
+  }
   return true
  }
  function travel(step){
@@ -217,14 +231,15 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    state.pos=pos;draft=null;info(step<0?'Change undone.':'Change restored.')
   }
   record(tool.id,step<0?'undo':'redo')
-  if(selected&&!currentItem(selected))selected=null
+  if(selected&&(!currentItem(selected)||changes()[selected]?.removed))selected=null
   toolbar();inspector();paint()
  }
  function select(k){
   if(!apply(false))return
   selected=k;picked=changes()[k]?.added?k:null;mode='edit';toolbar();inspector();paint()
-  if($('content')&&!$('content').readOnly){$('content').focus({preventScroll:true});$('content').select()}
-  info('Edit, then apply. Ctrl + Enter also works.')
+  const input=$('inlineValue')||$('content')
+  if(input&&!input.readOnly){input.focus({preventScroll:true});input.select();if(input.id==='inlineValue')input.scrollIntoView({block:'nearest',inline:'nearest'})}
+  info(input?.readOnly?'Formula cells are read-only.':state.kind==='pdf'?'Edit, then apply. Ctrl + Enter also works.':'Type directly. Press Enter or Apply changes to finish.')
  }
  function update(prop,value,inline=false){
   const r=editRecord(selected);if(!r)return
@@ -232,9 +247,11 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(state.kind==='xlsx'&&draft.numeric===undefined)draft.numeric=!!r.numeric
   if($('apply'))$('apply').disabled=false
   const item=$('paper').querySelector('.selected')
-  if(inline)$('content').value=value
+  if(inline&&prop==='text')$('content').value=value
   if(item&&state.kind!=='pdf'&&!inline){
-   item.textContent=draft.text||(item.isContentEditable?'':' ');styleText(item,{...r,...draft});if(state.kind==='xlsx')item.setAttribute('aria-label',selected+' '+draft.text)
+   const field=$('inlineValue')
+   item.textContent=draft.text||' ';styleText(item,{...r,...draft})
+   if(field){if(prop==='text')field.value=value;styleText(field,{...r,...draft});field.onfocus()}
   }
   toolbar()
   if(state.kind==='pdf')preview()
@@ -246,7 +263,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    return
   }
   const fontOptions=[...new Set(['',r.font,...faces].filter(x=>x!=null))]
-  target.innerHTML=`<div class="propHead"><h3>${sheet?esc(r.key):'Edit text'}</h3>${btn('unselect','close','','Deselect')}</div>
+  target.innerHTML=`<div class="propHead"><h3>${sheet?esc(r.address):'Edit text'}</h3>${btn('unselect','close','','Deselect')}</div>
    <label class="field">${r.readonly?'Formula':'Content'}<textarea id="content" rows="3" ${r.readonly?'readonly':''}>${esc(r.text)}</textarea></label>
    ${r.readonly?'<p class="note">Formula cells are read-only.</p>':sheet?`<label class="number"><input type="checkbox" id="numeric" ${r.numeric?'checked':''}> Save as number</label>`:`
    <label class="field">Font<select id="font">${fontOptions.map(x=>`<option value="${esc(x)}" ${x===(r.font||'')?'selected':''}>${esc(x||'Inherit')}</option>`).join('')}</select></label>
@@ -280,29 +297,56 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(r.italic!=null)node.style.fontStyle=r.italic?'italic':'normal'
  }
  function textNode(key){
-  const inline=state.kind==='docx'||state.kind==='pptx'
-  const r=editRecord(key),b=document.createElement(inline?'span':'button')
-  b.textContent=r.text||(inline?'':' ')
+  const r=editRecord(key),b=document.createElement('button')
+  b.type='button';b.dataset.item=key
+  b.textContent=r.text||' '
   b.className='piece'+(selected===key?' selected':'')+(changes()[key]?' revised':'')
   b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
-  if(!inline){b.onclick=()=>select(key);return b}
-  if(!editing())return b
-  b.contentEditable='plaintext-only'
-  b.setAttribute('role','textbox');b.setAttribute('aria-label','Edit '+(r.text||'empty text').slice(0,80))
-  const activate=()=>{
-   if(selected===key)return
-   if(!apply(false))return
-   clearHandles()
-   $('paper').querySelector('.piece.selected')?.classList.remove('selected')
-   selected=key;b.classList.add('selected')
-   toolbar();inspector();info('Type directly, then press Enter or Apply changes.')
-  }
-  b.onfocus=activate
-  b.oninput=()=>{activate();if(selected===key)update('text',b.innerText.replace(/\r?\n$/,''),true)}
-  b.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();apply()}
-  }
+  b.setAttribute('aria-label',(r.readonly?'Formula ':'Edit ')+(r.address?r.address+' ':'')+(r.text||'empty text').slice(0,80))
+  b.onclick=()=>select(key)
   return b
+ }
+ // Use a native field with its own selection, clipboard and input-method
+ // support. Keep the original run in flow to preserve the surrounding layout.
+ function inlineField(paper){
+  const b=paper.querySelector('.piece.selected'),r=editRecord(selected)
+  if(!b||!r||r.readonly||!editing())return
+  const input=document.createElement('textarea')
+  input.id='inlineValue';input.rows=1;input.value=r.text
+  input.setAttribute('aria-label',r.address?'Edit cell '+r.address:'Edit document text')
+  const cs=getComputedStyle(b),rect=b.getBoundingClientRect(),box=paper.getBoundingClientRect()
+  const k=paper.offsetWidth/box.width,x=(rect.left-box.left)*k,y=(rect.top-box.top)*k
+  const left=Math.max(1,Math.min(x,paper.offsetWidth-125))
+  const width=Math.min(paper.offsetWidth-left-2,r.address?rect.width*k:Math.max(120,rect.width*k+12))
+  Object.assign(input.style,{left:left+'px',top:Math.max(1,y-2)+'px',width:width+'px',fontFamily:cs.fontFamily,fontSize:cs.fontSize,fontWeight:cs.fontWeight,fontStyle:cs.fontStyle,lineHeight:cs.lineHeight,textAlign:cs.textAlign,color:cs.color,backgroundColor:getComputedStyle(paper).backgroundColor})
+  if(r.address)input.style.padding='7px 10px'
+  paper.append(input)
+  const fit=()=>{
+   input.style.height='auto'
+   const h=Math.min(260,Math.max(30,rect.height*k+4,input.scrollHeight+2))
+   input.style.height=h+'px'
+   input.style.top=Math.max(0,Math.min(y-2,paper.offsetHeight-h))+'px'
+  }
+  b.style.visibility='hidden'
+  input.oninput=()=>{
+   update('text',input.value,true)
+   if(r.address&&$('numeric').checked&&(!input.value.trim()||!Number.isFinite(+input.value))){
+    $('numeric').checked=false;update('numeric',false,true)
+   }
+   fit()
+  }
+  input.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){
+    e.preventDefault();e.stopPropagation();apply()
+   }
+  }
+  input.onpaste=e=>{
+   const value=e.clipboardData?.getData('text/plain')
+   if(!value||!/[\r\n]/.test(value))return
+   e.preventDefault();input.setRangeText(value.replace(/[\r\n]+/g,' '),input.selectionStart,input.selectionEnd,'end');input.oninput()
+  }
+  input.onfocus=fit
+  fit()
  }
  function officePaper(s,paper){
   function imageNode(src){
@@ -338,7 +382,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    const rows=new Map(),cols=new Map()
    function index(col){return [...col].reduce((v,l)=>v*26+l.charCodeAt(0)-64,0)}
    for(const r of s.data.items){
-    const [,c,n]=r.key.match(/^([A-Z]+)(\d+)$/)
+    const [,c,n]=r.address.match(/^([A-Z]+)(\d+)$/)
     if(!rows.has(n))rows.set(n,{})
     rows.get(n)[c]=r;cols.set(c,index(c))
    }
@@ -348,7 +392,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    for(let c of [' ',...headers])tr.insertCell().textContent=c
    for(let [n,row] of rows){
     const tr=table.insertRow();tr.insertCell().textContent=n
-    for(let c of headers){let cell=tr.insertCell();if(row[c]){const b=textNode(row[c].key);b.title=c+n;b.setAttribute('aria-label',c+n+' '+editRecord(row[c].key).text);cell.append(b)}}
+    for(let c of headers){let cell=tr.insertCell();if(row[c]){cell.append(textNode(row[c].key))}}
    }
    paper.append(table)
    for(const img of s.data.overlays||[]){const im=imageNode(img);im.className='priorMark';paper.append(im)}
@@ -397,6 +441,8 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   if(!pdf){
    redraw();officePaper(s,paper)
+   if(selected)inlineField(paper)
+   if(editing()&&!Object.values(changes()).some(m=>m.added&&m.page===s.index))return
    const w=paper.offsetWidth,h=paper.offsetHeight
    if(!w||!h||w*h>16000000||Math.max(w,h)>16000){info('Document too large for annotations.',true);return}
    const c=document.createElement('canvas');c.className='overlay';c.width=w;c.height=h;paper.append(c)
@@ -405,7 +451,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   try{
    const values=draft?{...changes(),[selected]:draft}:changes()
-   const code=s.index+'_'+model.items.filter(r=>values[r.key]).map(r=>r.key).join(',')
+   const code=s.index+'_'+model.items.filter(r=>values[r.key]).map(r=>r.key+(values[r.key].removed?'r':'e')).join(',')
    if(s.cache?.code!==code){
     const base=await readPDF(s.file,d=>pdfSurface(d,model,values,Math.min(2.25,Math.sqrt(14000000/(W*H)))))
     if(s!==state||v!==viewToken)return
@@ -509,7 +555,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
     bar.append(b)
    }
    if(['sticky','watermark'].includes(m.kind)){
-    action('Edit '+m.kind,'✎',()=>editorDialog(root,m.kind,value=>save({...m,label:value}),m.label))
+    action('Edit '+m.kind,'✎',()=>editorDialog(root,m.kind,(value,ink)=>save({...m,label:value,color:ink}),m.label,m.color))
    }
    if(m.kind==='text')action('Edit added text','✎',()=>select(m.key))
    action('Rotate 45 degrees','↻',()=>{
@@ -568,6 +614,54 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    // Explicit text editing must reach text below highlights and other overlays.
    if(m.added&&(mode!=='edit'||m.kind==='text'))targetFor(m)
   }
+  function pdfItems(){
+   return s.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>{
+    const r={...t,...changes()[t.key]}
+    if(changes()[t.key]){g.font=fontCSS(r);r.w=g.measureText(r.text).width}
+    return r
+   })
+  }
+  async function coverText(hits){
+   const at=changes(),v=viewToken,bg=s.cache.base
+   const sx=bg.width/W,sy=bg.height/H
+   const erase={...at}
+   let diff
+   for(const t of hits)if(t.ops.length&&!at[t.key])erase[t.key]={removed:true}
+   if(hits.some(t=>erase[t.key]?.removed)){
+    try{diff=await readPDF(s.file,d=>pdfSurface(d,s.data,erase,Math.min(2.25,Math.sqrt(14000000/(W*H)))))}catch{}
+   }
+   if(v!==viewToken||s!==state||changes()!==at)return
+   const next={...at}
+   for(const t of hits){
+    let b=bounds(t)
+    if(diff&&!at[t.key]&&t.ops.length){
+     const x=Math.max(0,Math.floor(b.x*sx)-2),y=Math.max(0,Math.floor(b.y*sy)-2)
+     const w=Math.min(bg.width-x,Math.ceil(b.w*sx)+4),h=Math.min(bg.height-y,Math.ceil(b.h*sy)+4)
+     if(w>0&&h>0){
+      const pixels=canvas=>canvas.getContext('2d').getImageData(x,y,w,h).data
+      const box=inkBox(pixels(bg),pixels(diff),w,h)
+      if(box)b={x:(box.x+x)/sx,y:(box.y+y)/sy,w:box.w/sx,h:box.h/sy}
+     }
+    }
+    const key=s.index+'.add.'+(++revision),pad=Math.max(1,Math.min(3,t.size*.1))
+    const x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad)
+    next[key]={key,added:true,page:s.index,kind:'blank',x,y,w:Math.min(W-x,b.w+2*pad),h:Math.min(H-y,b.h+2*pad),color:'#000000',W,H}
+    picked=key
+   }
+   commit(next);paint();info('Text covered in black. The underlying text can still be searchable.')
+  }
+  if(mode==='blank'&&s.kind==='pdf'){
+   const items=pdfItems()
+   c.onpointermove=e=>{
+    const [x,y]=pos(e),match=textHits(items,x,y,x,y)[0]
+    redraw(marks)
+    if(!match)return
+    const b=bounds(match)
+    g.save();g.strokeStyle='#6550df';g.lineWidth=1.5/zoom
+    g.strokeRect(b.x-1,b.y-1,b.w+2,b.h+2);g.restore()
+   }
+   c.onpointerleave=e=>{if(!c.hasPointerCapture(e.pointerId))redraw(marks)}
+  }
   c.onpointerdown=e=>{
    if(s!==state||editing()||e.button!==0||!e.isPrimary)return
    const [x,y]=pos(e),id=s.index+'.add.'+(++revision)
@@ -577,16 +671,31 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
     toolbar();inspector();paint();$('content').focus();$('content').select();return
    }
    c.setPointerCapture(e.pointerId)
+   if(mode==='blank'&&s.kind==='pdf'){
+    const items=pdfItems(),target=textHits(items,x,y,x,y)
+    if(target.length){
+     c.onpointermove=ev=>{
+      redraw(marks)
+      const [X,Y]=pos(ev)
+      for(const t of textHits(items,x,y,X,Y)){
+       const b=bounds(t);g.fillStyle='#000';g.fillRect(b.x,b.y,b.w,b.h)
+      }
+     }
+     c.onpointerup=ev=>{
+      const hits=textHits(items,x,y,...pos(ev))
+      c.onpointermove=c.onpointerup=null
+      redraw(marks);coverText(hits.length?hits:target)
+     }
+     c.onpointercancel=()=>paint()
+     return
+    }
+   }
    c.onpointercancel=()=>{c.onpointermove=c.onpointerup=null;paint()}
    if(mode==='erase'){
     const hit=[...marks].reverse().find(m=>m.added&&contains(m,x,y,3/zoom))
     if(hit)return removeMark(hit.key)
     if(s.kind!=='pdf')return info('Click an added mark to erase it.')
-    const items=s.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>{
-     const r={...t,...changes()[t.key]}
-     if(changes()[t.key]){g.font=fontCSS(r);r.w=g.measureText(r.text).width}
-     return r
-    })
+    const items=pdfItems()
     c.onpointermove=ev=>{
      const [X,Y]=pos(ev);redraw(marks)
      g.save();g.fillStyle='#eb445533';g.fillRect(x,y,X-x,Y-y)
@@ -599,6 +708,9 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
      const hits=textHits(items,x,y,...pos(ev))
      c.onpointermove=c.onpointerup=null
      if(!hits.length){redraw(marks);return info('No selectable text here. Scans and pictures need a visual cover.')}
+     if(hits.some(t=>!t.ops.length)){
+      redraw(marks);return info('Cannot separate this text from its background. Nothing was erased.',true)
+     }
      const next={...changes()}
      for(const r of hits)next[r.key]={removed:true,text:''}
      commit(next);paint();info('Text erased. Use Undo to restore.')
@@ -619,6 +731,10 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    c.onpointerup=ev=>{
     c.onpointermove(ev);c.onpointermove=c.onpointerup=null
     if(s!==state)return
+    if(m.kind==='blank'&&s.kind==='pdf'&&m.w+m.h>=5){
+     const hits=textHits(pdfItems(),x,y,...pos(ev))
+     if(hits.length){redraw(marks);coverText(hits);return}
+    }
     if(m.kind==='pen'){
      let l=x,t=y,r=x,b=y
      for(const [px,py] of m.points){l=Math.min(l,px);t=Math.min(t,py);r=Math.max(r,px);b=Math.max(b,py)}
@@ -657,11 +773,11 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    e.preventDefault();removeMark(picked);return
   }
   if(ctrl&&e.key.toLowerCase()==='z'&&(!draft||e.target.tagName!=='TEXTAREA'&&!e.target.isContentEditable)){e.preventDefault();travel(e.shiftKey?1:-1)}
-  if(ctrl&&e.key.toLowerCase()==='y'){e.preventDefault();travel(1)}
+  if(ctrl&&e.key.toLowerCase()==='y'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();travel(1)}
   if(e.key==='Escape'){selected=null;draft=null;setMode('select')}
  },{signal:controller.signal})
  let resizeTimer
- window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state&&!document.activeElement?.isContentEditable)paint()},140)},{signal:controller.signal})
+ window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state&&!document.activeElement?.isContentEditable&&document.activeElement?.id!=='inlineValue')paint()},140)},{signal:controller.signal})
  window.addEventListener('beforeunload',e=>{if(state&&(draft||changes()!==saved)){e.preventDefault();e.returnValue=''}},{signal:controller.signal})
  choose()
  if(file||sample)load(file)

@@ -1,4 +1,4 @@
-import {bounds} from './markup.js?v=b5b218e8431b'
+import {bounds,noteInk,linkTextOps} from './markup.js?v=c19e03aa9d2f'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -6,7 +6,7 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-import {htmlDocument,htmlBlocks,directVideo} from './webfiles.js?v=9cefdf3d7acf'
+import {htmlDocument,htmlBlocks,directVideo} from './webfiles.js?v=6d4d351355c5'
 const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
@@ -62,10 +62,10 @@ export async function browserJob(t,files,opts={},action='run'){
  else if(g==='Spreadsheets'||k==='xlsx2pdf')d=await sheets(k,o,files,action)
  else if(['docx','pptx','xlsx'].includes(ext(f)))d=await office(k,o,files,action)
  else d=await pdfJob(k,o,files)
- if(action==='inspect'){check(d.items.length<=3500,'Choose a document with fewer than 3,500 text items.');return d}
+ if(action==='inspect')return d
  const suffix=t.out==='format'?o.format:t.out||ext(f)
  check(d!=null&&d!=='','No matching content was found.')
- const out=new File([d],'paperdesk-'+k+'.'+suffix,{type:types[suffix]})
+ const out=new File([d],'pdfwithlove-'+k+'.'+suffix,{type:types[suffix]})
  check(out.size>0,'The result was empty.')
  return out
 }
@@ -128,7 +128,7 @@ function xlsx(rows){
  z.file('[Content_Types].xml',head+`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`)
  z.file('_rels/.rels',rel('officeDocument','xl/workbook.xml'))
  z.file('xl/_rels/workbook.xml.rels',rel('worksheet','worksheets/sheet1.xml'))
- z.file('xl/workbook.xml',head+`<workbook xmlns="${main}" xmlns:r="${r}"><sheets><sheet name="Paperdesk" sheetId="1" r:id="rId1"/></sheets></workbook>`)
+ z.file('xl/workbook.xml',head+`<workbook xmlns="${main}" xmlns:r="${r}"><sheets><sheet name="PDFWITHLOVE" sheetId="1" r:id="rId1"/></sheets></workbook>`)
  const max=rows.reduce((n,row)=>Math.max(n,row.length),0)
  check(max&&max<=16384&&max*rows.length<=250000,'Use a smaller table.')
  let sheet=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((x,j)=>{
@@ -143,7 +143,12 @@ async function table(f,k,o,action){
  const z=await archive(f),w=await read(z,'xl/workbook.xml'),links=await rels(z,'xl/workbook.xml')
  const strings=z.file('xl/sharedStrings.xml')?all(await read(z,'xl/sharedStrings.xml'),'si').map(si=>all(si,'t').map(val).join('')):[]
  const formulas=[]
- for(let sheet of all(w,'sheet')){
+ const sheets=all(w,'sheet'),sheetNames=sheets.map(sheet=>at(sheet,'name'))
+ for(const [page,sheet] of sheets.entries()){
+  if(k==='sheetedit'){
+   if(action==='inspect'&&page!==(o.page||0))continue
+   if(action!=='inspect'&&!Object.keys(o.edits||{}).some(key=>page?key.startsWith(page+'.'):key.startsWith('0.')||/^[A-Z]/.test(key)))continue
+  }
   const path=links[at(sheet,'r:id')],xml=await read(z,path),items=[],rows=[]
   for(let row of all(xml,'row')){
    let arr=[]
@@ -157,9 +162,10 @@ async function table(f,k,o,action){
     if(type==='inlineStr')v=all(c,'t').map(val).join('')
     if((!type||type==='n')&&v!==''&&Number.isFinite(+v))v=+v
     if(formula)formulas.push({sheet:at(sheet,'name'),address,formula:'='+val(formula)})
-    items.push({key:address,text:formula?'='+val(formula):String(v),numeric:typeof v==='number',readonly:!!formula})
+    const key=page?page+'.'+address:address
+    items.push({key,address,text:formula?'='+val(formula):String(v),numeric:typeof v==='number',readonly:!!formula})
     arr[idx]=v
-    let edit=o.edits?.[address]
+    let edit=o.edits?.[key]
     if(k==='sheetedit'&&edit&&!formula){
      const numeric=edit.numeric??typeof v==='number'
      if(numeric)check(edit.text.trim()&&Number.isFinite(+edit.text),'Check numeric value in '+address+'.')
@@ -177,17 +183,18 @@ async function table(f,k,o,action){
     if(part&&z.file(part)){
      const shapes=await read(z,part),links=await rels(z,part)
      for(const pic of all(shapes,'xdr:pic')){
-      if(at(first(pic,'xdr:cNvPr'),'name')!=='Paperdesk overlay')continue
+      if(!['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(first(pic,'xdr:cNvPr'),'name')))continue
       const img=await officeImage(z,links,pic)
       if(img)overlays.push(img)
      }
     }
    }
-   return {items,overlays}
+   return {items,overlays,count:sheets.length,sheetNames}
   }
-  if(k==='sheetedit'){await officeMarks(z,path,xml,o.edits);save(z,path,xml);return pack(z)}
+  if(k==='sheetedit'){await officeMarks(z,path,xml,o.edits,page);save(z,path,xml);continue}
   return rows
  }
+ if(k==='sheetedit'&&action!=='inspect')return pack(z)
  if(k==='formulas')return json(formulas)
  throw Error('No worksheet found.')
 }
@@ -346,12 +353,12 @@ async function word(blocks){
   }else if(b.title)children.push(new Paragraph({text:b.title,heading:HeadingLevel.HEADING_1}))
   else children.push(new Paragraph({text:String(b)}))
  }
- return Packer.toBlob(new Document({creator:'Paperdesk',sections:[{children}]}))
+ return Packer.toBlob(new Document({creator:'PDFWITHLOVE',sections:[{children}]}))
 }
 async function slides(ratio,blocks){
  let P=(await import('./assets/slides.mjs')).default,p=new P()
  const [width,height]=Array.isArray(ratio)?ratio:({'4:3':[10,7.5],'16:10':[12,7.5],'1:1':[9,9],'9:16':[7.5,13.333],'A4 portrait':[8.27,11.69]})[ratio]||[13.333,7.5]
- p.defineLayout({name:'CUSTOM',width,height});p.layout='CUSTOM';p.author='Paperdesk'
+ p.defineLayout({name:'CUSTOM',width,height});p.layout='CUSTOM';p.author='PDFWITHLOVE'
  check(blocks.length&&blocks.length<=100,'Choose between 1 and 100 slides.')
  for(const b of blocks){
   const slide=p.addSlide()
@@ -458,7 +465,7 @@ function editRuns(xml,slide,idx,id,o,items){
  const tag=slide?'a:':'w:'
  all(xml,tag+'p').forEach((p,i)=>{
   let j=0
-  for(const r of all(p,tag+'r'))for(const n of r.elements.filter(n=>n.name===tag+'t')){
+  for(const r of all(p,tag+'r'))for(const n of (r.elements||[]).filter(n=>n.name===tag+'t')){
    const key=idx+'.'+i+'.'+j++,text=val(n),e=o.edits?.[key],prop=child(r,tag+'rPr')
    const flag=s=>slide?at(prop,s)==='1':!!child(prop,'w:'+s)&&at(child(prop,'w:'+s),'w:val')!=='0'
    if(text)items.push({key,text,bold:flag('b'),italic:flag('i'),size:(slide?Number(at(prop,'sz'))/100:Number(at(child(prop,'w:sz'),'w:val'))/2)||'',font:slide?at(child(prop,'a:latin'),'typeface'):at(child(prop,'w:rFonts'),'w:ascii'),color:colorOf(slide?at(first(prop,'a:srgbClr'),'val'):at(child(prop,'w:color'),'w:val'))})
@@ -576,7 +583,7 @@ async function slideTask(z,id,o,action){
   if(['pptpage','ppttag'].includes(id)){
    const n=Math.max(1,...all(doc,'p:cNvPr').map(e=>+at(e,'id')))+1
    const label=id==='ppttag'?o.text:String(o.start+i)
-   const shape=parse(`<p:sp><p:nvSpPr><p:cNvPr id="${n}" name="Paperdesk ${n}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="254000" y="${Math.round((H-33)*12700)}"/><a:ext cx="${Math.round((W-40)*12700)}" cy="340000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="r"/><a:r><a:rPr sz="1300"><a:solidFill><a:srgbClr val="${o.color?.slice(1)||'313D43'}"/></a:solidFill></a:rPr><a:t>${escape(label)}</a:t></a:r></a:p></p:txBody></p:sp>`)
+   const shape=parse(`<p:sp><p:nvSpPr><p:cNvPr id="${n}" name="PDFWITHLOVE ${n}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="254000" y="${Math.round((H-33)*12700)}"/><a:ext cx="${Math.round((W-40)*12700)}" cy="340000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="r"/><a:r><a:rPr sz="1300"><a:solidFill><a:srgbClr val="${o.color?.slice(1)||'313D43'}"/></a:solidFill></a:rPr><a:t>${escape(label)}</a:t></a:r></a:p></p:txBody></p:sp>`)
    first(doc,'p:spTree').elements.push(shape.elements[0])
   }
   if(id==='pptedit')await officeMarks(z,file,doc,o.edits,i)
@@ -740,7 +747,7 @@ async function pdfJob(id,o,files){
    p.drawText(text,{font,x,y,color,size,opacity:(o.opacity??100)/100})
   }
   if(id==='sticky'){
-   let ref=doc.context.register(doc.context.obj({Type:'Annot',Subtype:'Text',Rect:[25,h-55,45,h-35],Contents:PDFHexString.fromText(o.note),T:PDFHexString.fromText('Paperdesk'),Name:'Comment',Open:false}))
+   let ref=doc.context.register(doc.context.obj({Type:'Annot',Subtype:'Text',Rect:[25,h-55,45,h-35],Contents:PDFHexString.fromText(o.note),T:PDFHexString.fromText('PDFWITHLOVE'),Name:'Comment',Open:false}))
    p.node.addAnnot(ref)
   }
   if(['unlink','unannotate'].includes(id)){
@@ -922,7 +929,7 @@ async function wordLayout(doc,z){
   if(x.name==='w:p')rows.push({i:ps.indexOf(x),style:styleName(x),align:at(first(x,'w:jc'),'w:val')})
   if(x.name==='w:p')for(const pic of all(x,'w:drawing')){
    const image=await officeImage(z,images,pic)
-   if(image)rows.push({image,overlay:at(first(pic,'wp:docPr'),'name')==='Paperdesk marks',width:+at(first(pic,'wp:extent'),'cx')/12700||220})
+   if(image)rows.push({image,overlay:['Paperdesk marks','PDFWITHLOVE marks'].includes(at(first(pic,'wp:docPr'),'name')),width:+at(first(pic,'wp:extent'),'cx')/12700||220})
   }
   if(x.name==='w:tbl')rows.push({table:all(x,'w:tr').map(tr=>all(tr,'w:tc').map(tc=>all(tc,'w:p').map(p=>ps.indexOf(p))))})
  }
@@ -932,7 +939,7 @@ async function slideLayout(doc,W,H,z,links){
  const pictures=[]
  for(const x of all(doc,'p:pic')){
   const image=await officeImage(z,links,x),pos=first(x,'a:off'),box=first(x,'a:ext')
-  if(image)pictures.push({image,overlay:at(first(x,'p:cNvPr'),'name')==='Paperdesk overlay',x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
+  if(image)pictures.push({image,overlay:['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(first(x,'p:cNvPr'),'name')),x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
  }
  const ps=all(doc,'a:p')
  return {pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
@@ -1179,28 +1186,30 @@ export async function pageModel(doc,index){
    if(text)ops.push({text,n,...state})
   }
  }
- const items=[];let cursor=0
+ const items=[]
  for(const t of content.items){
   if(!t.str?.trim()||!t.width)continue
   const tr=Util.transform(view.transform,t.transform)
-  if(Math.abs(tr[1])>.1||tr[0]<=0||Math.abs(tr[2])>1)continue
+  if(Math.abs(tr[1])>.1||tr[0]<=0||Math.abs(tr[2])>1){items.push({unsupported:true,text:t.str});continue}
   let font
   if(page.commonObjs.has(t.fontName))font=page.commonObjs.get(t.fontName)
   const name=font?.name||content.styles[t.fontName]?.fontFamily||''
   const size=Math.max(1,Math.hypot(tr[2],tr[3])),x=tr[4],baseline=tr[5]
-  const at=ops.slice(cursor,cursor+10).findIndex(op=>op.text===t.str.trim().replace(/\s+/g,' '))
-  const op=at<0?null:ops[cursor+at]
-  if(op)cursor+=at+1
   const fallback=/courier|mono/i.test(name)?'Courier New':/times|^serif/i.test(name)?'Times New Roman':'Arial'
-  items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:op?.color||'#202438',op:op&&!op.invisible?op.n:null})
+  items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:'#202438',ops:[]})
  }
- return {items,w:view.width,h:view.height,count:doc.numPages,index}
+ linkTextOps(items,ops)
+ return {items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
 }
 export async function pdfSurface(doc,model,changes={},scale=1.6){
  const p=await doc.getPage(model.index+1),view=p.getViewport({scale}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
- const edited=model.items.filter(r=>changes[r.key]),skip=new Set(edited.filter(r=>r.op!=null).map(r=>r.op))
+ const edited=model.items.filter(r=>changes[r.key])
+ check(!edited.some(r=>!r.ops.length&&changes[r.key].removed),'This text cannot be separated from the background.')
+ const skip=new Set(edited.flatMap(r=>r.ops))
  await p.render({canvasContext:g,viewport:view,background:'white',operationsFilter:skip.size?i=>!skip.has(i):undefined}).promise
- for(const r of edited)if(r.op==null){
+ // For an existing text replacement only, preserve the legacy preview on
+ // files where the original text is baked into an image. Never use for Erase.
+ for(const r of edited)if(!r.ops.length&&!changes[r.key].removed&&changes[r.key].text){
   const x=Math.max(0,Math.floor(r.x*scale)-2),y=Math.max(0,Math.floor(r.y*scale)-1)
   const col=g.getImageData(x,y,1,1).data
   g.fillStyle='rgb('+col.slice(0,3).join(',')+')';g.fillRect(r.x*scale-1,r.y*scale-1,r.w*scale+2,r.h*scale+2)
@@ -1230,9 +1239,9 @@ export function drawMarks(g,marks){
    g.fillStyle='#000000';g.fillRect(r.x,r.y,r.w,r.h)
   }else if(['sticky','date','watermark'].includes(r.kind)){
    const {x,y,w,h,label}=r
-   if(r.kind==='sticky'){g.fillStyle='#ffed97';g.fillRect(x,y,w,h)}
+   if(r.kind==='sticky'){g.fillStyle=r.color||'#ffed97';g.fillRect(x,y,w,h)}
    if(r.kind==='watermark')g.globalAlpha=.35
-   g.fillStyle=r.kind==='sticky'?'#29261f':r.color
+   g.fillStyle=r.kind==='sticky'?noteInk(r.color||'#ffed97'):r.color
    g.textBaseline='middle';g.textAlign='center'
    const lines=r.kind==='sticky'?label.match(/[\s\S]{1,20}/gu):[label]
    g.font='600 '+Math.max(1,Math.min(r.kind==='watermark'?72:18,h/(lines.length+1)))+'px sans-serif'
@@ -1256,7 +1265,9 @@ export function drawMarks(g,marks){
  }
 }
 export function activeMarks(model,edits){
- return [...model.items.filter(r=>edits[r.key]&&!edits[r.key].removed).map(r=>({...r,...edits[r.key]})),...Object.values(edits).filter(r=>r.added&&r.page===model.index)]
+ const skipped=new Set(model.items.filter(r=>edits[r.key]).flatMap(r=>r.ops))
+ const text=model.items.filter(r=>!edits[r.key]?.removed&&(edits[r.key]||r.ops.some(n=>skipped.has(n))))
+ return [...text.map(r=>({...r,...edits[r.key]})),...Object.values(edits).filter(r=>r.added&&r.page===model.index)]
 }
 async function editedPDF(f,edits){
  const src=await PDF.load(await bytes(f)),out=await PDF.create(),font=await out.embedFont(StandardFonts.Helvetica)
@@ -1268,7 +1279,7 @@ async function editedPDF(f,edits){
    g.scale(scale,scale);drawMarks(g,marks)
    const img=await out.embedPng(await bytes(await encode(c)))
    const p=out.addPage([m.w,m.h]);p.drawImage(img,{width:m.w,height:m.h})
-   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text).map(r=>{g.font=fontCSS(r);return {...r,w:g.measureText(r.text).width}})]
+   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:g.measureText(r.text).width}})]
    searchLayer(p,font,layer.sort((a,b)=>a.baseline-b.baseline||a.x-b.x),m.h)
    c.width=0
   }
@@ -1296,7 +1307,7 @@ async function officeMarks(z,path,doc,edits,page=0){
  }
  const node=s=>parse(s).elements[0]
  const dims=(x,y)=>`cx="${Math.round(x)}" cy="${Math.round(y)}"`
- const pic=(tag,size,id)=>`<${tag}:pic xmlns:a="${a}main" xmlns:r="${r}" ${tag==='pic'?'xmlns:pic="'+a+'picture"':''}><${tag}:nvPicPr><${tag}:cNvPr id="${id}" name="Paperdesk overlay"/><${tag}:cNvPicPr/>${tag==='p'?'<p:nvPr/>':''}</${tag}:nvPicPr><${tag}:blipFill><a:blip r:embed="${uid}"/><a:stretch><a:fillRect/></a:stretch></${tag}:blipFill><${tag}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${tag}:spPr></${tag}:pic>`
+ const pic=(tag,size,id)=>`<${tag}:pic xmlns:a="${a}main" xmlns:r="${r}" ${tag==='pic'?'xmlns:pic="'+a+'picture"':''}><${tag}:nvPicPr><${tag}:cNvPr id="${id}" name="PDFWITHLOVE overlay"/><${tag}:cNvPicPr/>${tag==='p'?'<p:nvPr/>':''}</${tag}:nvPicPr><${tag}:blipFill><a:blip r:embed="${uid}"/><a:stretch><a:fillRect/></a:stretch></${tag}:blipFill><${tag}:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></${tag}:spPr></${tag}:pic>`
  if(base==='xl'){
   const sheet=first(doc,'worksheet')
   let drawing=child(sheet,'drawing'),part,xml
@@ -1326,7 +1337,7 @@ async function officeMarks(z,path,doc,edits,page=0){
    const pg=first(doc,'w:pgSz'),size=dims((+at(pg,'w:w')||12240)*635,(+at(pg,'w:h')||15840)*635)
    const id=Math.max(1,...all(doc,'wp:docPr').map(n=>+at(n,'id')))+1
    const p=first(doc,'w:p')||ensure(first(doc,'w:body'),'w:p',{},true)
-   p.elements.push(node(`<w:r><w:drawing><wp:anchor xmlns:wp="${a}wordprocessingDrawing" xmlns:a="${a}main" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent ${size}/><wp:wrapNone/><wp:docPr id="${id}" name="Paperdesk marks"/><a:graphic><a:graphicData uri="${a}picture">${pic('pic',size,id)}</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`))
+   p.elements.push(node(`<w:r><w:drawing><wp:anchor xmlns:wp="${a}wordprocessingDrawing" xmlns:a="${a}main" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent ${size}/><wp:wrapNone/><wp:docPr id="${id}" name="PDFWITHLOVE marks"/><a:graphic><a:graphicData uri="${a}picture">${pic('pic',size,id)}</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`))
   }
  }
  save(z,'[Content_Types].xml',types)

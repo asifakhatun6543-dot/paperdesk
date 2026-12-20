@@ -62,28 +62,90 @@ export function dateColor(items,x,y,background='#ffffff',sample){
  return best&&Math.abs(light(best)-bg)>75?best:bg<130?'#ffffff':'#171a23'
 }
 
-export function editorDialog(root,kind,done,initial=''){
- const leave=kind==='leave'
+export function noteInk(hex){
+ const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16))
+ return .299*r+.587*g+.114*b<144?'#ffffff':'#201f2d'
+}
+export function editorDialog(root,kind,done,initial='',ink){
+ const leave=kind==='leave',sticky=kind==='sticky'
  const dialog=document.createElement('dialog')
  dialog.className='editorDialog'
  dialog.setAttribute('aria-labelledby','promptTitle')
  dialog.innerHTML=`<form method="dialog">
-  <div class="promptHead"><h2 id="promptTitle">${leave?'Leave without downloading the latest changes?':kind==='sticky'?'Sticky note':'Watermark'}</h2><button type="button" aria-label="Close dialog" class="dismiss">×</button></div>
-  ${leave?'<p>Your original file stays unchanged.</p>':'<label>Text<textarea required maxlength="140" rows="3" placeholder="Enter text"></textarea></label>'}
+  <div class="promptHead"><h2 id="promptTitle">${leave?'Leave without downloading the latest changes?':sticky?'Sticky note':'Watermark'}</h2><button type="button" aria-label="Close dialog" class="dismiss">×</button></div>
+  ${leave?'<p>Your original file stays unchanged.</p>':`<label>Text<textarea required maxlength="140" rows="3" placeholder="Enter text"></textarea></label>
+   <div class="noteColor"><label>${sticky?'Note color':'Text color'}<input type="color"></label></div>
+   <div class="noteSample"></div>`}
   <div class="promptActions"><button class="primary" value="yes">${leave?'Yes':initial?'Apply':'Add'}</button><button type="button" class="secondary">${leave?'No':'Cancel'}</button></div>
  </form>`
- const input=dialog.querySelector('textarea')
+ const input=dialog.querySelector('textarea'),picker=dialog.querySelector('input')
  const yes=dialog.querySelector('.primary')
  if(input){
+  const sample=dialog.querySelector('.noteSample')
+  const palette=sticky?['#ffed97','#fcbac9','#b0ecd8','#b8dbff','#6654c9']:['#202438','#6045d9','#db313c','#087d68','#1f69dc']
+  picker.value=ink||palette[0]
   input.value=initial
-  input.oninput=()=>yes.disabled=!input.value.trim()
-  input.oninput()
+  const preview=()=>{
+   yes.disabled=!input.value.trim()
+   sample.textContent=input.value.trim()||(sticky?'Note preview':'Watermark preview')
+   sample.style.background=sticky?picker.value:'#ffffff'
+   sample.style.color=sticky?noteInk(picker.value):picker.value
+   for(const b of dialog.querySelectorAll('.swatch'))b.setAttribute('aria-pressed',String(picker.value===b.value))
+  }
+  for(const hex of palette){
+   const b=document.createElement('button')
+   b.type='button';b.className='swatch';b.value=hex
+   b.style.setProperty('--swatch',hex);b.setAttribute('aria-label','Use '+hex)
+   b.onclick=()=>{picker.value=hex;preview()}
+   dialog.querySelector('.noteColor').append(b)
+  }
+  input.oninput=picker.oninput=preview;preview()
  }
- for(const b of dialog.querySelectorAll('[type=button]'))b.onclick=()=>dialog.close()
+ for(const b of dialog.querySelectorAll('.dismiss,.secondary'))b.onclick=()=>dialog.close()
  dialog.onclose=()=>{
   dialog.remove()
-  if(dialog.returnValue==='yes')done(input?.value.trim())
+  if(dialog.returnValue==='yes')done(input?.value.trim(),picker?.value)
  }
  root.append(dialog);dialog.showModal()
  ;(input||dialog.querySelector('.secondary')).focus()
+}
+// TextContent may merge consecutive drawing instructions, and one drawing
+// instruction can span multiple extracted strings. Only match whole groups.
+export function linkTextOps(runs,ops){
+ const norm=t=>t.normalize('NFKC').replace(/[\s\u200b\u00ad]/gu,'')
+ const words=runs.map(t=>norm(t.text)),tokens=ops.map(t=>norm(t.text))
+ let cursor=0
+ for(let i=0;i<runs.length;i++){
+  if(!words[i])continue
+  for(let j=cursor;j<Math.min(cursor+10,tokens.length);j++){
+   let a=i,b=j,raw=words[i],draw=tokens[j]
+   while(raw!==draw){
+    if(raw.startsWith(draw)&&b+1<tokens.length)draw+=tokens[++b]
+    else if(draw.startsWith(raw)&&a+1<words.length)raw+=words[++a]
+    else break
+   }
+   if(raw!==draw)continue
+   const group=ops.slice(j,b+1)
+   if(group.every(op=>!op.invisible)&&runs.slice(i,a+1).every(r=>!r.unsupported)){
+    const ids=group.map(op=>op.n)
+    for(let k=i;k<=a;k++){
+     runs[k].ops=ids;runs[k].color=group[0].color
+    }
+   }
+   cursor=b+1;i=a;break
+  }
+ }
+}
+// A solid box is exclusively for Blankout. Use the changed glyph pixels
+// when a text-free render is available, with a small safety margin.
+export function inkBox(before,after,width,height){
+ let left=width,top=height,right=-1,bottom=-1
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const p=(y*width+x)*4
+  if(before[p]===after[p]&&before[p+1]===after[p+1]&&before[p+2]===after[p+2])continue
+  left=Math.min(left,x);right=Math.max(right,x)
+  top=Math.min(top,y);bottom=Math.max(bottom,y)
+ }
+ if(right<0)return null
+ return {x:left,y:top,w:right-left+1,h:bottom-top+1}
 }

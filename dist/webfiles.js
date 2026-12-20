@@ -50,7 +50,7 @@ export function htmlBlocks(source,images=false){
  return out
 }
 export function htmlDocument(body){
- return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>Paperdesk document</title><style>body{margin:0;background:#ececf4;font:17px/1.55 system-ui;color:#202034}main{max-width:960px;margin:auto}section{margin:16px;background:white;break-after:page}section:last-child{break-after:auto}img{width:100%;display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:5%;font:inherit}@media print{body{background:white}section{margin:0}}</style></head><body><main>${body}</main></body></html>`
+ return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>PDFWITHLOVE document</title><style>body{margin:0;background:#ececf4;font:17px/1.55 system-ui;color:#202034}main{max-width:960px;margin:auto}section{margin:16px;background:white;break-after:page}section:last-child{break-after:auto}img{width:100%;display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:5%;font:inherit}@media print{body{background:white}section{margin:0}}</style></head><body><main>${body}</main></body></html>`
 }
 export const platforms=[
  ['YouTube',['youtube.com','youtu.be','youtube-nocookie.com'],'https://studio.youtube.com/','Open Content, find your upload, then use the options menu to download it.'],
@@ -82,5 +82,5 @@ export async function directVideo(value,signal){
  const ext=ascii.slice(4,8)==='ftyp'&&!/^(avif|heic|mif1)/.test(ascii.slice(8,12))?'mp4':
   head[0]===26&&head[1]===69&&head[2]===223&&head[3]===163&&ascii.includes('webm')?'webm':null
  if(!ext||blob.size<128)throw Error('The response is not a recognized MP4 or WebM file.')
- return new File([blob],'paperdesk-video.'+ext,{type:'video/'+ext})
+ return new File([blob],'pdfwithlove-video.'+ext,{type:'video/'+ext})
 }

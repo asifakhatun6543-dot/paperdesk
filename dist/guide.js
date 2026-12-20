@@ -38,7 +38,7 @@ export function navigation(catalog,features,groups,esc){
  const editors=catalog.filter(t=>features.includes(t.id))
  const quick=['Home','Favorites','History'].map(g=>`<button data-nav="${g}">${g}</button>`).join('')
  const directory=new URL('../tools/',import.meta.url).pathname
- header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><button class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">Paperdesk</button><button data-open="compress">Compress</button>
+ header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><button class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">PDFWITHLOVE</button><button data-open="compress">Compress</button>
  ${menu('Editor',buttons(editors),'editmenu')}
  ${menu('Convert tools',columns(convert),'convertmenu')}
  ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span></div>`+columns(all),'allmenu')}</nav>`)
@@ -61,9 +61,9 @@ export function guide(t,catalog,esc,links=false){
   compress:'Choose the resolution and JPEG quality. Check small text in the preview before saving.',
   split:'Set the number of pages per file, then create a ZIP archive.',
   pdfedit:'Select text and apply edits. For a signature, choose Sign, pick a style and click the page.',
-  docedit:'Select a text run, edit its content or font, then apply changes.',
-  sheetedit:'Select a cell, update its value and apply. Formula cells stay read-only.',
-  pptedit:'Choose a slide and select text to edit it. Apply the change before moving on.',
+  docedit:'Click a word or paragraph, type directly and press Enter to apply.',
+  sheetedit:'Choose a sheet and click a cell. Type a new value and press Enter. Formulas stay read-only.',
+  pptedit:'Select a slide and click its text. Type your changes and press Enter to apply.',
   video:'Choose Fetch video. If you pasted a social post, use the official export link instead.'
  }
  const steps=[
