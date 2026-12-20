@@ -1,4 +1,4 @@
-import {language, setLanguage, tr} from './language.js?v=a0ce961f846f'
+import {language, setLanguage, tr} from './language.js?v=5d15d29cbd22'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'
@@ -74,7 +74,7 @@ function render(){
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>
  <div class="pd-links">${groups.map(([name,hindi,ids])=>`<section><h2>${tr(name,hindi)}</h2>${ids.map(link).join('')}</section>`).join('')}</div>
  <div class="pd-links pd-info">
- <section><h2>${tr('Company','कंपनी')}</h2>${topics('about','faq')}</section>
+ <section><h2>${tr('Company','कंपनी')}</h2>${topics('about','faq')}<a href="${root}#contact">${tr('Contact us','संपर्क करें')}</a></section>
  <section><h2>${tr('Solutions','समाधान')}</h2>${topics('students','teachers','office')}</section>
  <section><h2>${tr('Legal','कानूनी जानकारी')}</h2>${topics('privacy','usage')}<a href="${new URL('assets/NOTICES.txt',assets)}">${tr('Open source licenses','ओपन सोर्स लाइसेंस')}</a></section>
  <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language"><option value="en" lang="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="as" lang="as">অসমীয়া</option></select></div></section>

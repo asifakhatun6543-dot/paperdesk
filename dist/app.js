@@ -1,7 +1,17 @@
-import {navigation,guide} from './guide.js?v=df95c1de483c'
+import {homepage,searchMeta} from './search-meta.js?v=f3a74f5c1478'
+function pageMeta(tool){
+ const {title,description}=tool?searchMeta(tool):homepage
+ document.title=title
+ document.querySelector('meta[name=description]').content=description
+ const url='https://pdfwithlove.in/'+(tool?'tools/'+tool.id+'/':'')
+ document.querySelector('link[rel=canonical]').href=url
+ for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
+}
+import {contactPanel,mountContact} from './feedback.js?v=a35db5de6685'
+import {navigation,guide} from './guide.js?v=b0f69565cc67'
 import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
-import {translateUI} from './language.js?v=a0ce961f846f'
-import {browserJob} from './engine.js?v=6e91b7b8adfb'
+import {translateUI} from './language.js?v=5d15d29cbd22'
+import {browserJob} from './engine.js?v=30cbc0e5ac5a'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
 import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
 const $=id=>document.getElementById(id);
@@ -62,6 +72,7 @@ function nav(){
 }
 function star(t){return `<button class="iconbtn star ${stars.has(t.id)?'active':''}" data-star="${t.id}" aria-pressed="${stars.has(t.id)}" aria-label="Favorite ${esc(t.title)}">${ic('star',17)}</button>`}
 function draw(){
+ pageMeta()
  nav();
  const query=$('search').value.trim().toLowerCase();
  const home=group==='Home'&&!query;
@@ -69,7 +80,7 @@ function draw(){
 
  if(!query&&group==='History')return activityScreen()
  const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
- const hero=`<section class="hero" id="hero"><div><h1>Document workshop</h1><p>Edit, convert and organize your files in one place.</p><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
+ const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
  const cards=items.map(t=>`<article class="card"><button class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></button>${star(t)}</article>`).join('');
@@ -78,9 +89,11 @@ function draw(){
  $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${title==='All tools'?'<span class="librarymark">'+ic('grid',26)+'</span>':''}${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
  <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
  <section class="grid">${cards||'<div class="empty">No matching tools found. <button class="soft" data-nav="All tools">Show all tools</button></div>'}</section>
+ ${home?contactPanel():''}
 `
  translateUI()
  if(home){
+  mountContact($('contact').querySelector('form'),catalog,new URLSearchParams(location.search).get('from'))
   $('openAny').onclick=()=>pickEditor()
   $('demo').onclick=()=>startWorkshop('pdfedit',null,true)
   const hero=$('hero')
@@ -104,14 +117,16 @@ async function startWorkshop(id,file,sample=false){
  closeMenu()
  const originY=window.scrollY,focus=document.activeElement
  const restore=()=>{
+  pageMeta(current)
   if(group==='History'&&!current&&!$('search').value.trim())draw()
   if(focus?.isConnected)focus.focus({preventScroll:true})
   window.scrollTo(0,originY)
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=6ac29d690b54')
+  const {workshop}=await import('./workshop.js?v=c33715be6b24')
   if(v!==version||document.body.classList.contains('working'))return
+  pageMeta(byId[id])
   workshop({guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
@@ -153,6 +168,7 @@ function openTool(id){
  if(features.includes(id))return startWorkshop(id);
  returnY=window.scrollY;record(id,'open')
  version++;resetResult(); working=false;closeMenu();current=byId[id];files=[];edits={};editing=null;
+ pageMeta(current)
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
@@ -331,6 +347,10 @@ async function init(){
  $('scrim').onclick=closeMenu;$('glass').innerHTML=ic('search',18);
  $('search').oninput=()=>home(group,false);
  document.addEventListener('click',e=>{
+  const contact=e.target.closest('a[href$="#contact"]')
+  if(contact&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&contact.href===location.href&&(!current&&group!=='Home'||current||document.body.classList.contains('working')||!$('contact'))){
+   e.preventDefault();location.reload();return
+  }
   const b=e.target.closest('button');if(!b||b.disabled||document.body.classList.contains('working'))return;
   const a=b.dataset;
   if(a.forget!==undefined){log.remove(Number(a.forget));draw();return}
@@ -355,6 +375,11 @@ async function init(){
 }
 init().then(()=>{
  const params=new URLSearchParams(location.search)
+ if(location.hash==='#contact'){
+  const panel=$('contact')
+  panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'})
+  return
+ }
  const id=params.get('tool')
  if(['Favorites','History'].includes(params.get('view')))return home(params.get('view'))
  if(params.has('q')||params.has('all')){

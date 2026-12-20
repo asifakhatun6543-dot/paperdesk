@@ -1,6 +1,6 @@
-import {navigation,guide,badge} from './guide.js?v=df95c1de483c'
+import {navigation,guide,badge} from './guide.js?v=b0f69565cc67'
 import {ic} from './icons.js?v=cc3122d00c05'
-import {translateUI} from './language.js?v=a0ce961f846f'
+import {translateUI} from './language.js?v=5d15d29cbd22'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){

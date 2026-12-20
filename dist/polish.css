@@ -243,3 +243,40 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
 #paper .shape:has(.para:only-child br:only-child){pointer-events:none}
 .commands #findWords,.commands [data-mode=region]{white-space:nowrap;flex:none}
 .commands #findWords{color:var(--green);background:var(--tile)}
+
+/* Support */
+#contact{scroll-margin-top:92px;margin:64px 0 25px;padding:54px 2% 24px;border-top:1px solid var(--line);display:grid;grid-template-columns:4fr 6fr;align-items:start;gap:7%;outline:none}
+.contactIntro{padding:26px 0}
+.contactEyebrow{display:flex;align-items:center;gap:8px;color:var(--green);font-size:11px;letter-spacing:1.6px;font-weight:700}
+.contactIntro h2{font-size:clamp(40px,4.7vw,68px);line-height:1.06;letter-spacing:-.055em;margin:17px 0}
+.contactIntro p{max-width:390px;font-size:18px;color:var(--muted);line-height:1.6}
+.contactIntro .bugShortcut,.contactCard .saveReport,.contactCard .contactBack{padding:9px 0;font-weight:650;color:var(--green);background:none;border:0}
+.contactIntro .bugShortcut{margin-top:12px;font-size:16px}
+.contactIntro .bugShortcut:hover,.contactCard .saveReport:hover,.contactCard .contactBack:hover{text-decoration:underline}
+.contactCard{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:clamp(18px,2.5vw,34px);box-shadow:0 14px 48px #1e19400b;min-width:0}
+.contactCard fieldset{border:0;margin:0;padding:0;min-width:0}
+.contactCard legend{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+.contactCard fieldset[hidden]{display:none}
+.formProgress{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--muted)}
+.formProgress span{margin-right:auto}
+.formProgress i{width:34px;height:4px;background:var(--green);border-radius:4px}
+.formProgress:not(.second) i:last-child{background:var(--line)}
+.contactPair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.contactCard label{display:block;min-width:0;margin-top:22px;font-size:14px;font-weight:650;color:var(--ink)}
+.contactCard :is(input,select,textarea){display:block;width:100%;min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--paper);padding:12px 13px;line-height:1.45;font:400 16px Desk,Arial,sans-serif;min-height:47px;resize:vertical}
+.contactCard :is(input,select,textarea):focus{outline:2px solid var(--green);outline-offset:1px}
+.contactCard small,.contactCard [role=status]:not(:empty){display:block;color:var(--muted);font-size:13px;line-height:1.5;margin:10px 0 0}
+.contactActions{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:25px}
+.contactActions .contactBack{margin-right:auto;color:var(--muted)}
+.contactActions .primary{min-height:45px;padding:12px 22px;border-radius:10px}
+#paper #inlineValue.inPlace{min-width:0;min-height:0;text-align:left;box-shadow:none;border-radius:1px;outline:1px solid var(--green);outline-offset:1px}
+#paper .pdfHit{padding:0;min-width:0;min-height:0}
+#paper.showText .pdfHit,#paper.showText .piece:not(.selected){outline:1px dashed #4c477c88;outline-offset:0}
+#paper.showText :is(.pdfHit,.piece):hover{outline:1.5px solid var(--green)}
+.hero>div{max-width:55%}
+.hero p{max-width:520px;line-height:1.45}
+@media(max-width:800px){#contact{grid-template-columns:1fr;padding:24px 0;gap:14px;margin-top:32px}.contactIntro{padding:4px 0}.contactIntro p{font-size:16px}.hero>div{max-width:70%}}
+@media(max-width:540px){.contactPair{grid-template-columns:1fr;gap:0}.contactActions{gap:10px}.contactActions .primary{font-size:14px;padding:10px 14px}.hero>div{max-width:100%}.hero img{display:none}.hero p{max-width:none}}
+
+.contactIntro .mailAddress{display:block;margin-top:16px;color:var(--ink);font-size:16px;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
+.contactIntro .mailAddress:hover{color:var(--green)}

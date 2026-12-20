@@ -33,3 +33,41 @@ test('Black text on a transparent slide picture can be removed',()=>{
  removeInk(rgba,10,10,2)
  assert.ok(rgba.every(v=>v===0))
 })
+
+test('Table borders do not bleed into text or erase light printed patterns',()=>{
+ const w=92,h=27,buf=new Uint8ClampedArray(w*h*4).fill(255)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if((x+y)%7===1)buf.set([255,193,206,255],(y*w+x)*4)
+  if(x===5||y===4||y===24)buf.set([5,5,5,255],(y*w+x)*4)
+ }
+ const before=buf.slice()
+ for(let y=9;y<19;y++)for(let x=14;x<81;x+=6)buf.set([16,16,16,255],(y*w+x)*4)
+ removeInk(buf,w,h,3)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=(y*w+x)*4
+  if(x===5||y===4||y===24||x<10||x>85)assert.deepEqual(buf.slice(i,i+4),before.slice(i,i+4))
+  else assert.ok(buf[i]>224)
+ }
+})
+test('Table OCR removes continuous rules on the recognition copy',async()=>{
+ const {prepareScan}=await import('../dist/scan.js')
+ const w=100,h=100,pixels=new Uint8ClampedArray(4*w*h).fill(255)
+ for(let i=0;i<100;i++){
+  pixels.set([0,0,0,255],(i*w+10)*4)
+  if(i<30)pixels.set([0,0,0,255],(i*w+50)*4)
+ }
+ const initial=pixels.slice()
+ assert.equal(prepareScan(pixels,w,h),false)
+ assert.deepEqual(pixels,initial)
+ for(let x=0;x<w;x++)pixels.set([0,0,0,255],(75*w+x)*4)
+ assert.equal(prepareScan(pixels,w,h),true)
+ assert.equal(pixels[10*4],255)
+ assert.equal(pixels[50*4],0)
+})
+test('Long labels fit their box with a uniform scale',async()=>{
+ const {drawFitted}=await import('../dist/scan.js')
+ let ratio
+ const noop=()=>{}
+ drawFitted({measureText:()=>({width:60,actualBoundingBoxAscent:10,actualBoundingBoxDescent:2}),save:noop,restore:noop,beginPath:noop,rect:noop,clip:noop,translate:noop,scale:(x,y)=>ratio=[x,y],fillText:noop},'A long label',5,10,30,18)
+ assert.deepEqual(ratio,[.5,.5])
+})

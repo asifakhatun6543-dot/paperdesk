@@ -1,3 +1,4 @@
+import {homepage,searchMeta} from '../dist/search-meta.js'
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
@@ -13,10 +14,22 @@ function output(path,content){
 }
 const url=t=>base+'/tools/'+t.id+'/'
 const link=t=>'<a href="/tools/'+t.id+'/">'+esc(t.title)+'</a>'
+const social=(title,desc,url)=>`<meta property="og:site_name" content="PDFWITHLOVE"><meta property="og:type" content="website"><meta property="og:url" content="${url}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">`
+const homeMeta=`<title>${esc(homepage.title)}</title>
+<meta name="description" content="${esc(homepage.description)}">
+${social(homepage.title,homepage.description,base+'/')}
+<script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'PDFWITHLOVE',alternateName:'pdfwithlove.in',url:base+'/'})}</script>`
+const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><a href="/tools/">Browse all tools</a></div></section>`
+for(const path of ['index.html','dist/index.html']){
+ const html=readFileSync(join(root,path),'utf8')
+ output(path,html.replace(/<title>[\s\S]*?(?=<link rel="canonical")/,homeMeta+'\n').replace(/<main id="main" aria-live="polite">[\s\S]*?<\/main>/,'<main id="main" aria-live="polite">'+intro+'</main>'))
+}
 const shell=(title,description,canonical,body)=>`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
+${social(title,description,canonical)}
 <link rel="icon" href="/dist/mark.svg">
 <script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme==='dark'?'dark':'light'}catch{}</script>
 ${['style','design','appearance','polish','footer'].map(x=>'<link rel="stylesheet" href="/dist/'+x+'.css">').join('')}
@@ -24,20 +37,20 @@ ${['style','design','appearance','polish','footer'].map(x=>'<link rel="styleshee
 <body class="publicPage"><div class="stage"><header><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}<footer class="pd-footer"><a href="/tools/">All document tools</a> · <a href="/">Open workspace</a></footer></div></body></html>\n`
 for(const [alias,id] of [['htmltopdf','htmlpdf'],['pdftohtml','pdfhtml']]){
  const dest='/?tool='+id
- output(alias+'/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${dest}"><link rel="canonical" href="${base}/tools/${id}/"><title>Open PDFWITHLOVE</title></head><body><a href="${dest}">Open converter</a></body></html>\n`)
+ output(alias+'/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${dest}"><link rel="canonical" href="${base}/tools/${id}/"><title>${esc(searchMeta(tools.find(t=>t.id===id)).title)}</title><meta name="description" content="${esc(searchMeta(tools.find(t=>t.id===id)).description)}"></head><body><a href="${dest}">Open converter</a></body></html>\n`)
 }
 for(const t of tools){
  if(!/^[a-z0-9-]+$/.test(t.id))throw Error('Invalid id')
  const formats=t.accept.map(x=>x.toUpperCase()).join(', ')
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
- const description=(t.title+' in PDFWITHLOVE. '+t.details).slice(0,160)
+ const {title,description}=searchMeta(t)
  const steps=t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
  const guide=t.id==='video'?'<li>Paste an authorized direct HTTPS video URL.</li><li>Choose Fetch video and review the preview. For social posts, use the official service options instead.</li><li>Download the file once it is ready.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
  const body=`<main class="single" data-tool="${t.id}"><div class="crumbtrail"><a href="/tools/">All tools</a> / ${esc(t.group)}</div>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
 <p>${esc(t.details)}</p><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
 <div id="instructions"><h2>How to use</h2><ol>${guide}</ol><h2>Related tools</h2><ul>${related.map(x=>'<li>'+link(x)+'</li>').join('')}</ul></div></main>`
- output('tools/'+t.id+'/index.html',shell(t.title+' | PDFWITHLOVE',description,url(t),body))
+ output('tools/'+t.id+'/index.html',shell(title,description,url(t),body))
 }
 const groups=[...new Set(tools.map(t=>t.group))]
 const filters=groups.map((g,i)=>`<a data-filter="g${i}" href="#group-${i}">${esc(g)}</a>`).join('')
@@ -46,6 +59,6 @@ const shelves=groups.map((g,i)=>{
  return `<section class="shelf" data-group="g${i}"><h2>${esc(g)} <small>${list.length}</small></h2><div class="shelfGrid">${list.map(t=>`<a href="/tools/${t.id}/"><span class="markslot" data-icon="${t.id}"></span><span><strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></span><b>↗</b></a>`).join('')}</div></section>`
 }).join('')
 const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All document tools</h1><p>${tools.length} tools for PDFs, Office files, images and everyday work.</p></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
-output('tools/index.html',shell('All document tools | PDFWITHLOVE','Browse PDFWITHLOVE PDF, Word, presentation and spreadsheet tools.',base+'/tools/',directory))
+output('tools/index.html',shell('Free PDF, Word, Excel & Image Tools | PDFWITHLOVE','Browse '+tools.length+' free online tools to edit, merge, split and compress PDF files, convert Office documents and work with images.',base+'/tools/',directory))
 output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')

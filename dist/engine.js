@@ -1,4 +1,4 @@
-import {cleanBox,renderPicture,scanLines} from './scan.js?v=3e69613ef835'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=43e272782350'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
@@ -766,7 +766,7 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
-export async function detectWords(source,signal){
+export async function detectWords(source,signal,region=false){
  signal?.throwIfAborted()
  if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets/',import.meta.url).href
@@ -775,16 +775,20 @@ export async function detectWords(source,signal){
  signal?.addEventListener('abort',stop,{once:true})
  try{
   signal?.throwIfAborted()
-  const scale=Math.min(2,Math.sqrt(6000000/(source.width*source.height)),Math.max(1,1600/source.width))
+  const scale=Math.min(region?4:2,Math.sqrt(8000000/(source.width*source.height)),Math.max(1,1900/source.width))
   const c=canvas(source.width*scale,source.height*scale,'white')
   c.getContext('2d').drawImage(source,0,0,c.width,c.height)
-  await worker.setParameters({tessedit_pageseg_mode:'11'})
+  const g=c.getContext('2d',{willReadFrequently:true})
+  const pixels=g.getImageData(0,0,c.width,c.height)
+  const cleaned=prepareScan(pixels.data,c.width,c.height)
+  if(cleaned)g.putImageData(pixels,0,0)
+  await worker.setParameters({tessedit_pageseg_mode:region?'7':'11'})
   let words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
   if(!words.length){
    await worker.setParameters({tessedit_pageseg_mode:'6'})
    words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
   }
-  const g=c.getContext('2d')
+  if(cleaned)g.drawImage(source,0,0,c.width,c.height)
   return words.map(t=>({
    text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
    color:renderedInk(g.getImageData(t.x,t.y,t.w,t.h).data)||'#202438'
@@ -1326,7 +1330,12 @@ export function drawMarks(g,marks){
    g.stroke()
   }else if(r.text){
    g.fillStyle=r.color;g.font=fontCSS(r);g.textBaseline='alphabetic'
-   if(r.scan)g.fillText(r.text,r.x,r.baseline,r.w)
+   if(r.scan)drawFitted(g,r.text,r.x,r.baseline-r.h,r.w,r.h)
+   else if(!r.added&&r.w>0){
+    const scale=Math.min(1,r.w/Math.max(1,g.measureText(r.text).width))
+    g.translate(r.x,r.baseline);g.scale(scale,scale)
+    g.fillText(r.text,0,0)
+   }
    else g.fillText(r.text,r.x,r.baseline)
   }
   g.restore()
@@ -1349,7 +1358,7 @@ async function editedPDF(f,edits){
    g.scale(scale,scale);drawMarks(g,marks)
    const img=await out.embedPng(await bytes(await encode(c)))
    const p=out.addPage([m.w,m.h]);p.drawImage(img,{width:m.w,height:m.h})
-   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:Math.min(r.scan?r.w:Infinity,g.measureText(r.text).width)}})]
+   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:Math.min(r.added?Infinity:r.w,g.measureText(r.text).width)}})]
    searchLayer(p,font,layer.sort((a,b)=>a.baseline-b.baseline||a.x-b.x),m.h)
    c.width=0
   }

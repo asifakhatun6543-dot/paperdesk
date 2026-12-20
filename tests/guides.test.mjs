@@ -50,3 +50,38 @@ test('Feedback link keeps message inside the draft and preserves special charact
  assert.equal(url.hash,'')
  assert.equal(new URL(contactUrl('Compress',0)).searchParams.get('body'),'')
 })
+
+test('Support form receives the current tool, with private fields excluded from GitHub',async()=>{
+ const {supportDraft,contactPanel}=await import('../dist/feedback.js')
+ for(const tool of tools)assert.ok(guide(tool,tools,String,true).includes('/?from='+tool.id+'#contact'))
+ assert.match(contactPanel(),/Report a bug/)
+ const report={name:'Private Visitor',email:'test@example.org',tool:'PDF editor',subject:'Report a bug',message:'Step 1 & step 2'}
+ const draft=new URL(supportDraft(report))
+ if(draft.protocol==='https:'){
+  assert.equal(draft.hostname,'github.com')
+  assert.equal(draft.searchParams.get('body'),report.message)
+  assert.equal(draft.searchParams.get('title'),'Report a bug · PDF editor')
+  assert.doesNotMatch(decodeURIComponent(draft.href),/Private Visitor|test@example.org/)
+ }else{
+  assert.equal(draft.protocol,'mailto:')
+  assert.equal(draft.pathname,'pdfwithlove@gmail.com')
+  assert.equal(draft.searchParams.get('subject'),'Report a bug · PDF editor')
+  assert.ok(draft.searchParams.get('body').includes(report.message))
+  assert.ok(draft.searchParams.get('body').includes(report.email))
+ }
+ assert.match(supportDraft(report,true),/test@example.org/)
+})
+test('Public search pages have distinct titles, descriptions, canonical URLs and PDFWITHLOVE branding',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
+ const titles=new Set(),descriptions=new Set()
+ for(const path of ['','tools/',...tools.map(t=>'tools/'+t.id+'/')]){
+  const html=read(path+'index.html'),title=html.match(/<title>(.*?)<\/title>/)[1],desc=html.match(/<meta name="description" content="([^"]+)"/)[1]
+  assert.match(title,/PDFWITHLOVE/)
+  assert.doesNotMatch(title+desc,/Paperdesk|Loading your tools/i)
+  assert.ok(html.includes('rel="canonical" href="https://pdfwithlove.in/'+path+'"'))
+  assert.ok(html.includes('property="og:site_name" content="PDFWITHLOVE"'))
+  assert.ok(!titles.has(title),title);titles.add(title)
+  assert.ok(!descriptions.has(desc),desc);descriptions.add(desc)
+ }
+ assert.match(read('index.html'),/"@type":"WebSite","name":"PDFWITHLOVE"/)
+})
