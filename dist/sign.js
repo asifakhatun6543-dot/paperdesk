@@ -8,13 +8,13 @@ export function signature(place){
  const d=document.createElement('dialog');d.className='signBox'
  const link='https://pdfwithlove.in/dist/sign.html',msg=encodeURIComponent('Create your signature here and return the PNG privately to the requester. '+link)
  d.innerHTML=`<div class="signTitle"><h2>Signature &amp; initials</h2><button type="button" class="dismiss" aria-label="Close signature">×</button></div><select aria-label="Signature method"><option>Type</option><option>Initials</option><option>Draw</option><option>Upload</option><option>Camera</option>${place?'<option>QR code</option><option>Email</option><option>Text message</option>':''}</select>
- <div class="source"></div><canvas width="900" height="300"></canvas><p role="status"></p><div class="row"><button class="soft">Clear</button><button class="primary">${place?'Place signature':'Save PNG'}</button></div>`
+ <div class="source"></div><canvas width="900" height="300"></canvas><p role="status"></p><div class="row"><button class="soft">Clear</button><button type="button" class="cancelSign">Cancel</button><button class="primary">${place?'Add':'Save PNG'}</button></div>`
  document.body.append(d);d.showModal()
  const find=q=>d.querySelector(q),c=find('canvas'),g=c.getContext('2d'),method=find('select'),source=find('.source'),status=find('p'),go=find('.primary')
  let stream,down=false,version=0,choice=0,fullName=""
  const stop=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null}
  const clear=()=>{g.clearRect(0,0,900,300);go.disabled=true;down=false}
- d.onclose=()=>{stop();d.remove()};find('.dismiss').onclick=()=>d.close()
+ d.onclose=()=>{stop();d.remove()};find('.dismiss').onclick=find('.cancelSign').onclick=()=>d.close()
  find('.soft').onclick=()=>{clear();if(find('input'))find('input').value='';source.oninput?.()}
  c.onpointerdown=e=>{if(method.value!=='Draw')return;c.setPointerCapture(e.pointerId);down=true;g.beginPath();g.moveTo(e.offsetX*900/c.clientWidth,e.offsetY*300/c.clientHeight)}
  c.onpointermove=e=>{if(!down)return;g.lineWidth=5;g.lineCap='round';g.strokeStyle='#172845';g.lineTo(e.offsetX*900/c.clientWidth,e.offsetY*300/c.clientHeight);g.stroke();go.disabled=false}

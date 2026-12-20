@@ -1,4 +1,4 @@
-import {navigation,guide,badge} from './guide.js?v=bec00934a984'
+import {navigation,guide,badge} from './guide.js?v=df95c1de483c'
 import {ic} from './icons.js?v=cc3122d00c05'
 import {translateUI} from './language.js?v=a0ce961f846f'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))

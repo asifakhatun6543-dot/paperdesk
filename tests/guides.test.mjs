@@ -29,3 +29,24 @@ test('Directory and individual public pages cover every tool with icons and work
   assert.ok(guide(t,tools,String,true).includes('href="/tools/'))
  }
 })
+
+test('All tools offer five stars, an optional message and contact before instructions',()=>{
+ for(const t of tools)for(const standalone of [true,false]){
+  const html=guide(t,tools,String,standalone)
+  assert.equal(html.match(/type="radio" name="stars"/g).length,5)
+  const parts=['Rate this tool','Leave a message','Need any more help?','Contact us','How it works']
+  let previous=-1
+  for(const text of parts){
+   assert.ok(html.indexOf(text)>previous,t.id+' '+text)
+   previous=html.indexOf(text)
+  }
+ }
+})
+test('Feedback link keeps message inside the draft and preserves special characters',async()=>{
+ const {contactUrl}=await import('../dist/feedback.js')
+ const url=new URL(contactUrl('Merge & split',4,'A & B? #1 + 2 = 3'))
+ assert.match(url.searchParams.get('title')||url.searchParams.get('subject'),/Merge & split/)
+ assert.equal(url.searchParams.get('body'),'Rating 4/5\n\nA & B? #1 + 2 = 3')
+ assert.equal(url.hash,'')
+ assert.equal(new URL(contactUrl('Compress',0)).searchParams.get('body'),'')
+})

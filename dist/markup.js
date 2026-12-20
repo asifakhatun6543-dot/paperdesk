@@ -76,7 +76,7 @@ export function editorDialog(root,kind,done,initial='',ink){
   ${leave?'<p>Your original file stays unchanged.</p>':`<label>Text<textarea required maxlength="140" rows="3" placeholder="Enter text"></textarea></label>
    <div class="noteColor"><label>${sticky?'Note color':'Text color'}<input type="color"></label></div>
    <div class="noteSample"></div>`}
-  <div class="promptActions"><button class="primary" value="yes">${leave?'Yes':initial?'Apply':'Add'}</button><button type="button" class="secondary">${leave?'No':'Cancel'}</button></div>
+  <div class="promptActions"><button type="button" class="secondary">${leave?'No':'Cancel'}</button><button class="primary" value="yes">${leave?'Yes':initial?'Apply':'Add'}</button></div>
  </form>`
  const input=dialog.querySelector('textarea'),picker=dialog.querySelector('input')
  const yes=dialog.querySelector('.primary')

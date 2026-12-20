@@ -1,4 +1,5 @@
-import {bounds,noteInk,linkTextOps} from './markup.js?v=c19e03aa9d2f'
+import {cleanBox,renderPicture,scanLines} from './scan.js?v=3e69613ef835'
+import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -526,7 +527,10 @@ async function office(id,o,files,action){
  }
  editRuns(doc,false,0,id,o,items)
  if(action==='inspect')return {items,layout:await wordLayout(doc,z)}
- if(id==="docedit")await officeMarks(z,path,doc,o.edits)
+ if(id==='docedit'){
+  await patchPictures(z,path,doc,o.edits,0)
+  await officeMarks(z,path,doc,o.edits)
+ }
  save(z,path,doc);return pack(z)
 }
 async function drawSlide(z,doc,links,pdf,W,H){
@@ -586,7 +590,10 @@ async function slideTask(z,id,o,action){
    const shape=parse(`<p:sp><p:nvSpPr><p:cNvPr id="${n}" name="PDFWITHLOVE ${n}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="254000" y="${Math.round((H-33)*12700)}"/><a:ext cx="${Math.round((W-40)*12700)}" cy="340000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="r"/><a:r><a:rPr sz="1300"><a:solidFill><a:srgbClr val="${o.color?.slice(1)||'313D43'}"/></a:solidFill></a:rPr><a:t>${escape(label)}</a:t></a:r></a:p></p:txBody></p:sp>`)
    first(doc,'p:spTree').elements.push(shape.elements[0])
   }
-  if(id==='pptedit')await officeMarks(z,file,doc,o.edits,i)
+  if(id==='pptedit'){
+   await patchPictures(z,file,doc,o.edits,i)
+   await officeMarks(z,file,doc,o.edits,i)
+  }
   save(z,file,doc)
  }
  if(action==='inspect')return {items,layouts}
@@ -759,6 +766,59 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
+export async function detectWords(source,signal){
+ signal?.throwIfAborted()
+ if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
+ const root=new URL('./assets/',import.meta.url).href
+ const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+ const stop=()=>worker.terminate()
+ signal?.addEventListener('abort',stop,{once:true})
+ try{
+  signal?.throwIfAborted()
+  const scale=Math.min(2,Math.sqrt(6000000/(source.width*source.height)),Math.max(1,1600/source.width))
+  const c=canvas(source.width*scale,source.height*scale,'white')
+  c.getContext('2d').drawImage(source,0,0,c.width,c.height)
+  await worker.setParameters({tessedit_pageseg_mode:'11'})
+  let words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
+  if(!words.length){
+   await worker.setParameters({tessedit_pageseg_mode:'6'})
+   words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
+  }
+  const g=c.getContext('2d')
+  return words.map(t=>({
+   text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
+   color:renderedInk(g.getImageData(t.x,t.y,t.w,t.h).data)||'#202438'
+  }))
+ }finally{signal?.removeEventListener('abort',stop);stop()}
+}
+// Relink only the edited picture. Other placements can share its media file.
+async function patchPictures(z,path,doc,edits,page){
+ const targets=new Map()
+ for(const r of Object.values(edits||{})){
+  if(!r.scan||r.page!==page)continue
+  const slot=r.scan.slot
+  if(!targets.has(slot))targets.set(slot,[])
+  targets.get(slot).push(r)
+ }
+ if(!targets.size)return
+ const links=await rels(z,path),i=path.lastIndexOf('/')+1
+ const relFile=path.slice(0,i)+'_rels/'+path.slice(i)+'.rels'
+ const rel=await read(z,relFile),types=await read(z,'[Content_Types].xml')
+ const refs=all(doc,'a:blip')
+ for(const [slot,changes] of targets){
+  const node=check(refs[slot],'This picture could not be located for export.')
+  const source=check(links[at(node,'r:embed')],'The original picture could not be read.')
+  const image=await picture(new Blob([await z.file(source).async('uint8array')]))
+  const c=renderPicture(image,changes);image.close()
+  const id='scan'+crypto.randomUUID().replaceAll('-',''),name=path.split('/')[0]+'/media/'+id+'.png'
+  z.file(name,await bytes(await encode(c)))
+  first(types,'Types').elements.push(el('Override',{PartName:'/'+name,ContentType:'image/png'}))
+  first(rel,'Relationships').elements.push(el('Relationship',{Id:id,Type:officeNS+'/image',Target:'/'+name}))
+  node.attributes['r:embed']=id
+ }
+ save(z,relFile,rel);save(z,'[Content_Types].xml',types)
+}
+
 async function recognize(f){
  if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets',import.meta.url).href
@@ -924,22 +984,33 @@ async function pngDpi(f,dpi){
 }
 async function wordLayout(doc,z){
  const images=await rels(z,'word/document.xml')
- const ps=all(doc,'w:p'),rows=[]
+ const ps=all(doc,'w:p'),rows=[],refs=all(doc,'a:blip')
  for(const x of first(doc,'w:body').elements){
   if(x.name==='w:p')rows.push({i:ps.indexOf(x),style:styleName(x),align:at(first(x,'w:jc'),'w:val')})
   if(x.name==='w:p')for(const pic of all(x,'w:drawing')){
    const image=await officeImage(z,images,pic)
-   if(image)rows.push({image,overlay:['Paperdesk marks','PDFWITHLOVE marks'].includes(at(first(pic,'wp:docPr'),'name')),width:+at(first(pic,'wp:extent'),'cx')/12700||220})
+   if(image)rows.push({image,slot:refs.indexOf(first(pic,'a:blip')),overlay:['Paperdesk marks','PDFWITHLOVE marks'].includes(at(first(pic,'wp:docPr'),'name')),width:+at(first(pic,'wp:extent'),'cx')/12700||220})
   }
   if(x.name==='w:tbl')rows.push({table:all(x,'w:tr').map(tr=>all(tr,'w:tc').map(tc=>all(tc,'w:p').map(p=>ps.indexOf(p))))})
+ }
+ // Include images in tables, content controls and nested drawings.
+ for(const [slot,ref] of refs.entries()){
+  if(rows.some(p=>p.slot===slot))continue
+  const image=await officeImage(z,images,ref)
+  if(image)rows.push({image,slot,width:480})
  }
  return rows
 }
 async function slideLayout(doc,W,H,z,links){
- const pictures=[]
+ const pictures=[],refs=all(doc,'a:blip')
+ const background=first(doc,'p:bg')
+ if(background){
+  const image=await officeImage(z,links,background)
+  if(image)pictures.push({image,slot:refs.indexOf(first(background,'a:blip')),x:0,y:0,w:W,h:H})
+ }
  for(const x of all(doc,'p:pic')){
   const image=await officeImage(z,links,x),pos=first(x,'a:off'),box=first(x,'a:ext')
-  if(image)pictures.push({image,overlay:['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(first(x,'p:cNvPr'),'name')),x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
+  if(image)pictures.push({image,slot:refs.indexOf(first(x,'a:blip')),overlay:['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(first(x,'p:cNvPr'),'name')),x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
  }
  const ps=all(doc,'a:p')
  return {pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
@@ -1204,15 +1275,10 @@ export async function pageModel(doc,index){
 export async function pdfSurface(doc,model,changes={},scale=1.6){
  const p=await doc.getPage(model.index+1),view=p.getViewport({scale}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
  const edited=model.items.filter(r=>changes[r.key])
- check(!edited.some(r=>!r.ops.length&&changes[r.key].removed),'This text cannot be separated from the background.')
  const skip=new Set(edited.flatMap(r=>r.ops))
  await p.render({canvasContext:g,viewport:view,background:'white',operationsFilter:skip.size?i=>!skip.has(i):undefined}).promise
- // For an existing text replacement only, preserve the legacy preview on
- // files where the original text is baked into an image. Never use for Erase.
- for(const r of edited)if(!r.ops.length&&!changes[r.key].removed&&changes[r.key].text){
-  const x=Math.max(0,Math.floor(r.x*scale)-2),y=Math.max(0,Math.floor(r.y*scale)-1)
-  const col=g.getImageData(x,y,1,1).data
-  g.fillStyle='rgb('+col.slice(0,3).join(',')+')';g.fillRect(r.x*scale-1,r.y*scale-1,r.w*scale+2,r.h*scale+2)
+ for(const r of edited)if(!r.ops.length){
+  cleanBox(c,r.scan?.box||{x:r.x/model.w,y:r.y/model.h,w:r.w/model.w,h:r.h/model.h})
  }
  return c
 }
@@ -1259,7 +1325,9 @@ export function drawMarks(g,marks){
    }
    g.stroke()
   }else if(r.text){
-   g.fillStyle=r.color;g.font=fontCSS(r);g.textBaseline='alphabetic';g.fillText(r.text,r.x,r.baseline)
+   g.fillStyle=r.color;g.font=fontCSS(r);g.textBaseline='alphabetic'
+   if(r.scan)g.fillText(r.text,r.x,r.baseline,r.w)
+   else g.fillText(r.text,r.x,r.baseline)
   }
   g.restore()
  }
@@ -1274,12 +1342,14 @@ async function editedPDF(f,edits){
  await readPDF(f,async doc=>{
   for(let i=0;i<doc.numPages;i++){
    if(!Object.keys(edits).some(k=>k.startsWith(i+'.'))){out.addPage((await out.copyPages(src,[i]))[0]);continue}
-   const m=await pageModel(doc,i),scale=Math.min(2.6,Math.sqrt(15500000/(m.w*m.h))),c=await pdfSurface(doc,m,edits,scale),g=c.getContext('2d')
+   const m=await pageModel(doc,i)
+   for(const e of Object.values(edits))if(e.scan&&e.page===i)m.items.push({...e,ops:[]})
+   const scale=Math.min(2.6,Math.sqrt(15500000/(m.w*m.h))),c=await pdfSurface(doc,m,edits,scale),g=c.getContext('2d')
    const marks=activeMarks(m,edits)
    g.scale(scale,scale);drawMarks(g,marks)
    const img=await out.embedPng(await bytes(await encode(c)))
    const p=out.addPage([m.w,m.h]);p.drawImage(img,{width:m.w,height:m.h})
-   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:g.measureText(r.text).width}})]
+   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:Math.min(r.scan?r.w:Infinity,g.measureText(r.text).width)}})]
    searchLayer(p,font,layer.sort((a,b)=>a.baseline-b.baseline||a.x-b.x),m.h)
    c.width=0
   }

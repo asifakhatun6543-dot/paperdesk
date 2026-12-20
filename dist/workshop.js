@@ -1,6 +1,7 @@
-import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=c19e03aa9d2f'
-import {picture,signature} from './sign.js?v=ccc599ca85ec'
-import {browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=e1dda983a40b'
+import {sourceCanvas,renderPicture} from './scan.js?v=3e69613ef835'
+import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
+import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
+import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=6e91b7b8adfb'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -65,8 +66,8 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    const data=await browserJob(tool,[f],{page:0},'inspect')
    if(v!==seq)return
    saved={}
-   state={file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
-   board();await paint(true);if(v===seq){record(tool.id,example?'sample':'file');thumbnails(state)}
+   state={sources:new Map(),scanned:new Set(),scanning:false,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
+   board();await paint(true);if(v===seq){record(tool.id,example?'sample':'file');thumbnails(state);scanPage(true)}
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
  function board(){
@@ -75,6 +76,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   ${backButton()}<i></i>
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
   ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select>':''}
+  ${sheet?'':'<button id="findWords" type="button" title="Recognize English text in images">Scan text</button><button type="button" data-mode="region" title="Select image text manually">Select area</button>'}
   <div class="modes">${[['edit','edit',sheet?'Edit cell':'Edit text'],...(pdf?[['add','text','Add text']]:[]),['highlight','high','Highlight'],['pen','pen','Draw'],['erase','undo','Erase'],['image','image','Image'],['check','check','Check'],['cross','close','Cross'],['blank','rect','Blankout'],['sticky','text','Sticky'],['watermark','text','Watermark'],['date','history','Date'],['sign','pen','Sign ▾']].map(([id,icon,title])=>`<button data-mode="${id}">${ic(icon,17)}${title}</button>`).join('')}
   <select aria-label="Shape" id="shapePick"><option value="">Shape</option><option value="circle">Circle</option><option value="rect">Rectangle</option><option value="arrow">Arrow</option><option value="line">Line</option></select>
   <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="addPic"></div>
@@ -107,6 +109,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
   translateUI()
+  if(!sheet)$('findWords').onclick=()=>scanPage()
   if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
   $('shapePick').onchange=e=>setMode(e.target.value||'select')
   $('shapePick').onpointerdown=e=>{
@@ -180,7 +183,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(mode==='pen')color='#5846df'
   if(mode==='date')dateInk=null
   $('ink').value=mode==='blank'?'#000000':mode==='date'?paperInk(0,0):color
-  info(({select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click an added mark to erase it.',blank:state.kind==='pdf'?'Click text to fit a black box or drag to cover an area. Visual cover only.':'Drag to cover. Visual cover only.'})[mode]||'Click to place or drag to size.')
+  info(({region:'Drag tightly around a word in a picture, then type its replacement.',select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click text, a cell or a mark to erase. Drag over image text to remove it.',blank:state.kind==='pdf'?'Click text to fit a black box or drag to cover an area. Visual cover only.':'Drag to cover. Visual cover only.'})[mode]||'Click to place or drag to size.')
   toolbar();inspector();paint()
  }
  async function move(index){
@@ -193,6 +196,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    if(state!==s||revision!==v)return
    s.index=index;s.data=s.models.get(index)||s.data
    inspector();toolbar();await paint(true);info(state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
+   scanPage(true)
    root.querySelector('[data-page="'+index+'"]')?.scrollIntoView({block:'nearest'})
   }catch(e){info(e.message,true)}
  }
@@ -206,7 +210,6 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   if(!draft)return true
   const e={...draft}
   if(state.kind==='pdf'&&!e.added&&!e.text.trim()){
-   if(!currentItem(selected).ops.length){info('This text cannot be separated from the background.',true);return false}
    e.removed=true
   }
   if(state.kind==='xlsx'&&e.numeric&&(!e.text.trim()||!Number.isFinite(+e.text))){info('Enter a number or uncheck Save as number.',true);return false}
@@ -243,14 +246,15 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  }
  function update(prop,value,inline=false){
   const r=editRecord(selected);if(!r)return
-  draft={text:r.text,...changes()[selected],...draft,[prop]:value}
+  draft={...(r.scan?r:{}),text:r.text,...changes()[selected],...draft,[prop]:value}
   if(state.kind==='xlsx'&&draft.numeric===undefined)draft.numeric=!!r.numeric
   if($('apply'))$('apply').disabled=false
   const item=$('paper').querySelector('.selected')
   if(inline&&prop==='text')$('content').value=value
   if(item&&state.kind!=='pdf'&&!inline){
    const field=$('inlineValue')
-   item.textContent=draft.text||' ';styleText(item,{...r,...draft})
+   if(!r.scan)item.textContent=draft.text||' '
+   styleText(item,{...r,...draft})
    if(field){if(prop==='text')field.value=value;styleText(field,{...r,...draft});field.onfocus()}
   }
   toolbar()
@@ -259,7 +263,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
  function inspector(){
   const target=$('props'),sheet=state.kind==='xlsx',pdf=state.kind==='pdf',r=selected&&editRecord(selected)
   if(!r){
-   target.innerHTML=`<h3>${sheet?'Cell properties':'Properties'}</h3><div class="helper">${ic(mode==='sign'||mode==='pen'?'pen':mode==='highlight'?'high':mode==='rect'?'rect':'edit',24)}<strong>${editing()?(sheet?'Select a cell':'Select text'):mode==='add'?'Place text':'Draw on the page'}</strong><p>${editing()?'Click '+(sheet?'a cell':'the text')+' to edit. Apply changes as often as you like.':mode==='add'?'Click anywhere on the page, then type your text.':mode==='erase'?(pdf?'Tap selectable text or an annotation to erase it.':'Tap an annotation to remove it.'):mode==='blank'?'Visual cover only. Underlying data may remain.':'Click to place or drag to size. Use Undo to remove it.'}</p></div><p class="note">${esc(tool.details)}</p><p class="note">Download a copy before leaving. Marks are visual overlays. Review Office placement after export.</p>`
+   target.innerHTML=`<h3>${sheet?'Cell properties':'Properties'}</h3><div class="helper">${ic(mode==='sign'||mode==='pen'?'pen':mode==='highlight'?'high':mode==='rect'?'rect':'edit',24)}<strong>${editing()?(sheet?'Select a cell':'Select text'):mode==='add'?'Place text':mode==='erase'?'Erase':mode==='region'?'Select area':'Draw on the page'}</strong><p>${editing()?'Click '+(sheet?'a cell':'the text')+' to edit. Apply changes as often as you like.':mode==='add'?'Click anywhere on the page, then type your text.':mode==='erase'?(pdf?'Click text or a mark to erase it. Drag over a scan to reconstruct the background.':'Click text or a mark to remove it. Drag over image text to erase it.'):mode==='region'?'Drag a tight box around a word, then type. Check the reconstructed background.':mode==='blank'?'Visual cover only. Underlying data may remain.':'Click to place or drag to size. Use Undo to remove it.'}</p></div><p class="note">${esc(tool.details)}</p><p class="note">Download a copy before leaving. Marks are visual overlays. Review Office placement after export.</p>`
    return
   }
   const fontOptions=[...new Set(['',r.font,...faces].filter(x=>x!=null))]
@@ -348,6 +352,108 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   input.onfocus=fit
   fit()
  }
+ function pictures(s){
+  return (s.kind==='docx'?s.data.layout:s.kind==='pptx'?s.data.layouts[s.index].pictures:[]).filter(p=>p.image&&!p.overlay)
+ }
+ function pageRows(s){
+  return s.data.items.filter(r=>s.kind!=='pptx'||+r.key.split('.')[0]===s.index)
+ }
+ function updateScanUI(){
+  if(!$('findWords'))return
+  $('findWords').disabled=state.scanning
+  $('findWords').textContent=state.scanning?'Scanning…':'Scan text'
+  const available=state.kind==='pdf'||pictures(state).length>0
+  $('findWords').hidden=!available
+  root.querySelector('[data-mode="region"]').hidden=!available
+ }
+ async function scanSource(s,part){
+  if(!part)return s.cache?.base
+  if(!s.sources.has(part.image)){
+   const bitmap=await createImageBitmap(part.image)
+   try{s.sources.set(part.image,sourceCanvas(bitmap))}finally{bitmap.close()}
+  }
+  return s.sources.get(part.image)
+ }
+ function addRegion(s,slot,box,text='',color='#1e2436'){
+  const pdf=s.kind==='pdf'
+  const frame=pdf?null:$('paper').querySelector('[data-slot="'+slot+'"]')
+  const W=pdf?s.data.w:frame.offsetWidth,H=pdf?s.data.h:frame.offsetHeight
+  const x=box.x*W,y=box.y*H,w=box.w*W,h=box.h*H
+  const size=+Math.max(1,Math.min(300,h*1.23)).toFixed(1)
+  const key=s.index+'.scan.'+slot+'.'+s.data.items.length
+  const r={key,text,x,y,w,h,size,baseline:y+h,font:'Arial',color,ops:[],page:s.index,scan:{slot,box,size}}
+  s.data.items.push(r);s.data.byKey?.set(key,r)
+  return r
+ }
+ async function scanPage(auto=false){
+  const s=state
+  if(!s||s.kind==='xlsx')return
+  updateScanUI()
+  if(s.scanning)return
+  const index=s.index,parts=s.kind==='pdf'?[null]:pictures(s)
+  if(!parts.length||auto&&(pageRows(s).length||s.scanned.has(index)))return
+  if(!auto&&draft){
+   if(!apply(false))return
+   selected=null;inspector();await paint()
+   if(s!==state||index!==s.index||s.scanning)return
+  }
+  if(s.scanned.has(index)){setMode('edit');info('Select a detected word or drag with Select area.');return}
+  s.scanning=true;updateScanUI()
+  info('Finding English text on this device…')
+  let count=0
+  try{
+   for(const part of parts){
+    const source=await scanSource(s,part)
+    if(s!==state||index!==s.index||!source)return
+    const words=await detectWords(source,controller.signal)
+    if(s!==state||index!==s.index)return
+    const slot=part?.slot??-1
+    const rows=pageRows(s)
+    for(const {box,text,color} of words){
+     const cx=box.x+box.w/2,cy=box.y+box.h/2
+     if(rows.some(r=>{
+      if(!r.scan)return s.kind==='pdf'&&contains(r,cx*s.data.w,cy*s.data.h,2)
+      const b=r.scan.box
+      return r.scan.slot===slot&&cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h
+     }))continue
+     addRegion(s,slot,box,text,color);count++
+    }
+   }
+   s.scanned.add(index)
+   if(!draft&&s===state&&index===s.index){
+    if(!auto){mode='edit';selected=picked=null;inspector();toolbar()}
+    await paint()
+   }
+   if(s!==state||index!==s.index)return
+   info(count?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select area and drag around the words in your picture.')
+  }catch(e){if(s===state)info('Scan unavailable. Use Select area to mark text manually.',true)}
+  finally{
+   s.scanning=false
+   if(s===state){updateScanUI();if(s.index!==index)scanPage(true)}
+  }
+ }
+ function scanPicture(s,part){
+  const wrap=document.createElement('div')
+  wrap.className='scanPicture';wrap.dataset.slot=part.slot
+  const original=s.sources.get(part.image)
+  if(!original){
+   if(!urls.has(part.image))urls.set(part.image,URL.createObjectURL(part.image))
+   const img=new Image();img.src=urls.get(part.image);img.alt='Document image';img.draggable=false
+   img.onload=()=>{if(wrap.isConnected&&!editing()&&s.kind==='docx'&&$('paper').querySelector('.overlay')?.height!==$('paper').offsetHeight)paint()}
+   wrap.append(img)
+   return wrap
+  }
+  const edits=Object.values(changes()).filter(r=>r.scan&&r.scan.slot===part.slot&&r.page===s.index)
+  wrap.append(edits.length?renderPicture(original,edits):original)
+  for(const t of s.data.items){
+   if(!t.scan||t.scan.slot!==part.slot||t.page!==s.index||changes()[t.key]?.removed)continue
+   const b=textNode(t.key),box=t.scan.box
+   b.textContent='';b.classList.add('recognized')
+   Object.assign(b.style,{left:box.x*100+'%',top:box.y*100+'%',width:box.w*100+'%',height:box.h*100+'%'})
+   wrap.append(b)
+  }
+  return wrap
+ }
  function officePaper(s,paper){
   function imageNode(src){
    if(!urls.has(src))urls.set(src,URL.createObjectURL(src))
@@ -355,6 +461,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   const groups={}
   for(const r of s.data.items){
+   if(r.scan)continue
    let [page,n]=r.key.split('.')
    if(s.kind==='pptx'&&+page!==s.index)continue
    ;(groups[n]??=[]).push(r.key)
@@ -371,7 +478,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   }
   if(s.kind==='docx'){
    for(const part of s.data.layout||[]){
-    if(part.image){const img=imageNode(part.image);if(part.overlay)img.className='priorMark';else img.style.width=part.width+'px';img.style.maxWidth='100%';paper.append(img);continue}
+    if(part.image){const img=part.overlay?imageNode(part.image):scanPicture(s,part);if(part.overlay)img.className='priorMark';else img.style.width=part.width+'px';img.style.maxWidth='100%';paper.append(img);continue}
     if(part.table){
      const table=document.createElement('table')
      for(const row of part.table){const tr=table.insertRow();for(const cell of row){let td=tr.insertCell();for(const j of cell)td.append(paragraph(j))}}
@@ -402,7 +509,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    paper.style.background=layout.bg||'#fff'
    $('mini'+s.index).textContent=s.data.items.filter(r=>+r.key.split('.')[0]===s.index).map(r=>editRecord(r.key).text).join(' ').slice(0,85)
    for(const pic of layout.pictures){
-    const im=imageNode(pic.image);Object.assign(im.style,{position:'absolute',left:pic.x+'px',top:pic.y+'px',width:pic.w+'px',height:pic.h+'px'})
+    const im=pic.overlay?imageNode(pic.image):scanPicture(s,pic);Object.assign(im.style,{position:'absolute',left:pic.x+'px',top:pic.y+'px',width:pic.w+'px',height:pic.h+'px'})
     if(pic.overlay)im.className='priorMark'
     paper.append(im)
    }
@@ -419,7 +526,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    for(const n of extras)other.append(paragraph(n))
    paper.append(other)
   }
-  if(!Object.keys(groups).length)info('No editable text found here. Try another page.',true)
+  if(!Object.keys(groups).length&&!pictures(s).length)info('No picture or text on this page. Try another page.')
  }
 
 
@@ -478,11 +585,11 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
     for(const r of candidates){
      const a=editRecord(r.key)||r
      let b=document.createElement('button')
-     b.className='pdfHit'+(selected===a.key?' selected':'')+(values[r.key]?' revised':'')
+     b.className='pdfHit'+(r.scan?' recognized':'')+(selected===a.key?' selected':'')+(values[r.key]?' revised':'')
      b.title=b.ariaLabel=a.text||'Edit empty text'
      b.setAttribute('aria-label',b.title)
      g.font=fontCSS(a)
-     Object.assign(b.style,{left:(a.x-1)+'px',top:(a.baseline-a.size*.97)+'px',width:Math.max(9,(values[r.key]?g.measureText(a.text).width:r.w)+3)+'px',height:(a.size*1.23)+'px'})
+     Object.assign(b.style,{left:(a.x-1)+'px',top:(a.baseline-a.size*.97)+'px',width:Math.max(9,(values[r.key]&&!r.scan?g.measureText(a.text).width:r.w)+3)+'px',height:(a.size*1.23)+'px'})
      b.onclick=()=>select(a.key)
      paper.append(b)
     }
@@ -610,14 +717,63 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    }
   }
   paper.onpointerdown=e=>{if(!e.target.closest('.markTarget,.markActions'))clearHandles()}
-  if(mode!=='erase')for(const m of marks){
+  if(mode!=='erase'&&mode!=='region')for(const m of marks){
    // Explicit text editing must reach text below highlights and other overlays.
    if(m.added&&(mode!=='edit'||m.kind==='text'))targetFor(m)
+  }
+  function officeHits(x,y,X,Y){
+   const r=c.getBoundingClientRect(),sx=r.width/W,sy=r.height/H
+   const rows=Array.from(paper.querySelectorAll('button.piece'),node=>{
+    const box=node.getBoundingClientRect()
+    return {key:node.dataset.item,x:(box.left-r.left)/sx,y:(box.top-r.top)/sy,w:box.width/sx,h:box.height/sy}
+   })
+   const l=Math.min(x,X),t=Math.min(y,Y),b=Math.max(y,Y),right=Math.max(x,X)
+   const hits=rows.filter(a=>a.x<=right&&a.y<=b&&a.x+a.w>=l&&a.y+a.h>=t)
+   return right-l+b-t<5?hits.slice(-1):hits
+  }
+  function eraseRows(hits){
+   const next={...changes()}
+   let count=0,scanned=false
+   for(const {key} of hits){
+    const original=currentItem(key)
+    if(!original||original.readonly)continue
+    if(original.scan||s.kind==='pdf'&&!original.ops.length)scanned=true
+    next[key]={...(original.scan?original:{}),text:'',removed:true,...(s.kind==='xlsx'?{numeric:false}:{})}
+    count++
+   }
+   if(!count){info('Formula cells are read-only.',true);return}
+   selected=picked=null;commit(next);paint()
+   info(scanned?'Image text erased. Check the reconstructed background or use Undo.':'Text erased. Use Undo to restore.')
+  }
+  async function manualRegion(x,y,X,Y,erase){
+   if(Math.abs(x-X)<4||Math.abs(y-Y)<3){info('Drag a tight rectangle around the text.');return}
+   let l=Math.min(x,X)/W,t=Math.min(y,Y)/H,w=Math.abs(x-X)/W,h=Math.abs(y-Y)/H
+   let slot=-1
+   const current=viewToken
+   if(s.kind!=='pdf'){
+    const rect=c.getBoundingClientRect(),cx=rect.left+(l+w/2)*rect.width,cy=rect.top+(t+h/2)*rect.height
+    const frame=[...paper.querySelectorAll('[data-slot]')].reverse().find(el=>{
+     const a=el.getBoundingClientRect()
+     return cx>=a.left&&cx<=a.right&&cy>=a.top&&cy<=a.bottom
+    })
+    if(!frame){info('Drag inside a document picture or select existing text.');return}
+    const a=frame.getBoundingClientRect()
+    slot=+frame.dataset.slot
+    l=(rect.left+l*rect.width-a.left)/a.width;t=(rect.top+t*rect.height-a.top)/a.height
+    w*=rect.width/a.width;h*=rect.height/a.height
+    try{await scanSource(s,pictures(s).find(p=>p.slot===slot))}catch{info('This picture could not be opened.',true);return}
+    if(current!==viewToken||s!==state)return
+   }
+   const left=Math.max(0,l),top=Math.max(0,t)
+   const box={x:left,y:top,w:Math.min(1,l+w)-left,h:Math.min(1,t+h)-top}
+   const row=addRegion(s,slot,box)
+   if(erase)eraseRows([row])
+   else select(row.key)
   }
   function pdfItems(){
    return s.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>{
     const r={...t,...changes()[t.key]}
-    if(changes()[t.key]){g.font=fontCSS(r);r.w=g.measureText(r.text).width}
+    if(changes()[t.key]&&!r.scan){g.font=fontCSS(r);r.w=g.measureText(r.text).width}
     return r
    })
   }
@@ -691,29 +847,29 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
     }
    }
    c.onpointercancel=()=>{c.onpointermove=c.onpointerup=null;paint()}
-   if(mode==='erase'){
+   if(mode==='erase'||mode==='region'){
+    const erasing=mode==='erase'
     const hit=[...marks].reverse().find(m=>m.added&&contains(m,x,y,3/zoom))
-    if(hit)return removeMark(hit.key)
-    if(s.kind!=='pdf')return info('Click an added mark to erase it.')
-    const items=pdfItems()
+    if(hit&&erasing)return removeMark(hit.key)
+    const items=s.kind==='pdf'?pdfItems():null
+    const find=(X,Y)=>items?textHits(items,x,y,X,Y):officeHits(x,y,X,Y)
     c.onpointermove=ev=>{
      const [X,Y]=pos(ev);redraw(marks)
-     g.save();g.fillStyle='#eb445533';g.fillRect(x,y,X-x,Y-y)
-     for(const r of textHits(items,x,y,X,Y)){
+     g.save();g.fillStyle=erasing?'#eb445533':'#6655ff33';g.fillRect(x,y,X-x,Y-y)
+     if(erasing)for(const r of find(X,Y)){
       const b=bounds(r);g.fillRect(b.x,b.y,b.w,b.h)
      }
      g.restore()
     }
     c.onpointerup=ev=>{
-     const hits=textHits(items,x,y,...pos(ev))
-     c.onpointermove=c.onpointerup=null
-     if(!hits.length){redraw(marks);return info('No selectable text here. Scans and pictures need a visual cover.')}
-     if(hits.some(t=>!t.ops.length)){
-      redraw(marks);return info('Cannot separate this text from its background. Nothing was erased.',true)
+     const [X,Y]=pos(ev),hits=find(X,Y)
+     c.onpointermove=c.onpointerup=null;redraw(marks)
+     if(hits.length){
+      if(erasing)return eraseRows(hits)
+      return select(hits[0].key)
      }
-     const next={...changes()}
-     for(const r of hits)next[r.key]={removed:true,text:''}
-     commit(next);paint();info('Text erased. Use Undo to restore.')
+     if(s.kind==='xlsx')return info('Select a non-formula cell to erase.')
+     manualRegion(x,y,X,Y,erasing)
     }
     return
    }

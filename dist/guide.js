@@ -1,3 +1,4 @@
+import {feedback} from './feedback.js?v=648818c71258'
 import {language,setLanguage,translateUI} from './language.js?v=a0ce961f846f'
 import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
 
@@ -60,10 +61,10 @@ export function guide(t,catalog,esc,links=false){
   merge:'Use the arrows to put the files in the right order. Choose Create PDF.',
   compress:'Choose the resolution and JPEG quality. Check small text in the preview before saving.',
   split:'Set the number of pages per file, then create a ZIP archive.',
-  pdfedit:'Select text and apply edits. For a signature, choose Sign, pick a style and click the page.',
-  docedit:'Click a word or paragraph, type directly and press Enter to apply.',
+  pdfedit:'Click text to edit it or choose Erase and select the text. On a scan, use Scan text or drag with Select area.',
+  docedit:'Click text, type and press Enter. For pictures, choose Scan text for English or use Select area to mark a word manually.',
   sheetedit:'Choose a sheet and click a cell. Type a new value and press Enter. Formulas stay read-only.',
-  pptedit:'Select a slide and click its text. Type your changes and press Enter to apply.',
+  pptedit:'Click slide text, type and press Enter. For a picture, use Scan text or drag around a word with Select area.',
   video:'Choose Fetch video. If you pasted a social post, use the official export link instead.'
  }
  const steps=[
@@ -71,8 +72,8 @@ export function guide(t,catalog,esc,links=false){
   [t.editor?'Make your edits':t.fields.length?'Adjust the settings':'Create the result',tips[t.id]||(t.fields.length?'Check '+t.fields.slice(0,3).map(f=>f.label).join(', ')+', then create the result.':t.details+' Choose Create '+(t.out?out:'file')+'.')],
   ['Save a copy','Download the '+out+' '+(t.out==='zip'?'archive and extract it to view your files.':'file and review it before closing the tab.')]
  ]
- const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):video?'Browser-accessible MP4 and WebM files. Social posts use official export links.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['Can I work with large files?', 'There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Marks are visual overlays. Use a dedicated redaction tool for sensitive data. Office positions can vary with document layout.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
+ const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):video?'Browser-accessible MP4 and WebM files. Social posts use official export links.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['Can I work with large files?', 'There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Review scanned words and their reconstructed backgrounds. Original images may remain in Office files. Use a dedicated redaction tool for sensitive data.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
  const diagram=`<div class="demoArt" aria-hidden="true"><div class="mock"><div class="mockhead"><i></i><i></i><i></i><strong>${esc(t.title)}</strong></div><div class="mockbody"><div class="mockdoc">${badge(t,groups)}<b>${esc((t.accept[0]||'Input').toUpperCase())}</b><i></i><i></i></div><span>→</span><div class="mockdoc finished"><em>✓</em><b>${esc(out)}</b><i></i><i></i></div></div><div class="progress"></div></div></div>`
  const peer=x=>`<${links?'a href="/tools/'+x.id+'/"':'button data-open="'+x.id+'"'}>${badge(x,groups)}<span>${esc(x.title)}</span><b>↗</b></${links?'a':'button'}>`
- return `<section class="learn"><div class="walk"><div><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map(([name,s],i)=>`<article><b>${i+1}</b><div><strong>${esc(name)}</strong><p>${esc(s)}</p></div></article>`).join('')}</div></div>${diagram}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>peer(x)).join('')}</div><div class="questions"><h2>${esc(t.title)} · FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`
+ return `<section class="learn">${feedback(t.title,esc)}<div class="walk"><div><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map(([name,s],i)=>`<article><b>${i+1}</b><div><strong>${esc(name)}</strong><p>${esc(s)}</p></div></article>`).join('')}</div></div>${diagram}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>peer(x)).join('')}</div><div class="questions"><h2>${esc(t.title)} · FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`
 }

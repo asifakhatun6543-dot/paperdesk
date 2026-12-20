@@ -1,7 +1,7 @@
-import {navigation,guide} from './guide.js?v=bec00934a984'
+import {navigation,guide} from './guide.js?v=df95c1de483c'
 import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
 import {translateUI} from './language.js?v=a0ce961f846f'
-import {browserJob} from './engine.js?v=e1dda983a40b'
+import {browserJob} from './engine.js?v=6e91b7b8adfb'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
 import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
 const $=id=>document.getElementById(id);
@@ -110,7 +110,7 @@ async function startWorkshop(id,file,sample=false){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=bfa76aec2e21')
+  const {workshop}=await import('./workshop.js?v=6ac29d690b54')
   if(v!==version||document.body.classList.contains('working'))return
   workshop({guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
