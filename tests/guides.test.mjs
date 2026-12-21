@@ -43,13 +43,15 @@ test('All tools offer five stars, an optional message and contact before instruc
   }
  }
 })
-test('Feedback link keeps message inside the draft and preserves special characters',async()=>{
- const {contactUrl}=await import('../dist/feedback.js')
- const url=new URL(contactUrl('Merge & split',4,'A & B? #1 + 2 = 3'))
- assert.match(url.searchParams.get('title')||url.searchParams.get('subject'),/Merge & split/)
- assert.equal(url.searchParams.get('body'),'Rating 4/5\n\nA & B? #1 + 2 = 3')
- assert.equal(url.hash,'')
- assert.equal(new URL(contactUrl('Compress',0)).searchParams.get('body'),'')
+test('Rating submits in place with a shared count',async()=>{
+ const {feedback,countText}=await import('../dist/feedback.js')
+ const html=feedback('Merge PDF',String,'merge')
+ assert.ok(html.indexOf('ratingCount')>html.indexOf('</fieldset>'))
+ assert.ok(html.indexOf('>Cancel</button>')<html.indexOf('>Submit</button>'))
+ assert.match(html,/type="submit" class="primary">Submit/)
+ assert.doesNotMatch(html,/mailto:|email draft|github.com|366673/)
+ assert.equal(countText(366673),'(366,673) ratings')
+ assert.equal(countText(1),'(1) rating')
 })
 
 test('Support form receives the current tool, with private fields excluded from GitHub',async()=>{

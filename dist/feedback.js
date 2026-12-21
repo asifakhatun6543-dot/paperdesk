@@ -1,41 +1,106 @@
-// This static site never posts a message on a visitor's behalf.
 const supportEmail='pdfwithlove@gmail.com'
 const issues='https://github.com/asifakhatun6543-dot/paperdesk/issues/new'
-export function contactUrl(tool,rating,message=''){
- const subject=(rating?'Feedback':'Help')+' · '+tool
- const body=(rating?'Rating '+rating+'/5\n\n':'')+message.trim()
- return supportEmail?'mailto:'+supportEmail+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)
-  :issues+'?title='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)
+// One rating per tool and browser profile. Public counts never contain messages.
+const ratingsOrigin='https://pdfwithlove-ratings.ornatechair4.chatgpt.site'
+const ratingKey=id=>'pwl-rating-v1:'+id
+const starWords=['','Very poor','Poor','Okay','Good','Excellent']
+function readRating(id){
+ try{return JSON.parse(localStorage.getItem(ratingKey(id))||'null')}catch{return null}
+}
+export function countText(n){
+ return '('+n.toLocaleString('en-US')+') '+(n===1?'rating':'ratings')
+}
+async function ratings(id,body){
+ const timeout=new AbortController()
+ const timer=setTimeout(()=>timeout.abort(),20000)
+ const response=await fetch(ratingsOrigin+'/v1/ratings/'+encodeURIComponent(id),{
+  method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,
+  credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:timeout.signal
+ }).finally(()=>clearTimeout(timer))
+ if(!response.ok)throw Error('Unable to reach ratings.')
+ const data=await response.json()
+ if(!Number.isSafeInteger(data.count)||data.count<0||body&&!data.saved)throw Error('Invalid response.')
+ return data.count
 }
 export function feedback(tool,esc,id){
  const stars=[1,2,3,4,5].map(n=>`<label style="--order:${n}"><input type="radio" name="stars" value="${n}" aria-label="${n} star${n===1?'':'s'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.27L22 9.3l-5 4.86 1.18 6.87L12 17.8l-6.18 3.23L7 14.16 2 9.3l6.9-1.03Z"/></svg></label>`).join('')
- return `<section class="service" data-service="${esc(tool)}">
-  <div class="rateLine"><h2>How was ${esc(tool)}?</h2><fieldset aria-label="Rate this tool">${stars}</fieldset></div>
-  <div class="rateNote" hidden><strong role="status"></strong><label>Leave a message <small>(optional)</small><textarea maxlength="400" rows="3" placeholder="What worked well? What could we improve?"></textarea></label>
-  <div class="rateSend"><small>${supportEmail?'Review and send from your email app.':'Opens a public GitHub issue draft. Review before posting.'} Leave out personal information.</small><a class="primary" target="_blank" rel="noopener noreferrer">${supportEmail?'Open email draft':'Review on GitHub'} ↗</a></div></div>
+ return `<section class="service" data-service="${esc(id)}">
+  <div class="rateLine"><h2>How was ${esc(tool)}?</h2><fieldset aria-label="Rate this tool">${stars}</fieldset>
+   <small class="ratingCount" aria-live="polite">Loading ratings…</small></div>
+  <form class="rateNote" hidden autocomplete="off"><strong role="status"></strong><label>Leave a message <small>(optional)</small><textarea maxlength="400" rows="3" placeholder="What worked well? What could we improve?"></textarea></label>
+   <small>Only the count is public. Keep personal details out of your comment.</small>
+   <div class="rateSend"><button type="button" class="secondary" data-cancel>Cancel</button><button type="submit" class="primary">Submit</button></div>
+   <p class="rateError" role="alert"></p>
+  </form>
   <div class="askLine"><span>Need any more help?</span> <a href="/contact-us/?from=${encodeURIComponent(id)}">Contact us →</a></div>
  </section>`
 }
-function update(e){
- const box=e.target.closest?.('[data-service]')
- if(!box)return
- const chosen=box.querySelector('input:checked')
- if(!chosen)return
- const value=Number(chosen.value),panel=box.querySelector('.rateNote')
- if(e.target===chosen){
-  box.querySelectorAll('label:has(input)').forEach((label,i)=>label.classList.toggle('lit',i<value))
-  panel.hidden=false
-  panel.querySelector('strong').textContent=['','Very poor','Poor','Okay','Good','Excellent'][value]+' · '+value+' / 5'
+let toastTimer
+function thankYou(){
+ let toast=document.getElementById('ratingToast')
+ if(!toast){
+  toast=document.createElement('div')
+  toast.id='ratingToast'
+  toast.setAttribute('role','status')
+  document.body.append(toast)
  }
- panel.querySelector('a').href=contactUrl(box.dataset.service,value,panel.querySelector('textarea').value)
+ clearTimeout(toastTimer)
+ toast.hidden=false
+ toast.textContent='✓  Thank you! Your rating was submitted.'
+ toastTimer=setTimeout(()=>toast.hidden=true,3800)
 }
-if(typeof document!=='undefined'){
- document.addEventListener('change',update)
- document.addEventListener('input',update)
+export function mountRating(root){
+ const box=root.querySelector('[data-service]')
+ if(!box||box.dataset.bound)return
+ box.dataset.bound='true'
+ const id=box.dataset.service,form=box.querySelector('form'),fieldset=box.querySelector('fieldset')
+ const message=form.querySelector('textarea'),counter=box.querySelector('.ratingCount')
+ const error=form.querySelector('.rateError'),cancel=form.querySelector('[data-cancel]'),send=form.querySelector('[type=submit]')
+ let submitted=false
+ ratings(id).then(n=>{if(!submitted)counter.textContent=countText(n)}).catch(()=>{if(!submitted)counter.textContent='Rating count unavailable'})
+ function close(){
+  form.reset()
+  form.hidden=true
+  error.textContent=''
+  fieldset.querySelectorAll('label').forEach(label=>label.classList.remove('lit'))
+  const selected=fieldset.querySelector('input:checked')
+  if(selected){selected.checked=false;selected.focus({preventScroll:true})}
+ }
+ cancel.onclick=close
+ form.onkeydown=e=>{if(e.key==='Escape'&&!cancel.disabled){e.preventDefault();close()}}
+ fieldset.onchange=e=>{
+  const n=Number(e.target.value)
+  fieldset.querySelectorAll('label').forEach((el,i)=>el.classList.toggle('lit',i<n))
+  form.hidden=false
+  form.querySelector('strong').textContent=starWords[n]+' · '+n+' / 5'
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const stars=Number(fieldset.querySelector('input:checked')?.value)
+  if(!starWords[stars]||send.disabled)return
+  fieldset.disabled=send.disabled=cancel.disabled=message.disabled=true
+  send.textContent='Saving…'
+  error.textContent=''
+  try{
+   const voter=readRating(id)?.voter||crypto.randomUUID()
+   localStorage.setItem(ratingKey(id),JSON.stringify({voter}))
+   const count=await ratings(id,{stars,voter,message:message.value.trim()})
+   submitted=true
+   counter.textContent=countText(count)
+   fieldset.disabled=false
+   close()
+   thankYou()
+  }catch{
+   error.textContent='Could not save your rating. Check your connection and browser storage, then try again.'
+  }finally{
+   fieldset.disabled=send.disabled=cancel.disabled=message.disabled=false
+   send.textContent='Submit'
+  }
+ }
 }
 
-// With no private mailbox configured, personal details only go into a
-// visitor's downloaded copy. Never include them in a public issue URL.
+
+// Contact requests remain a separate email draft.
 export function supportDraft({subject,tool,name,email,message},privateCopy=false){
  const title=subject+(tool?' · '+tool:'')
  const body=message.trim()

@@ -1,6 +1,7 @@
-import {navigation,guide,badge} from './guide.js?v=cbc3dc53eccf'
+import {mountRating} from './feedback.js?v=77aded76edc5'
+import {navigation,guide,badge} from './guide.js?v=52d6586a9a91'
 import {ic} from './icons.js?v=53459fc17849'
-import {translateUI} from './language.js?v=26ff1665a238'
+import {translateUI} from './language.js?v=8ec89f12082b'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -45,6 +46,7 @@ async function load(){
  if(mail&&source)mail.href+='?subject='+encodeURIComponent('Help with '+source.title)
  const single=byId.get(document.querySelector('main').dataset.tool)
  if(single)document.getElementById('instructions').innerHTML=guide(single,tools,html,true)
+ if(single)mountRating(document)
  translateUI()
 }
-load().catch(()=>document.documentElement.classList.add('basic'))
+load().catch(()=>document.documentElement.classList.add('basic')).finally(()=>document.documentElement.classList.remove('pwlLoading'))

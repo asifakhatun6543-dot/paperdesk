@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>
+document.documentElement.classList.add('pwlLoading')
+setTimeout(()=>document.documentElement.classList.remove('pwlLoading'),8000)
+</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme')==='dark'?'dark':'light'}catch{}
@@ -11,12 +15,13 @@ try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme'
 <meta property="og:title" content="PDFWITHLOVE | Free PDF Editor, Compressor &amp; Converter Online"><meta property="og:description" content="Edit, merge and compress PDFs or convert Word and PowerPoint to PDF. On-device · Free · No sign-up or login">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"PDFWITHLOVE","alternateName":"pdfwithlove.in","url":"https://pdfwithlove.in/"}</script>
 <link rel="canonical" href="https://pdfwithlove.in/">
-<link rel="stylesheet" href="./style.css?v=66ed277479c5"><link rel="stylesheet" href="./design.css?v=2ab39c68446c"><link rel="stylesheet" href="./appearance.css?v=299f3b54c970"><link rel="stylesheet" href="./polish.css?v=70d1ebd115b9"><link rel="icon" href="./mark.svg">
-<script src="./assets/documents.js"></script><script type="module" src="./app.js?v=9dbcd760fdb5"></script>
+<link rel="stylesheet" href="./style.css?v=66ed277479c5"><link rel="stylesheet" href="./design.css?v=2ab39c68446c"><link rel="stylesheet" href="./appearance.css?v=299f3b54c970"><link rel="stylesheet" href="./polish.css?v=eb776a9ae41b"><link rel="icon" href="./mark.svg">
+<script defer src="./assets/documents.js"></script><script type="module" src="./app.js?v=94cb7402ebf4"></script>
 <link rel="stylesheet" href="./footer.css?v=965c15d2b937">
-<script type="module" src="./footer.js?v=c33534e3748b"></script>
+<script type="module" src="./footer.js?v=be17a2da5c8c"></script>
 </head>
 <body>
+<div class="loadShell" data-nosnippet aria-hidden="true"><div class="skHead"><i></i><i></i><i></i></div><div class="skBanner"><i></i><i></i><i></i><i></i></div><i class="skLabel"></i><div class="skCards"><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div></div></div>
 <div class="app">
 <aside id="side">
 <button class="brand" id="brand"><img src="./mark.svg" width="35" height="35" alt="">PDFWITHLOVE</button>
@@ -26,7 +31,7 @@ try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme'
 <button id="scrim" aria-label="Close menu"></button>
 <div class="stage">
 <header><button class="iconbtn" id="menu" aria-label="Menu"></button><div id="crumb"></div><div class="spacer"></div><label class="search" id="searchlabel"><span id="glass"></span><input type="search" id="search" aria-label="Search tools" placeholder="Search tools or formats"><kbd>/</kbd></label><button id="theme" class="iconbtn theme" aria-label="Switch to dark mode"></button></header>
-<main id="main" aria-live="polite"><section class="hero"><div><h1>Free online PDF tools</h1><p>Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.</p><small class="benefits">On-device · Free · No sign-up or login</small><nav class="popularLinks" aria-label="Popular PDF tools"><a href="/tools/compress/">Compress PDF</a><a href="/tools/pdfedit/">Edit PDF</a><a href="/tools/merge/">Merge PDF</a><a href="/tools/imgpdf/">JPG to PDF</a><a href="/tools/pdfdoc/">PDF to Word</a><a href="/tools/split/">Split PDF</a></nav><a href="/tools/">Browse all tools</a></div></section></main>
+<main id="main" aria-live="polite"><section class="hero"><div><h1>Free online PDF tools</h1><p>Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.</p><small class="benefits">On-device · Free · No sign-up or login</small><noscript><nav class="popularLinks" aria-label="Popular PDF tools"><a href="/tools/compress/">Compress PDF</a><a href="/tools/pdfedit/">Edit PDF</a><a href="/tools/merge/">Merge PDF</a><a href="/tools/imgpdf/">JPG to PDF</a><a href="/tools/pdfdoc/">PDF to Word</a><a href="/tools/split/">Split PDF</a></nav></noscript><a href="/tools/">Browse all tools</a></div></section></main>
 <footer data-nosnippet class="pd-footer"><a href="/tools/">All tools</a><a href="/security/">Security</a><a href="/privacy-policy/">Privacy policy</a><a href="/terms-and-conditions/">Terms &amp; conditions</a><a href="/storage-policy/">Storage policy</a><a href="/students/">For students</a><a href="/teachers/">For teachers</a><a href="/business/">For business</a><a href="/office-teams/">For office teams</a><a href="/non-profits/">For non-profit organizations</a><a href="/government/">For government</a><a href="/about-us/">About us</a><a href="/faq/">Frequently asked questions</a><a href="/contact-us/">Contact us</a></footer>
 </div>
 </div>

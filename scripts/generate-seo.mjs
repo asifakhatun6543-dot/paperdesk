@@ -26,7 +26,7 @@ ${social(homepage.title,homepage.description,base+'/')}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'PDFWITHLOVE',alternateName:'pdfwithlove.in',url:base+'/'})}</script>`
 const destinations=Object.keys(pages)
 const baseFooter='<footer data-nosnippet class="pd-footer"><a href="/tools/">All tools</a>'+destinations.map(key=>'<a href="/'+key+'/">'+esc(pages[key][1])+'</a>').join('')+'</footer>'
-const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small>${quickNav}<a href="/tools/">Browse all tools</a></div></section>`
+const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small><noscript>${quickNav}</noscript><a href="/tools/">Browse all tools</a></div></section>`
 for(const path of ['index.html','dist/index.html']){
  const html=readFileSync(join(root,path),'utf8')
  output(path,html.replace(/<footer[^>]*class="pd-footer"[\s\S]*?<\/footer>/,baseFooter).replace(/<title>[\s\S]*?(?=<link rel="canonical")/,homeMeta+'\n').replace(/<main id="main" aria-live="polite">[\s\S]*?<\/main>/,'<main id="main" aria-live="polite">'+intro+'</main>'))
@@ -44,7 +44,10 @@ function versioned(html){
 }
 output('404.html',versioned(readFileSync(join(root,'404.html'),'utf8')))
 const shell=(title,description,canonical,body)=>versioned(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><script>
+document.documentElement.classList.add('pwlLoading')
+setTimeout(()=>document.documentElement.classList.remove('pwlLoading'),8000)
+</script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
 ${social(title,description,canonical)}
@@ -52,7 +55,7 @@ ${social(title,description,canonical)}
 <script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme==='dark'?'dark':'light'}catch{}</script>
 ${['style','design','appearance','polish','footer'].map(x=>'<link rel="stylesheet" href="/dist/'+x+'.css">').join('')}
 <script type="module" src="/dist/directory.js"></script><script type="module" src="/dist/footer.js"></script></head>
-<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`)
+<body class="publicPage"><div class="loadShell" data-nosnippet aria-hidden="true"><div class="skHead"><i></i><i></i><i></i></div><div class="skBanner"><i></i><i></i><i></i><i></i></div><i class="skLabel"></i><div class="skCards"><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div></div></div><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`)
 for(const id of destinations){
  const [,title,lead]=pages[id]
  if(!existsSync(join(root,'dist/photos',id+'.jpg')))throw Error('Missing page photo '+id)
@@ -60,7 +63,10 @@ for(const id of destinations){
 }
 for(const [alias,id] of [['htmltopdf','htmlpdf'],['pdftohtml','pdfhtml']]){
  const dest='/?tool='+id
- output(alias+'/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${dest}"><link rel="canonical" href="${base}/tools/${id}/"><title>${esc(searchMeta(tools.find(t=>t.id===id)).title)}</title><meta name="description" content="${esc(searchMeta(tools.find(t=>t.id===id)).description)}"></head><body><a href="${dest}">Open converter</a></body></html>\n`)
+ output(alias+'/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><script>
+document.documentElement.classList.add('pwlLoading')
+setTimeout(()=>document.documentElement.classList.remove('pwlLoading'),8000)
+</script><meta http-equiv="refresh" content="0;url=${dest}"><link rel="canonical" href="${base}/tools/${id}/"><title>${esc(searchMeta(tools.find(t=>t.id===id)).title)}</title><meta name="description" content="${esc(searchMeta(tools.find(t=>t.id===id)).description)}"></head><body><a href="${dest}">Open converter</a></body></html>\n`)
 }
 function targets(t){
  if(!compressors[t.id])return ''

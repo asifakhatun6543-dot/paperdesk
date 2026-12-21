@@ -57,3 +57,9 @@ Use the newly opened tab to check a link and choose a quality. The terminal also
 Developer and QR tools load the libraries in `dist/assets` on demand. Their versions and licenses are in NOTICES.txt. The scanner reads local images without following the result. QR contents are readable by anyone who gets the image.
 
 Run `node --test tests/*.test.mjs` and `python tests/test_video_helper.py` after installing yt-dlp. The helper test uses synthetic media without contacting a platform.
+
+## Tool ratings and hosted video
+
+The public count endpoint in `dist/feedback.js` serves all tool pages. A random per-tool browser identifier keeps repeated submissions from inflating counts. Clearing browser data or switching browsers creates a separate identity. The public API accepts a comment but returns counts only. `services/ratings.js` and `services/ratings.sql` show the handler and schema used for local tests. The deployed Worker also checks the tool against the published catalog.
+
+The optional Python video service in `services/media_server.py` is separate from GitHub Pages. `render.yaml` defines its container. Set `videoOrigin` in `dist/video.js` only after checking the HTTPS endpoint and updating the privacy notice. Run `node scripts/refresh-assets.mjs` after configuration changes. Without a hosted video origin the site offers direct file downloads, local video resizing, official exports and the optional local helper.

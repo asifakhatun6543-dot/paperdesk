@@ -1,3 +1,4 @@
+import {mountRating} from './feedback.js?v=77aded76edc5'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=43e272782350'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
@@ -35,8 +36,9 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
-  <small>On-device · Free · No login</small>
+  <small>or drop here</small><small class="deviceLine">Processed on your device · Free · No login</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
+  mountRating(root)
   paintTheme()
   $('leave').onclick=()=>requestExit(close,true);translateUI()
   root.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();close();openTool(b.dataset.open)})

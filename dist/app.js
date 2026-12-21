@@ -1,6 +1,6 @@
-import {instructions,socialOptions,directOptions} from './video.js?v=4a06718885e5'
+import {instructions,socialOptions,directOptions,hasVideoService,online} from './video.js?v=6fa27b666b55'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor,quickNav} from './search-meta.js?v=ebe80e643757'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=ebe80e643757'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -9,10 +9,10 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact} from './feedback.js?v=343b9fa0c786'
-import {navigation,guide} from './guide.js?v=cbc3dc53eccf'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
+import {navigation,guide} from './guide.js?v=52d6586a9a91'
 import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
-import {translateUI} from './language.js?v=26ff1665a238'
+import {translateUI} from './language.js?v=8ec89f12082b'
 import {browserJob} from './engine.js?v=4eb823b940c3'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
 import {ic,toolIcon} from './icons.js?v=53459fc17849'
@@ -83,7 +83,7 @@ function draw(){
  if(!query&&group==='History')return activityScreen()
  const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
  const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
- ${quickNav}<div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
+ <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
  const cards=items.map(t=>`<article class="card"><button class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></button>${star(t)}</article>`).join('');
  const title=query?'Search results':group;
@@ -126,7 +126,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=fceeb131e8af')
+  const {workshop}=await import('./workshop.js?v=39e0815925ff')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -155,7 +155,7 @@ function err(e){
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,#localVideo,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -174,21 +174,21 @@ function openTool(id){
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
- const launch=id==='video'?'<button id="run" class="primary">Check video</button><button id="cancelVideo" class="secondary" hidden>Cancel</button>':`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
+ const launch=id==='video'?'<button id="run" class="primary">Check video</button><button id="cancelVideo" class="secondary" hidden>Cancel</button><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button" class="secondary">Choose a saved video</button>':`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
  const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>'.'+x).join(',')}" ${t.many?'multiple':''} hidden>
- <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small></button>
+ <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small><small class="deviceLine">Processed on your device · Free · No login</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
  if(id==='video')notes=`<p class="hint">Use only links you have permission to download. The file host receives your request directly. No login or cookies are sent.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
- $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p><small class="benefits">${promiseFor(t)}</small>
+ $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
  <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. For social links, use the desktop helper or an official export below.</p>${instructions}${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. ${online?'Choose a public video under 15 minutes and 128 MB. Social links are sent to the video service when you check them.':'For a social post, export your own upload or use yt-dlp on desktop.'}</p>${instructions}${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
- $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));translateUI();window.scrollTo(0,0)
+ $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
  if(src){
   const zone=$('pick');
@@ -215,11 +215,21 @@ function openTool(id){
   const input=$('f-url')
   input.placeholder='https://example.org/video.mp4'
   input.required=true
+  $('localVideo').onclick=()=>$('videoFile').click()
+  $('videoFile').onchange=e=>{
+   const file=e.target.files[0]
+   e.target.value=''
+   if(!file||working)return
+   if(!file.size||!/(?:\.mp4|\.webm)$/i.test(file.name))return err(Error('Choose a saved MP4 or WebM video.'))
+   input.value=''
+   input.dispatchEvent(new Event('input',{bubbles:true}))
+   execute(new File([file],/\.mp4$/i.test(file.name)?'video.mp4':'video.webm',{type:file.type}))
+  }
   input.oninput=()=>{
    let service
    try{service=videoSource(input.value).platform}catch{}
-   document.querySelectorAll('.service').forEach((row,i)=>row.open=platforms[i]===service)
-   $('run').textContent=service?'Check available qualities':'Check video'
+   document.querySelectorAll('details.service').forEach((row,i)=>row.open=platforms[i]===service)
+   $('run').textContent=service?(hasVideoService?'Check available qualities':'Show '+service[0]+' options'):'Check video'
   }
  }
  $('run').onclick=execute;
@@ -261,14 +271,16 @@ function previewText(view,model,file){
   sheet.append(hit)
  }
 }
-async function execute(){
+async function execute(source){
  if(working)return;
  const t=current,v=version;
  if(t.accept.length&&!files.length)return err(Error('Choose a file or try a sample.'));
  if(t.editor&&!Object.keys(edits).length)return err(Error('Select a text item and make a change before exporting.'));
+ const localFile=t.id==='video'&&source instanceof File?source:null
  const opts={edits};
  try{opts.targetBytes=readLimit($('form'))}catch(e){$('limitValue')?.focus();return err(e)}
  for(const f of t.fields){
+  if(localFile)continue
   const x=$('f-'+f.name);
   if(!x.reportValidity())return;
   opts[f.name]=x.value
@@ -286,11 +298,12 @@ async function execute(){
   $('cancelVideo').onclick=()=>controller.abort()
  }
  try{
-  if(video&&videoSource(opts.url).platform){
-   await socialOptions(opts.url,$('out'),opts.signal,()=>record(t.id,'download'))
+  const platform=video&&!localFile&&videoSource(opts.url).platform
+  if(platform){
+   await socialOptions(opts.url,$('out'),opts.signal,()=>record(t.id,'download'),platform)
    return
   }
-  const f=await work('run',opts);if(v!==version||opts.signal?.aborted)return;
+  const f=localFile||await work('run',opts);if(v!==version||opts.signal?.aborted)return;
   const ext=f.name.split('.').pop();
   resultUrl=URL.createObjectURL(f);record(t.id,'create')
   const old=files.reduce((n,x)=>n+x.size,0);
@@ -431,5 +444,5 @@ init().then(()=>{
   home('All tools',false)
   return
  }
- if(id&&Object.hasOwn(byId,id))openTool(id)
-}).catch(()=>{$('main').textContent='Could not load the tools. Check your connection and reload.'});
+ if(id&&Object.hasOwn(byId,id))return openTool(id)
+}).catch(()=>{$('main').textContent='Could not load the tools. Check your connection and reload.'}).finally(()=>document.documentElement.classList.remove('pwlLoading'));

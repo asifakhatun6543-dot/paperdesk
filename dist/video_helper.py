@@ -64,26 +64,37 @@ def choices(info, merge):
     return [result[h] for h in sorted(result, reverse=True)]
 
 
-def process(data):
+def process(data, *, folder=None, budget=None):
     from yt_dlp import YoutubeDL
     url = validate(data["url"])
+    destination = folder or DEST
     opts = dict(noplaylist=True, playlistend=1, quiet=True, no_warnings=True, socket_timeout=15,
                 retries=1, extractor_retries=1, restrictfilenames=True, cachedir=False,
                 allowed_extractors=["youtube", "instagram", "facebook",
                                     "facebook:reel", "youtube:shorts"],
                 match_filter=allowed, overwrites=False,
-                outtmpl=str(DEST / "%(extractor)s-%(id)s-%(height)sp-%(epoch)s.%(ext)s"))
+                outtmpl=str(destination / "%(extractor)s-%(id)s-%(height)sp-%(epoch)s.%(ext)s"))
+    if budget:
+        def limit(progress):
+            if progress.get("downloaded_bytes", 0) > budget:
+                raise ValueError("Media exceeds the server limit.")
+        opts.update(max_filesize=budget, progress_hooks=[limit], quiet=True, noprogress=True)
     with YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
         if not info:
             raise ValueError("No public video found.")
+        if budget:
+            if info.get("availability") not in (None, "public") or (info.get("duration") or 0) > 900:
+                raise ValueError("Choose a short public clip.")
+            info["formats"] = [f for f in info.get("formats", []) if f.get("protocol") == "https"
+                               and (f.get("filesize") or f.get("filesize_approx") or 0) <= budget]
         formats = choices(info, bool(shutil.which("ffmpeg") and shutil.which("ffprobe")))
     if "format" not in data:
         return {"formats": formats, "title": str(info.get("title", "Video"))[:150]}
     key = data["format"]
     if key not in [item["id"] for item in formats]:
         raise ValueError("This quality changed. Check the link again.")
-    DEST.mkdir(exist_ok=True, parents=True)
+    destination.mkdir(exist_ok=True, parents=True)
     opts.update(format=key)
     # Reuse the inspected video, without accepting client-supplied media URLs or output paths.
     with YoutubeDL(opts) as ydl:
