@@ -70,6 +70,9 @@ export async function directVideo(value,signal){
  let response
  try{response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal,redirect:'error'})}
  catch(e){if(signal.aborted)throw e;throw Error('This host may block browser downloads or redirect the link. Use a direct, public MP4 or WebM URL.')}
+ return videoFile(response)
+}
+export async function videoFile(response){
  if(response.status!==200||!response.body)throw Error('File unavailable. Check the link and its permissions.')
  const type=response.headers.get('content-type')?.split(';')[0].toLowerCase().trim()
  if(!['video/mp4','video/webm','application/octet-stream'].includes(type)){
@@ -85,8 +88,7 @@ export async function directVideo(value,signal){
  return new File([blob],'pdfwithlove-video.'+ext,{type:'video/'+ext})
 }
 
-// Social checks only need the public post path and, for watch links, the video ID.
-// Do not forward user tracking codes, access parameters or fragments to the service.
+// Keep just the public post path and video ID for credential-free browser requests.
 export function publicPostURL(value){
  const {url,platform}=videoSource(value)
  if(!platform||url.port)throw Error('Use the original public post URL.')

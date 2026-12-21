@@ -22,7 +22,8 @@ function update(path, assets) {
 
 update('dist/qr.js',['assets/qrcode-generator.js','assets/jsqr.js'])
 update('dist/utilities.js',['assets/js-beautify.js','assets/papaparse.js','qr.js','media.js'])
-update('dist/video.js',['PDFWITHLOVE-Local-Windows.zip','video_helper.py','media.js','webfiles.js'])
+update('dist/uvd.js',['webfiles.js'])
+update('dist/video.js',['uvd.js','media.js','webfiles.js'])
 update('dist/engine.js', ['utilities.js','targets.js','scan.js','markup.js','webfiles.js'])
 update('dist/workshop.js', ['feedback.js','scan.js','markup.js','sign.js','engine.js'])
 update('dist/footer.js', ['language.js'])

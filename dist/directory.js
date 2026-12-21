@@ -1,5 +1,5 @@
 import {mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide,badge} from './guide.js?v=adc8e6cc41f6'
+import {navigation,guide,badge} from './guide.js?v=cbea4a672d6e'
 import {ic} from './icons.js?v=53459fc17849'
 import {translateUI} from './language.js?v=8ec89f12082b'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -29,7 +29,7 @@ if(directory){
  window.addEventListener('hashchange',filter)
 }
 async function load(){
- const {tools,groups}=await (await fetch(new URL('./catalog.json?v=2c24ebb139d0',import.meta.url))).json()
+ const {tools,groups}=await (await fetch(new URL('./catalog.json?v=24ea596f7713',import.meta.url))).json()
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{

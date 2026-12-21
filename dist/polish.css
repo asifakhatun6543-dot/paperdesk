@@ -483,11 +483,24 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
 @media(prefers-reduced-motion:no-preference){#ratingToast:not([hidden]){animation:pwlEnter .28s ease-out}}
 @media(max-width:370px){.rateSend button{min-width:0;flex:1;padding:0 10px}}
 
-/* Video downloader */
-.videoModes{display:flex;gap:5px;padding:5px;border:1px solid var(--line);background:var(--tile);border-radius:16px}
-.videoModes button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;color:var(--muted);border-radius:12px;font-weight:650;transition:background .18s,color .18s}
-.videoModes button[aria-pressed=true]{background:#2559d2;color:#fff;box-shadow:0 3px 8px #164cbc26}
-.videoModes button:hover:not([aria-pressed=true]){color:var(--ink)}
-.videoInfo{margin:14px 0 20px;color:var(--muted);line-height:1.6;font-size:14px;overflow-wrap:anywhere}
-.videoInfo .localZip{display:inline-flex;align-items:center;padding:10px 16px;margin:14px 0 4px;font-weight:650;border-radius:12px;background:#2559d2;color:white;text-decoration:none}
-.videoInfo .helperPanel{border-block:1px solid var(--line);padding-block:12px}
+/* On-device quality picker */
+.videoGrid{width:100%;border-spacing:0;margin:18px 0 12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:15px;text-align:left}
+.videoGrid th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--tile);text-align:left}
+.videoGrid th,.videoGrid td{padding:13px 18px;white-space:normal}
+.videoGrid td{border-top:1px solid var(--line)}
+.videoGrid th:last-child,.videoGrid td:last-child{text-align:right}
+.videoGrid small{display:block;font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.videoGrid tr:hover td{background:var(--tile)}
+.videoGrid .videoSave{display:inline-flex;align-items:center;justify-content:center;border-radius:11px;min-height:42px;color:white;background:#5544d9;padding:9px 17px;font-weight:650;white-space:nowrap;transition:background .15s}
+.videoGrid .videoSave:hover{background:#4132b4}
+.videoMessage:not(:empty){padding:8px 0 14px;font-size:14px}
+.videoMessage a{text-decoration:underline}
+.output:has(.videoGrid) h2{overflow-wrap:anywhere}
+.output:has(.videoGrid) #preview video{display:block;margin:16px auto 0;border-radius:12px;max-height:50vh}
+@media(max-width:540px){
+ .videoGrid{font-size:13px}
+ .videoGrid th,.videoGrid td{padding:10px 7px}
+ .videoGrid th{font-size:10px}
+ .videoGrid .videoSave{font-size:12px;padding:8px 9px}
+ .videoGrid small{font-size:11px;max-width:26vw}
+}

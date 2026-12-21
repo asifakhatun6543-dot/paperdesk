@@ -43,29 +43,14 @@ Edited PDF pages are flattened. Complex layouts, fonts and graphics may change d
 
 ## Media and utility tools
 
-Open [Video downloader](https://pdfwithlove.in/?tool=video) to save an authorized direct MP4 or WebM file. Its host must permit cross-origin downloads. Smaller WebM copies use real-time browser recording. Keep the tab visible. Codec support varies by browser.
+[Video downloader](https://pdfwithlove.in/?tool=video) runs in the visitor’s open tab. It reads direct MP4 and WebM files, the first video element of a readable HTML page, or an unencrypted HLS recording with same-origin segments. HLS downloads preserve the original TS or fragmented MP4 container. Live, encrypted, separate audio tracks, byte ranges and discontinuities are unsupported. Smaller WebM copies of direct files use real-time browser recording.
 
-Choose **Online** to use Render or **Local** to keep social links on your own PC and the original platform. Local never switches to Render automatically. Download [PDFWITHLOVE-Local-Windows.zip](https://pdfwithlove.in/dist/PDFWITHLOVE-Local-Windows.zip), extract it, install 64-bit Python 3.12 and run Start.cmd. Allow the local connection in the new tab. Open http://127.0.0.1:8765/ on that computer to reconnect or use the standalone queue. Both modes require internet access for remote media.
-
-The Windows app and shared video source adapt [Universal Video Downloader](https://github.com/manishmakwana94/universal-video-downloader/tree/68d1daf4a101715be68cab78e5cf8392a790b5ce) under its MIT license in services/Universal-Video-Downloader.LICENSE. The public endpoint only exposes quality lookup and one download at a time per request. Queue and settings stay in the standalone app. To rebuild the Windows ZIP, extract the previous ZIP to a clean temporary directory and run `python scripts/package-video.py /path/to/VideoDownloader` followed by `node scripts/refresh-assets.mjs`.
-
-For public videos you are authorized to download from YouTube, Instagram or Facebook, the optional desktop helper runs locally. GitHub Pages serves the static files. Install Python 3.10 or newer, FFmpeg (including ffprobe) and Deno. From the repository root run
-
-```sh
-python -m pip install -U "yt-dlp[default]"
-python dist/video_helper.py
-```
-
-Use the newly opened tab to check a link and choose a quality. The terminal also shows a local-only fallback page. Session links are private. Do not share them. Press Ctrl+C to stop. The helper binds to loopback and saves to Downloads/PDFWITHLOVE. It does not use account cookies. Platform access, available formats and rate limits vary.
+The browser implementation in `dist/uvd.js` adapts the [Universal Video Downloader](https://github.com/manishmakwana94/universal-video-downloader/tree/68d1daf4a101715be68cab78e5cf8392a790b5ce) extract, format selection and download interface. See `services/Universal-Video-Downloader.LICENSE`. It uses browser fetch with no credentials or proxy. It does not run Python or yt-dlp. The host must allow cross-origin reads. Sites that require a login, use dynamic players or deny browser access may have no readable formats. Use official export for your uploads.
 
 Developer and QR tools load the libraries in `dist/assets` on demand. Their versions and licenses are in NOTICES.txt. The scanner reads local images without following the result. QR contents are readable by anyone who gets the image.
 
-Run `node --test tests/*.test.mjs` and `python tests/test_video_helper.py` after installing yt-dlp. The helper test uses synthetic media without contacting a platform.
+Run `node --test tests/*.test.mjs` and `node scripts/refresh-assets.mjs --check` after changes.
 
-## Tool ratings and hosted video
+## Tool ratings
 
 The public count endpoint in `dist/feedback.js` serves all tool pages. A random per-tool browser identifier keeps repeated submissions from inflating counts. Clearing browser data or switching browsers creates a separate identity. The public API accepts a comment but returns counts only. `services/ratings.js` and `services/ratings.sql` show the handler and schema used for local tests. The deployed Worker also checks the tool against the published catalog.
-
-The hosted video service runs on Render at https://pdfwithlove-video.onrender.com. The app checks public posts on demand. The service accepts only specific public video paths, drops tracking parameters, requires a PDFWITHLOVE origin and checks the requested quality against the provider response. The hosted limit is 15 minutes and 128 MiB. Private, age-restricted, live and protected media are excluded. If a provider does not supply downloadable formats, show its export option. Direct files and local resizing remain in the browser.
-
-The service uses the Dockerfile under `services/` with the repository root as build context. Auto-deploy is off. After backend changes deploy the tested commit manually, check `/health` and verify format lookup and download separately. To disable hosted checks, clear `videoOrigin` in `dist/video.js`, update the privacy and guide text, and run `node scripts/refresh-assets.mjs`.

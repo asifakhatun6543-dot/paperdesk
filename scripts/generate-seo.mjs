@@ -82,7 +82,7 @@ for(const t of tools){
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
  const {title,description,summary}=searchMeta(t)
  const steps=t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
- const guide=t.id==='video'?'<li>Paste a public post or direct video link you have permission to save.</li><li>Check available qualities for a public post or choose Check video for a direct file.</li><li>Select a quality or save the original file.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
+ const guide=t.id==='video'?'<li>Paste an HTTPS video link or supported playlist you have permission to save.</li><li>Choose Check qualities to read the available sources in your browser.</li><li>Select a quality or save the original file.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
  const body=`<main class="single" data-tool="${t.id}"><div class="crumbtrail"><a href="/tools/">All tools</a> / ${esc(t.group)}</div>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
 <p>${esc(summary)}</p><small class="benefits">${esc(promiseFor(t))}</small><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>

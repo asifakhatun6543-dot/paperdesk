@@ -1,6 +1,6 @@
-import {videoModes,mountVideoModes,socialOptions,directOptions,hasVideoService} from './video.js?v=ddfffb2b95d0'
+import {checkVideo,directOptions} from './video.js?v=5f35b30d81a6'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=1f7c39122908'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=f7bdf1ec63ab'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -10,10 +10,10 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=adc8e6cc41f6'
-import {platforms,videoSource} from './webfiles.js?v=cbd92af54f9f'
+import {navigation,guide} from './guide.js?v=cbea4a672d6e'
+import {platforms} from './webfiles.js?v=02d5f7253284'
 import {translateUI} from './language.js?v=8ec89f12082b'
-import {browserJob} from './engine.js?v=bc4c7cb87330'
+import {browserJob} from './engine.js?v=1206a25b50fa'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
 import {ic,toolIcon} from './icons.js?v=53459fc17849'
 const $=id=>document.getElementById(id);
@@ -126,7 +126,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=46d6f01fd789')
+  const {workshop}=await import('./workshop.js?v=a5ce4af2af15')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -155,7 +155,7 @@ function err(e){
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,#localVideo,.videoModes button,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,#localVideo,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -174,7 +174,7 @@ function openTool(id){
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
- const launch=id==='video'?'<button id="run" class="primary">Check video</button><button id="cancelVideo" class="secondary" hidden>Cancel</button><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button" class="secondary">Choose a saved video</button>':`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
+ const launch=id==='video'?'<button id="run" class="primary">Check qualities</button><button id="cancelVideo" class="secondary" hidden>Cancel</button><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button" class="secondary">Choose a saved video</button>':`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
  const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>'.'+x).join(',')}" ${t.many?'multiple':''} hidden>
  <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small><small class="deviceLine">Processed on your device · Free · No login</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
@@ -185,8 +185,8 @@ function openTool(id){
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
- <section class="panel">${id==='video'?videoModes():`<h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. For social videos, check a public link or export your own upload below.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ <section class="panel">${id==='video'?'<h2>Find video qualities</h2>':`<h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
+ ${id==='video'?`<section class="panel"><h2>Which links work?</h2><p class="hint">Use a direct MP4 or WebM file, a page with video sources, or a complete, unencrypted HLS playlist. The host must allow browser access. Social platforms often block this. You can export your own uploads below.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
@@ -213,8 +213,7 @@ function openTool(id){
  $('form').oninput=()=>{resetResult();setStatus()};
  if(id==='video'){
   const input=$('f-url')
-  mountVideoModes(input)
-  input.placeholder='Paste a public video link (https://…)'
+  input.placeholder='Paste a video link (https://…)'
   input.required=true
   $('localVideo').onclick=()=>$('videoFile').click()
   $('videoFile').onchange=e=>{
@@ -226,12 +225,7 @@ function openTool(id){
    input.dispatchEvent(new Event('input',{bubbles:true}))
    execute(new File([file],/\.mp4$/i.test(file.name)?'video.mp4':'video.webm',{type:file.type}))
   }
-  input.oninput=()=>{
-   let service
-   try{service=videoSource(input.value).platform}catch{}
-   document.querySelectorAll('details.service').forEach((row,i)=>row.open=!hasVideoService&&platforms[i]===service)
-   $('run').textContent=service?(hasVideoService?'Check available qualities':'Set up local helper'):'Check video'
-  }
+
  }
  $('run').onclick=execute;
  busy(false);
@@ -299,19 +293,9 @@ async function execute(source){
   $('cancelVideo').onclick=()=>controller.abort()
  }
  try{
-  const platform=video&&!localFile&&videoSource(opts.url).platform
-  if(platform&&!hasVideoService){
-   const setup=$('helperSetup')
-   setup.open=true
-   setup.querySelector('a').focus({preventScroll:true})
-   setup.scrollIntoView({block:'center'})
-   return
-  }
-  if(platform){
-   await socialOptions(opts.url,$('out'),opts.signal,()=>record(t.id,'download'),platform)
-   return
-  }
-  const f=localFile||await work('run',opts);if(v!==version||opts.signal?.aborted)return;
+  const f=localFile||(video?await checkVideo(opts.url,$('out'),opts.signal,()=>record(t.id,'download')):await work('run',opts))
+  if(!f)return
+  if(v!==version||opts.signal?.aborted)return;
   const ext=f.name.split('.').pop();
   resultUrl=URL.createObjectURL(f);record(t.id,'create')
   const old=files.reduce((n,x)=>n+x.size,0);
@@ -383,14 +367,14 @@ async function execute(source){
 
 function showHelp(){
  $('info').innerHTML=`<h2>PDFWITHLOVE for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
- <p>The website loads the tools over the internet. Your browser processes documents on this device. Direct video downloads contact the file host. Social links are checked by our video service or the paired desktop app. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
+ <p>The website loads the tools over the internet. Your browser processes documents on this device. Video links are checked directly by your browser, which contacts the source and its media hosts. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
  <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=2c24ebb139d0');
+ const res=await fetch('./catalog.json?v=24ea596f7713');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();
