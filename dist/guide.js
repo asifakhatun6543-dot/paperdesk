@@ -59,7 +59,12 @@ export function guide(t,catalog,esc,links=false){
  const video=t.id==='video'
  const tips={
   merge:'Use the arrows to put the files in the right order. Choose Create PDF.',
-  compress:'Choose the resolution and JPEG quality. Check small text in the preview before saving.',
+  compress:'Choose a size or enter a custom KB, MB or GB limit. Check the actual result and the readability of small text.',
+  compact:'Pick a target to check whether lossless PDF compression meets your file size limit.',
+  officezip:'Select Auto to repack only. A size target allows extra compression of embedded JPEG and PNG images.',
+  jpgsmall:'Choose a target or enter a custom limit. Check the JPEG dimensions and quality before saving.',
+  docx2pdf:'Create the PDF, then click a dashed text box in the preview to edit it in the PDF editor.',
+  pptx2pdf:'Create the PDF. Choose a slide in the preview and click outlined text to edit it in the PDF editor.',
   split:'Set the number of pages per file, then create a ZIP archive.',
   pdfedit:'Click text to edit it or choose Erase and select the text. On a scan, use Scan text or drag with Select area.',
   docedit:'Click text, type and press Enter. For pictures, choose Scan text for English or use Select area to mark a word manually.',
@@ -75,5 +80,5 @@ export function guide(t,catalog,esc,links=false){
  const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):video?'Browser-accessible MP4 and WebM files. Social posts use official export links.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['Can I work with large files?', 'There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Review scanned words and their reconstructed backgrounds. Original images may remain in Office files. Use a dedicated redaction tool for sensitive data.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
  const diagram=`<div class="demoArt" aria-hidden="true"><div class="mock"><div class="mockhead"><i></i><i></i><i></i><strong>${esc(t.title)}</strong></div><div class="mockbody"><div class="mockdoc">${badge(t,groups)}<b>${esc((t.accept[0]||'Input').toUpperCase())}</b><i></i><i></i></div><span>→</span><div class="mockdoc finished"><em>✓</em><b>${esc(out)}</b><i></i><i></i></div></div><div class="progress"></div></div></div>`
  const peer=x=>`<${links?'a href="/tools/'+x.id+'/"':'button data-open="'+x.id+'"'}>${badge(x,groups)}<span>${esc(x.title)}</span><b>↗</b></${links?'a':'button'}>`
- return `<section class="learn">${feedback(t.title,esc,t.id)}<div class="walk"><div><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map(([name,s],i)=>`<article><b>${i+1}</b><div><strong>${esc(name)}</strong><p>${esc(s)}</p></div></article>`).join('')}</div></div>${diagram}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>peer(x)).join('')}</div><div class="questions"><h2>${esc(t.title)} · FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`
+ return `<section class="learn" data-nosnippet>${feedback(t.title,esc,t.id)}<div class="walk"><div><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map(([name,s],i)=>`<article><b>${i+1}</b><div><strong>${esc(name)}</strong><p>${esc(s)}</p></div></article>`).join('')}</div></div>${diagram}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>peer(x)).join('')}</div><div class="questions"><h2>${esc(t.title)} · FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></section>`
 }

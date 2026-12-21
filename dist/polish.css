@@ -280,3 +280,22 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
 
 .contactIntro .mailAddress{display:block;margin-top:16px;color:var(--ink);font-size:16px;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
 .contactIntro .mailAddress:hover{color:var(--green)}
+
+.benefits{display:block;font-size:13px;line-height:1.6;font-weight:600;color:var(--green);margin:12px 0}
+.desc+.benefits{margin:-8px 0 22px}
+.sizes{min-width:0;border:none;padding:0;margin:0;grid-column:1/-1}
+.sizes legend{padding:0;font-size:14px;font-weight:650;margin-bottom:9px}
+.sizeList{display:flex;flex-wrap:wrap;gap:7px}
+.sizeList :is(a,button){font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;text-decoration:none;cursor:pointer}
+.sizeList :is(a,button):hover{color:var(--green);border-color:var(--green)}
+.sizeList button[aria-pressed=true]{color:var(--green);background:var(--soft);border-color:var(--green)}
+#customLimit:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;margin-top:14px}
+#customLimit input{min-width:0;width:100%}
+#limitHelp{margin:10px 0 0;line-height:1.5}
+.sizeGuide{padding:clamp(18px,3vw,32px);border:1px solid var(--line);border-radius:20px;margin:22px auto;background:var(--panel)}
+.sizeGuide h2{margin:0;font-size:clamp(19px,3vw,24px);letter-spacing:-.03em}
+.sizeGuide p{font-size:15px;line-height:1.6;color:var(--muted);max-width:80ch}
+.previewSheet{position:relative;width:100%;margin:16px auto;box-shadow:0 0 0 1px var(--line),0 4px 16px #1918470d;overflow:hidden}
+.output .previewSheet img{display:block;margin:0;width:100%;height:auto;max-height:none;border:0}
+.previewSheet .previewText{position:absolute;display:block;min-width:0;min-height:0;padding:0;border-radius:1px;border:0;outline:1px dashed #4c477c88;background:transparent;cursor:text}
+.previewSheet .previewText:is(:hover,:focus-visible){background:#7866ff1c;outline:1.5px solid #5742d7}

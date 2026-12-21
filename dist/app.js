@@ -1,4 +1,5 @@
-import {homepage,searchMeta} from './search-meta.js?v=f3a74f5c1478'
+import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=7c5a0d6d3eaa'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -8,10 +9,10 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact} from './feedback.js?v=a35db5de6685'
-import {navigation,guide} from './guide.js?v=b0f69565cc67'
+import {navigation,guide} from './guide.js?v=3bf772fa3e55'
 import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
 import {translateUI} from './language.js?v=5d15d29cbd22'
-import {browserJob} from './engine.js?v=30cbc0e5ac5a'
+import {browserJob} from './engine.js?v=8663c613923d'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
 import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
 const $=id=>document.getElementById(id);
@@ -80,7 +81,7 @@ function draw(){
 
  if(!query&&group==='History')return activityScreen()
  const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
- const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
+ const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
  const cards=items.map(t=>`<article class="card"><button class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></button>${star(t)}</article>`).join('');
@@ -113,7 +114,7 @@ function openAny(file){
  if(id)startWorkshop(id,file)
  else{$('info').innerHTML='<h2>Choose an editable file</h2><p>Open a PDF, DOCX, PPTX or XLSX here. For other formats, choose a tool in All tools.</p>';$('dialog').showModal()}
 }
-async function startWorkshop(id,file,sample=false){
+async function startWorkshop(id,file,sample=false,focusText=null){
  closeMenu()
  const originY=window.scrollY,focus=document.activeElement
  const restore=()=>{
@@ -124,10 +125,10 @@ async function startWorkshop(id,file,sample=false){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=c33715be6b24')
+  const {workshop}=await import('./workshop.js?v=611f81d0f49b')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
-  workshop({guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
+  workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
 let videoRequest
@@ -153,7 +154,7 @@ function err(e){
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -177,13 +178,13 @@ function openTool(id){
  <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
- let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. Word and Excel exports include a search layer for basic Latin text. Slide exports are image-only. For more complex layouts, try the desktop converter.</div>':'';
+ let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
  if(id==='video')notes=`<p class="hint">Use only links you have permission to download. The file host receives your request directly. No login or cookies are sent.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
- $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>
+ $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p><small class="benefits">${promiseFor(t)}</small>
  <div class="workspace">${src?input:''}
- <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
+ <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
  ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Social post links are not direct files. Choose a service or paste a post link to see its export instructions.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));translateUI();window.scrollTo(0,0)
@@ -207,6 +208,7 @@ function openTool(id){
   };
   $('clear').onclick=()=>{if(!working)inputFiles([],true)};
  }
+ setupLimit(id,$('form'))
  $('form').oninput=()=>{resetResult();setStatus()};
  if(id==='video'){
   const input=$('f-url')
@@ -239,12 +241,32 @@ function inputFiles(set,replace=false,action='input'){
 async function work(action='run',options={},set=files){
  return browserJob(current,set,options,action)
 }
+function previewText(view,model,file){
+ const im=view.querySelector('img'),sheet=document.createElement('div'),help=document.createElement('p')
+ sheet.className='previewSheet'
+ sheet.style.maxWidth=Math.min(1040,model.w*1.5)+'px'
+ help.className='hint'
+ help.textContent=model.items.length?'Click outlined text to edit it. Download the changed copy from the PDF editor.':'No selectable text here. For a picture, open the editor and try Scan text (English) or Select area.'
+ im.replaceWith(help,sheet)
+ sheet.append(im)
+ for(const item of model.items){
+  const hit=document.createElement('button')
+  hit.type='button'
+  hit.className='previewText'
+  hit.title='Edit '+item.text
+  hit.setAttribute('aria-label',hit.title)
+  Object.assign(hit.style,{left:item.x/model.w*100+'%',top:item.y/model.h*100+'%',width:item.w/model.w*100+'%',height:item.h/model.h*100+'%'})
+  hit.onclick=()=>startWorkshop('pdfedit',file,false,{page:model.index,key:item.key})
+  sheet.append(hit)
+ }
+}
 async function execute(){
  if(working)return;
  const t=current,v=version;
  if(t.accept.length&&!files.length)return err(Error('Choose a file or try a sample.'));
  if(t.editor&&!Object.keys(edits).length)return err(Error('Select a text item and make a change before exporting.'));
  const opts={edits};
+ try{opts.targetBytes=readLimit($('form'))}catch(e){$('limitValue')?.focus();return err(e)}
  for(const f of t.fields){
   const x=$('f-'+f.name);
   if(!x.reportValidity())return;
@@ -270,6 +292,13 @@ async function execute(){
   const box=$('out');
   box.hidden=false;
   box.innerHTML=`<div class="row"><div><h2>Ready to download</h2><small>${f.name} · ${fmt(f.size)}${change}</small></div><div class="actions">${t.accept.includes(ext)&&!t.many&&t.id!=='unlock'?'<button id="reuse" class="secondary">Use result</button>':''}<a class="primary" download="${f.name}" href="${resultUrl}"> Download ${ext.toUpperCase()}</a></div></div><div id="preview"></div>`;
+  if(opts.targetBytes){
+   const report=document.createElement('div'),met=f.size<opts.targetBytes
+   report.className='notice'+(met?'':' warn')
+   report.setAttribute('role','status')
+   report.textContent=(met?'Target met':'Target not met')+' · '+old.toLocaleString()+' → '+f.size.toLocaleString()+' bytes. Target under '+opts.targetBytes.toLocaleString()+' bytes.'+(old<opts.targetBytes&&old===f.size?' Original already fits.':!met?' Try a larger limit.':'')
+   box.querySelector('.row').after(report)
+  }
   box.querySelector('a[download]').onclick=()=>record(t.id,'download')
   if($('reuse'))$('reuse').onclick=()=>inputFiles([f],true,'reuse');
   if(['pdf','docx','pptx','xlsx'].includes(ext)&&t.id!=='lock'){
@@ -297,9 +326,10 @@ async function execute(){
     const url=resultUrl;
     const view=$('preview');view.innerHTML='<p class="hint">Rendering preview…</p>';
     try{
-     const data=await work('page',{page:i},[f]);
+     const data=await work('page',{page:i,selectable:['docx2pdf','pptx2pdf'].includes(t.id)},[f]);
      if(v!==version||url!==resultUrl)return;
      view.innerHTML=`<div class="actions"><button id="oprev" class="iconbtn" aria-label="Previous result page" ${i?'':'disabled'}>Prev</button>Page ${i+1} of ${data.count}<button id="onext" class="iconbtn" aria-label="Next result page" ${i+1<data.count?'':'disabled'}>Next</button></div><img alt="Rendered result" src="data:image/png;base64,${data.image}">`;
+     if(data.model)previewText(view,data.model,f)
      $('oprev').onclick=()=>show(i-1);$('onext').onclick=()=>show(i+1)
     }catch{view.textContent='Preview unavailable. Open the downloaded PDF to review it.'}
    }
@@ -325,7 +355,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=92897269d6df');
+ const res=await fetch('./catalog.json?v=7b00dc1e5804');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();

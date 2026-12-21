@@ -1,11 +1,11 @@
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=43e272782350'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
-import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=30cbc0e5ac5a'
+import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=8663c613923d'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
-export function workshop({guide,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
+export function workshop({focusText,guide,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
  const urls=new Map()
  const root=document.createElement('div'),controller=new AbortController()
  root.className='workbench'
@@ -35,7 +35,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
-  <small>Processed on your device</small>
+  <small>Processed locally on your device. 100% free. No sign-up or login required.</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
   paintTheme()
   $('leave').onclick=()=>requestExit(close,true);translateUI()
@@ -66,8 +66,16 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
    const data=await browserJob(tool,[f],{page:0},'inspect')
    if(v!==seq)return
    saved={}
-   state={sources:new Map(),scanned:new Set(),scanning:false,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
-   board();await paint(true);if(v===seq){record(tool.id,example?'sample':'file');thumbnails(state);scanPage(true)}
+   state={showText:kind!=='xlsx',sources:new Map(),scanned:new Set(),scanning:false,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
+   const focus=focusText
+   focusText=null
+   board();await paint(true)
+   if(v!==seq)return
+   record(tool.id,example?'sample':'file')
+   thumbnails(state)
+   if(focus?.page)await move(focus.page)
+   else scanPage(true)
+   if(focus&&v===seq&&state?.index===focus.page&&currentItem(focus.key))await select(focus.key)
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
  function board(){
@@ -382,7 +390,7 @@ export function workshop({guide,translateUI,openTool,tool,tools,features,formatI
   $('findWords').textContent=state.scanning?'Scanning…':'Scan text'
   const available=state.kind==='pdf'||pictures(state).length>0
   $('findWords').hidden=!available
-  root.querySelector('[data-mode="region"]').hidden=!available
+  root.querySelector('[data-mode="region"]').hidden=!available&&!state.data.items.length
  }
  async function scanSource(s,part){
   if(!part)return s.cache?.base

@@ -1,3 +1,4 @@
+import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
 import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=43e272782350'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
 // All processing is local to the browser.
@@ -12,7 +13,11 @@ const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'applicat
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
  const k=t.id,f=files[0],o={...opts},g=t.group
- if(action==='page')return readPDF(f,async d=>({count:d.numPages,image:(await render(d,o.page+1,96)).toDataURL().split(',')[1]}))
+ if(action==='page')return readPDF(f,async d=>{
+  const c=await render(d,o.page+1,96)
+  try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
+  finally{c.width=0}
+ })
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value
   if(field.kind==='number'){v=Number(v);check(Number.isInteger(v)&&v>=field.low&&v<=field.high,'Check '+field.label+'.')}
@@ -25,7 +30,8 @@ export async function browserJob(t,files,opts={},action='run'){
  if(k==='docletter')check(ext(f)==='docx'&&ext(files[1])==='csv','Place a Word file first and a CSV second.')
  let d
  if(k==='video')return directVideo(o.url,o.signal)
- if(k==='pdfhtml')d=await readPDF(f,async doc=>{
+ if(o.targetBytes&&compressors[k])d=await sizeJob(k,o,f)
+ else if(k==='pdfhtml')d=await readPDF(f,async doc=>{
   const sections=[]
   for(const n of pageList(o.pages,doc.numPages)){
    let content
@@ -297,6 +303,60 @@ async function insertPage(pdf,c,W,H,q=.9){
  p.drawImage(img,{width:w,height:h,x:(W-w)/2,y:(H-h)/2})
  check(pdf.getPageCount()<=100,'Use up to 100 pages.');return p
 }
+async function smallerPhoto(im,quality,ratio,format='jpg'){
+ const scale=Math.min(1,Math.sqrt(17990000/(im.width*im.height)),12490/Math.max(im.width,im.height),.08+ratio*1.6)
+ const c=canvas(im.width*scale,im.height*scale,format==='jpg'?'white':null)
+ try{
+  const g=c.getContext('2d')
+  g.imageSmoothingQuality='high'
+  g.drawImage(im,0,0,c.width,c.height)
+  return await encode(c,format,.12+(quality-.12)*ratio)
+ }finally{c.width=0}
+}
+async function sizeJob(id,o,f){
+ const limit=o.targetBytes
+ check(Number.isSafeInteger(limit)&&limit>0,'Invalid file size target.')
+ if(id==='jpgsmall'){
+  const im=await picture(f)
+  try{
+   const jpg=['jpg','jpeg'].includes(ext(f))&&new Uint8Array(await f.slice(0,2).arrayBuffer()).join(',')==='255,216'
+   return await fitTarget(jpg?limit:Math.min(limit,f.size),r=>smallerPhoto(im,o.quality/100,r),jpg?f:null)
+  }finally{im.close()}
+ }
+ if(id==='officezip'){
+  const z=await archive(f)
+  if(f.size<limit)return f
+  const packed=await pack(z),small=packed.length<f.size?packed:f
+  const photos=z.file(/^(word|ppt|xl)\/media\/[^/]+\.(?:jpe?g|png)$/i)
+  if(lengthOf(small)<limit||!photos.length)return small
+  return fitTarget(limit,async ratio=>{
+   for(const entry of photos){
+    const raw=await entry.async('uint8array')
+    let im
+    try{
+     const format=/\.png$/i.test(entry.name)?'png':'jpg'
+     im=await picture(new Blob([raw],{type:types[format]}))
+     const encoded=await smallerPhoto(im,.9,ratio,format)
+     z.file(entry.name,encoded.size<raw.length?await encoded.arrayBuffer():raw)
+    }catch{z.file(entry.name,raw)}finally{im?.close()}
+   }
+   return pack(z)
+  },small)
+ }
+ const small=await pdfJob('compact',o,[f])
+ if(f.size<limit)return f
+ if(id==='compact'||lengthOf(small)<limit)return small
+ return readPDF(f,doc=>fitTarget(limit,async ratio=>{
+  const pdf=await PDF.create()
+  for(let n=1;n<=doc.numPages;n++){
+   const page=await doc.getPage(n),{width:w,height:h}=page.getViewport({scale:1})
+   const dpi=Math.min(36+(o.dpi-36)*Math.min(1,ratio*1.45),72*Math.sqrt(17990000/(w*h)),72*12490/Math.max(w,h))
+   const c=await render(doc,n,dpi)
+   try{await insertPage(pdf,c,w,h,.12+(o.quality/100-.12)*ratio)}finally{c.width=0}
+  }
+  return pdf.save()
+ },small))
+}
 async function pictures(k,o,files){
  const z=new JSZip(),pdf=await PDF.create(),pages=[],fmt=o.format||(k==='jpgsmall'?'jpg':'png'),f=files[0]
  const grid=k==='contact'?canvas(320*o.cols,256*Math.ceil(files.length/o.cols),'white'):null
@@ -382,13 +442,38 @@ function wrap(g,text,max){
  }
  out.push(row);return out
 }
+// Draw supported Office lines once as visible PDF text. The editor can then
+// omit the original glyph operators without repainting a table or picture.
+const officeFonts=new WeakMap()
+function officeText(pdf,layer,g,text,x,top,size){
+ if(!text.trim())return
+ const bold=/bold|[6-9]00 /.test(g.font),italic=/italic|oblique/.test(g.font)
+ const family=/times|georgia/i.test(g.font)?'Times':/courier|mono/i.test(g.font)?'Courier':'Helvetica'
+ const variant=family==='Times'&&!bold&&!italic?'Roman':(bold?'Bold':'')+(italic?(family==='Times'?'Italic':'Oblique'):'')
+ const name=StandardFonts[family+variant]
+ if(!officeFonts.has(pdf))officeFonts.set(pdf,new Map())
+ const fonts=officeFonts.get(pdf)
+ if(!fonts.has(name))fonts.set(name,pdf.embedStandardFont(name))
+ const font=fonts.get(name)
+ let width
+ try{width=font.widthOfTextAtSize(text,1)}catch{
+  // Keep scripts outside WinAnsi visible using the browser's own type shaping.
+  g.fillText(text,x,top)
+  return
+ }
+ if(!(width>0))return
+ const adjusted=Math.min(size*1.15,g.measureText(text).width/width)
+ const color=rgb(...g.fillStyle.slice(1).match(/../g).map(v=>parseInt(v,16)/255))
+ layer.push([text,{font,x,y:g.canvas.height/2-top-size*.86,size:adjusted,color}])
+}
 async function print(blocks,dims={}){
  const pdf=await PDF.create(),W=dims.w||595,H=dims.h||842,L=dims.left??48,R=dims.right??48,T=dims.top??48,B=dims.bottom??48,width=W-L-R
  check(width>80&&H-T-B>100,'Margins leave too little space on the page.')
- const latin=await pdf.embedFont(StandardFonts.Helvetica)
+ const latin=dims.selectable?null:await pdf.embedFont(StandardFonts.Helvetica)
  let c,g,y,ink=false,layer=[]
  function start(){c=canvas(W*2,H*2,'white');g=c.getContext('2d');g.scale(2,2);g.textBaseline='top';y=T}
  function draw(s,x,top,size){
+  if(dims.selectable)return officeText(pdf,layer,g,s,x,top,size)
   g.fillText(s,x,top)
   if(s.trim()&&/^[\x20-\x7e\u00a0-\u00ff\u2013-\u2014\u2018\u2019\u201c\u201d]+$/.test(s)){
    const adjusted=g.measureText(s).width/latin.widthOfTextAtSize(s,1)
@@ -444,7 +529,7 @@ async function officeImage(z,links,shape){
 }
 async function printDoc(z,doc){
  const blocks=[],links=await rels(z,'word/document.xml')
- const size=first(doc,'w:pgSz'),m=first(doc,'w:pgMar'),dims={w:+at(size,'w:w')/20,h:+at(size,'w:h')/20}
+ const size=first(doc,'w:pgSz'),m=first(doc,'w:pgMar'),dims={selectable:true,w:+at(size,'w:w')/20,h:+at(size,'w:h')/20}
  for(const x of ['left','right','top','bottom'])if(at(m,'w:'+x))dims[x]=Math.max(0,+at(m,'w:'+x)/20)
  for(const p of first(doc,'w:body').elements){
   if(p.name==='w:tbl'){tableRows(p).forEach((cells,i)=>blocks.push({cells,heading:i===0}));continue}
@@ -533,27 +618,64 @@ async function office(id,o,files,action){
  }
  save(z,path,doc);return pack(z)
 }
+function slideTable(table,x,y,w,h,draw,g){
+ const cols=all(table,'a:gridCol').map(col=>Number(at(col,'w'))||1)
+ const rows=all(table,'a:tr'),width=cols.reduce((a,b)=>a+b,0)
+ const height=rows.reduce((sum,row)=>sum+(Number(at(row,'h'))||1),0)
+ if(!cols.length||!rows.length)return 0
+ let top=y,used=0
+ for(const row of rows){
+  let left=x
+  const rh=h*(Number(at(row,'h'))||1)/height
+  for(const [i,cell] of all(row,'a:tc').entries()){
+   if(i>=cols.length)break
+   const cw=w*cols[i]/width
+   const fill=first(child(cell,'a:tcPr'),'a:solidFill')
+   g.fillStyle=colorOf(at(first(fill,'a:srgbClr'),'val'))||'#ffffff'
+   g.fillRect(left,top,cw,rh)
+   g.strokeStyle='#aeb6c4';g.lineWidth=.5;g.strokeRect(left,top,cw,rh)
+   draw(cell,left,top,cw,Math.max(6,Math.min(14,rh*.6)))
+   left+=cw;used++
+  }
+  top+=rh
+ }
+ return used
+}
 async function drawSlide(z,doc,links,pdf,W,H){
  const c=canvas(W*2,H*2,colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val'))||'white'),g=c.getContext('2d')
- g.scale(2,2);g.textBaseline='top';let count=0
+ g.scale(2,2);g.textBaseline='top';let count=0;const layer=[]
+ function drawText(shape,x,y,w,defaultSize){
+  let top=y+4
+  for(let p of all(shape,'a:p')){
+   const pr=first(p,'a:rPr')||first(p,'a:defRPr'),size=+at(pr,'sz')/100||defaultSize
+   g.font=(at(pr,'i')==='1'?'italic ':'')+(at(pr,'b')==='1'?'bold ':'')+size+'px Arial'
+   g.fillStyle=colorOf(at(first(pr,'a:srgbClr'),'val'))||'#202830'
+   let text=textOf(p,'a:t');if(text)count++
+   const align=at(child(p,'a:pPr'),'algn')
+   for(const line of wrap(g,text,w-8)){
+    const extra=Math.max(0,w-10-g.measureText(line).width)
+    const left=x+5+(align==='ctr'?extra/2:align==='r'?extra:0)
+    officeText(pdf,layer,g,line,left,top,size)
+    top+=size*1.2
+   }
+  }
+ }
  for(const shape of first(doc,'p:spTree').elements){
   const pos=first(shape,'a:off'),box=first(shape,'a:ext')
   const x=+at(pos,'x')/12700||0,y=+at(pos,'y')/12700||0,w=+at(box,'cx')/12700||W,h=+at(box,'cy')/12700||H
   if(shape.name==='p:pic'){let f=await officeImage(z,links,shape);if(f){let im=await picture(f);g.drawImage(im,x,y,w,h);im.close();count++}}
+  if(shape.name==='p:graphicFrame'){
+   const table=first(shape,'a:tbl')
+   if(table)count+=slideTable(table,x,y,w,h,drawText,g)
+  }
   if(shape.name!=='p:sp')continue
   const fill=colorOf(at(first(child(child(shape,'p:spPr'),'a:solidFill'),'a:srgbClr'),'val'))
   if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
-  let top=y+4
-  for(let p of all(shape,'a:p')){
-   const pr=first(p,'a:rPr')||first(p,'a:defRPr'),size=+at(pr,'sz')/100||18
-   g.font=(at(pr,'b')==='1'?'bold ':'')+size+'px Arial'
-   g.fillStyle=colorOf(at(first(pr,'a:srgbClr'),'val'))||'#202830'
-   let text=textOf(p,'a:t');if(text)count++
-   for(const line of wrap(g,text,w-8)){g.fillText(line,x+5,top);top+=size*1.2}
-  }
+  drawText(shape,x,y,w,18)
  }
  check(count,'A slide contains no supported objects. Use the desktop converter for complex decks.')
- await insertPage(pdf,c,W,H,.94);c.width=0
+ const page=await insertPage(pdf,c,W,H,.94);c.width=0
+ for(const [text,options] of layer)page.drawText(text,options)
 }
 async function slideTask(z,id,o,action){
  const path='ppt/presentation.xml',deck=await read(z,path),rel=await rels(z,path),size=first(deck,'p:sldSz')

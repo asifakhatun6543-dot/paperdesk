@@ -1,4 +1,5 @@
-import {homepage,searchMeta} from '../dist/search-meta.js'
+import {compressors,presets,sizeLabel} from '../dist/targets.js'
+import {homepage,searchMeta,benefits,promiseFor} from '../dist/search-meta.js'
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
@@ -20,7 +21,7 @@ const homeMeta=`<title>${esc(homepage.title)}</title>
 <meta name="description" content="${esc(homepage.description)}">
 ${social(homepage.title,homepage.description,base+'/')}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'PDFWITHLOVE',alternateName:'pdfwithlove.in',url:base+'/'})}</script>`
-const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><a href="/tools/">Browse all tools</a></div></section>`
+const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small><a href="/tools/">Browse all tools</a></div></section>`
 for(const path of ['index.html','dist/index.html']){
  const html=readFileSync(join(root,path),'utf8')
  output(path,html.replace(/<title>[\s\S]*?(?=<link rel="canonical")/,homeMeta+'\n').replace(/<main id="main" aria-live="polite">[\s\S]*?<\/main>/,'<main id="main" aria-live="polite">'+intro+'</main>'))
@@ -34,22 +35,30 @@ ${social(title,description,canonical)}
 <script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme==='dark'?'dark':'light'}catch{}</script>
 ${['style','design','appearance','polish','footer'].map(x=>'<link rel="stylesheet" href="/dist/'+x+'.css">').join('')}
 <script type="module" src="/dist/directory.js"></script><script type="module" src="/dist/footer.js"></script></head>
-<body class="publicPage"><div class="stage"><header><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}<footer class="pd-footer"><a href="/tools/">All document tools</a> · <a href="/">Open workspace</a></footer></div></body></html>\n`
+<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}<footer data-nosnippet class="pd-footer"><a href="/tools/">All document tools</a> · <a href="/">Open workspace</a></footer></div></body></html>\n`
 for(const [alias,id] of [['htmltopdf','htmlpdf'],['pdftohtml','pdfhtml']]){
  const dest='/?tool='+id
  output(alias+'/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${dest}"><link rel="canonical" href="${base}/tools/${id}/"><title>${esc(searchMeta(tools.find(t=>t.id===id)).title)}</title><meta name="description" content="${esc(searchMeta(tools.find(t=>t.id===id)).description)}"></head><body><a href="${dest}">Open converter</a></body></html>\n`)
+}
+function targets(t){
+ if(!compressors[t.id])return ''
+ const subject={compress:'a PDF',compact:'a PDF without flattening text',jpgsmall:'an image',officezip:'an Office file'}[t.id]
+ const chips=presets.map(s=>`<a href="/?tool=${t.id}&amp;target=${s}">Under ${sizeLabel(s)}</a>`).join('')
+ return `<section class="sizeGuide"><h2>Compress ${subject} to a target size</h2>
+ <p>${esc(compressors[t.id])} Choose an upload limit and check the resulting size before sharing. Some files cannot be reduced enough.</p>
+ <div class="sizeList">${chips}<a href="/?tool=${t.id}&amp;target=custom">Custom KB, MB or GB</a></div></section>`
 }
 for(const t of tools){
  if(!/^[a-z0-9-]+$/.test(t.id))throw Error('Invalid id')
  const formats=t.accept.map(x=>x.toUpperCase()).join(', ')
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
- const {title,description}=searchMeta(t)
+ const {title,description,summary}=searchMeta(t)
  const steps=t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
  const guide=t.id==='video'?'<li>Paste an authorized direct HTTPS video URL.</li><li>Choose Fetch video and review the preview. For social posts, use the official service options instead.</li><li>Download the file once it is ready.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
  const body=`<main class="single" data-tool="${t.id}"><div class="crumbtrail"><a href="/tools/">All tools</a> / ${esc(t.group)}</div>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
-<p>${esc(t.details)}</p><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
-<div id="instructions"><h2>How to use</h2><ol>${guide}</ol><h2>Related tools</h2><ul>${related.map(x=>'<li>'+link(x)+'</li>').join('')}</ul></div></main>`
+<p>${esc(summary)}</p><small class="benefits">${esc(promiseFor(t))}</small><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
+${targets(t)}<div id="instructions"><p>${esc(t.details)}</p><div data-nosnippet><h2>How to use</h2><ol>${guide}</ol></div><h2>Related tools</h2><ul>${related.map(x=>'<li>'+link(x)+'</li>').join('')}</ul></div></main>`
  output('tools/'+t.id+'/index.html',shell(title,description,url(t),body))
 }
 const groups=[...new Set(tools.map(t=>t.group))]
@@ -58,7 +67,8 @@ const shelves=groups.map((g,i)=>{
  const list=tools.filter(t=>t.group===g)
  return `<section class="shelf" data-group="g${i}"><h2>${esc(g)} <small>${list.length}</small></h2><div class="shelfGrid">${list.map(t=>`<a href="/tools/${t.id}/"><span class="markslot" data-icon="${t.id}"></span><span><strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></span><b>↗</b></a>`).join('')}</div></section>`
 }).join('')
-const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All document tools</h1><p>${tools.length} tools for PDFs, Office files, images and everyday work.</p></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
-output('tools/index.html',shell('Free PDF, Word, Excel & Image Tools | PDFWITHLOVE','Browse '+tools.length+' free online tools to edit, merge, split and compress PDF files, convert Office documents and work with images.',base+'/tools/',directory))
-output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc></url>').join('\n')+'\n</urlset>\n')
+const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All document tools</h1><p>${tools.length} tools for PDFs, Office files, images and everyday work.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
+output('tools/index.html',shell('Free PDF, Word, Excel & Image Tools | PDFWITHLOVE','Browse '+tools.length+' tools for PDFs, Office documents and images. '+benefits,base+'/tools/',directory))
+// Each listed page received new search copy in this release. Keep dates tied to content changes.
+output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>2026-12-21</lastmod></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')

@@ -1,4 +1,4 @@
-import {navigation,guide,badge} from './guide.js?v=b0f69565cc67'
+import {navigation,guide,badge} from './guide.js?v=3bf772fa3e55'
 import {ic} from './icons.js?v=cc3122d00c05'
 import {translateUI} from './language.js?v=5d15d29cbd22'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -28,7 +28,7 @@ if(directory){
  window.addEventListener('hashchange',filter)
 }
 async function load(){
- const {tools,groups}=await (await fetch(new URL('./catalog.json?v=92897269d6df',import.meta.url))).json()
+ const {tools,groups}=await (await fetch(new URL('./catalog.json?v=7b00dc1e5804',import.meta.url))).json()
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{
