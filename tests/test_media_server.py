@@ -17,6 +17,8 @@ class TestWebMedia(unittest.TestCase):
                          "https://www.youtube.com/watch?v=abcdefghijk")
         self.assertEqual(server.public_link("https://www.instagram.com/reel/abc/?igsh=private"),
                          "https://www.instagram.com/reel/abc/")
+        self.assertEqual(server.public_link("https://www.instagram.com/myname/reels/abc/"),
+                         "https://www.instagram.com/reel/abc/")
         for link in ["https://facebook.com/redirect?u=x", "file:///etc", "https://localhost/private",
                      "https://youtube.com/watch?v=not-valid", "https://instagram.com/user"]:
             with self.assertRaises(ValueError):
@@ -24,7 +26,7 @@ class TestWebMedia(unittest.TestCase):
 
     def test_selection_and_download(self):
         raw = (ROOT / 'dist/samples/demo.webm').read_bytes()
-        def fake(body, folder, budget):
+        def fake(body, folder, budget, logger):
             if 'format' not in body:
                 return {'title': 'Test', 'formats': [{'id': '1', 'label': '144p · WEBM'}]}
             (folder / 'clip.webm').write_bytes(raw)
@@ -47,6 +49,18 @@ class TestWebMedia(unittest.TestCase):
             self.assertEqual(send(data, 'https://example.org')[0], '403 Forbidden')
             self.assertEqual(json.loads(send(data)[1])['formats'][0]['id'], '1')
             self.assertEqual(send(dict(data, format='1')), ('200 OK', raw))
+
+        for cause, expected, text in [('http error 403', '422', 'declined access'),
+                                      ('http error 429', '503', 'limiting online requests'),
+                                      ('timed out', '504', 'did not respond')]:
+            def rejected(body, folder, budget, logger):
+                logger.seen.add(cause)
+                raise ValueError('sensitive details')
+            with patch.object(server, 'process', rejected):
+                status, reply = send(data)
+                self.assertTrue(status.startswith(expected))
+                self.assertIn(text, json.loads(reply)['error'])
+                self.assertNotIn(b'sensitive', reply)
 
 
 if __name__ == '__main__':

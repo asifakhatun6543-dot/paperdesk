@@ -91,7 +91,7 @@ class HostedLog:
     error = warning
 
 
-def process(data, *, folder=None, budget=None):
+def process(data, *, folder=None, budget=None, logger=None):
     from yt_dlp import YoutubeDL
     url = validate(data["url"])
     destination = folder or DEST
@@ -106,7 +106,7 @@ def process(data, *, folder=None, budget=None):
             if progress.get("downloaded_bytes", 0) > budget:
                 raise ValueError("Media exceeds the server limit.")
         opts.update(max_filesize=budget, progress_hooks=[limit], quiet=True, noprogress=True,
-                    logger=HostedLog(), no_warnings=False)
+                    logger=logger or HostedLog(), no_warnings=False)
     with YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
         if not info:

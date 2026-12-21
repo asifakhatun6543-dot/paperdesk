@@ -15,7 +15,7 @@ export const instructions=`<details id="helperSetup" class="helperPanel">
  <p>For your own or authorized public videos on YouTube, Instagram and Facebook. No private, age-restricted, live or protected videos.</p>
  <ol><li>Install Python 3.10+ and run <code>python -m pip install -U "yt-dlp[default]"</code></li>
  <li>Install FFmpeg for separate sound and video, and Deno for YouTube.</li>
- <li><a href="${new URL('./video_helper.py?v=aa1a825b2526',import.meta.url)}" download="video_helper.py">Download video_helper.py ↓</a> then run <code>python video_helper.py</code> in its folder.</li>
+ <li><a href="${new URL('./video_helper.py?v=b73597962886',import.meta.url)}" download="video_helper.py">Download video_helper.py ↓</a> then run <code>python video_helper.py</code> in its folder.</li>
  <li>Paste the link in the new tab. Choose a quality to save in <b>Downloads/PDFWITHLOVE</b>. If pairing is blocked, use the local link printed in the terminal.</li></ol>
  <p>Keep the terminal open. Never share your session links. Stop with Ctrl+C. Use the platform export on mobile if a video is unavailable.</p>
 </details>`

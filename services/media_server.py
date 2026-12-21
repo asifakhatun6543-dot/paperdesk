@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from video_helper import SITE, process, validate
+from video_helper import SITE, HostedLog, process, validate
 
 MAX_BYTES = 128 * 1024 * 1024
 SLOTS = threading.BoundedSemaphore(2)
@@ -26,8 +26,11 @@ def public_link(raw):
         key = query.get("v", [""])[0] if path == "watch" else path.split("/")[-1]
         if re.fullmatch(r"[\w-]{11}", key, re.ASCII):
             return "https://www.youtube.com/watch?v=" + key
-    if host == "instagram.com" and re.fullmatch(r"(reel|p|tv)/[\w-]+", path, re.ASCII):
-        return "https://www.instagram.com/" + path + "/"
+    if host == "instagram.com":
+        post = re.fullmatch(r"(?:[\w.]+/)?(reels?|p|tv)/([\w-]+)", path, re.ASCII)
+        if post:
+            kind = "reel" if post[1] == "reels" else post[1]
+            return f"https://www.instagram.com/{kind}/{post[2]}/"
     if host in ("facebook.com", "fb.com"):
         if re.fullmatch(r"(reel|[\w.]+/videos)/[0-9]+", path, re.ASCII):
             return "https://www.facebook.com/" + path
@@ -67,10 +70,11 @@ def app(env, respond):
         if len(REQUESTS) >= 24 or not SLOTS.acquire(blocking=False):
             return reply("429 Too Many Requests", {"error": "Busy. Please try again in a minute."})
         REQUESTS.append(now)
+    log = HostedLog()
     try:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            result = process(dict(body, url=url), folder=root, budget=MAX_BYTES)
+            result = process(dict(body, url=url), folder=root, budget=MAX_BYTES, logger=log)
             if "format" not in body:
                 return reply("200 OK", result)
             outputs = [p for p in root.iterdir() if p.suffix in (".mp4", ".webm") and p.is_file()]
@@ -84,7 +88,15 @@ def app(env, respond):
             return env["wsgi.file_wrapper"](file.open("rb"), 65536)
     except Exception as exc:
         print("Video request failed:", type(exc).__name__, file=sys.stderr, flush=True)
-        error = "The platform did not provide a downloadable video. Check that it is public and unrestricted."
+        provider = {"www.youtube.com": "YouTube", "www.instagram.com": "Instagram",
+                    "www.facebook.com": "Facebook"}[urlsplit(url).hostname]
+        if "http error 429" in log.seen:
+            return reply("503 Service Unavailable", {"error": f"{provider} is limiting online requests. Try again later."})
+        if log.seen.intersection({"http error 403", "sign in", "private video", "age-restricted"}):
+            return reply("422 Unprocessable Entity", {"error": f"{provider} declined access to this video. We cannot offer an online download."})
+        if "timed out" in log.seen:
+            return reply("504 Gateway Timeout", {"error": f"{provider} did not respond in time. Try again later."})
+        error = f"{provider} did not provide a downloadable video. Only unrestricted public clips are supported."
         if isinstance(exc, ValueError) and str(exc) in ("Choose a short public clip.", "Media exceeds the server limit."):
             error = "Choose a public clip up to 15 minutes and 128 MiB."
         if "format" in body:

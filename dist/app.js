@@ -1,4 +1,4 @@
-import {instructions,socialOptions,directOptions,hasVideoService,online} from './video.js?v=8170472965d3'
+import {instructions,socialOptions,directOptions,hasVideoService,online} from './video.js?v=ad54585eecac'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=1f7c39122908'
 function pageMeta(tool){
