@@ -43,7 +43,7 @@ Edited PDF pages are flattened. Complex layouts, fonts and graphics may change d
 
 ## Media and utility tools
 
-[Video downloader](https://pdfwithlove.in/?tool=video) runs in the visitor’s open tab. It reads direct MP4 and WebM files, the first video element of a readable HTML page, or an unencrypted HLS recording with same-origin segments. HLS downloads preserve the original TS or fragmented MP4 container. Live, encrypted, separate audio tracks, byte ranges and discontinuities are unsupported. Smaller WebM copies of direct files use real-time browser recording.
+[Video downloader](https://pdfwithlove.in/?tool=video) runs in the visitor’s open tab. It reads direct MP4 and WebM files, the first supported video element or published VideoObject and Open Graph media metadata on a readable HTML page, or an unencrypted HLS recording with same-origin segments. HLS downloads preserve the original TS or fragmented MP4 container. Live, encrypted, separate audio tracks, byte ranges and discontinuities are unsupported. Smaller WebM copies of direct files use real-time browser recording.
 
 The browser implementation in `dist/uvd.js` adapts the [Universal Video Downloader](https://github.com/manishmakwana94/universal-video-downloader/tree/68d1daf4a101715be68cab78e5cf8392a790b5ce) extract, format selection and download interface. See `services/Universal-Video-Downloader.LICENSE`. It uses browser fetch with no credentials or proxy. It does not run Python or yt-dlp. The host must allow cross-origin reads. Sites that require a login, use dynamic players or deny browser access may have no readable formats. Use official export for your uploads.
 

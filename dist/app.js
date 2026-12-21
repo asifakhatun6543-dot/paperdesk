@@ -1,4 +1,4 @@
-import {checkVideo,directOptions} from './video.js?v=5f35b30d81a6'
+import {checkVideo,directOptions} from './video.js?v=68d0f3e88fd6'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=f7bdf1ec63ab'
 function pageMeta(tool){
@@ -10,10 +10,9 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=cbea4a672d6e'
-import {platforms} from './webfiles.js?v=02d5f7253284'
+import {navigation,guide} from './guide.js?v=8a47fa806bf9'
 import {translateUI} from './language.js?v=8ec89f12082b'
-import {browserJob} from './engine.js?v=1206a25b50fa'
+import {browserJob} from './engine.js?v=9bd66a88d259'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
 import {ic,toolIcon} from './icons.js?v=53459fc17849'
 const $=id=>document.getElementById(id);
@@ -126,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=a5ce4af2af15')
+  const {workshop}=await import('./workshop.js?v=a2012dca4914')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -155,7 +154,7 @@ function err(e){
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,#localVideo,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,#localVideo,#videoSample,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -174,19 +173,19 @@ function openTool(id){
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
- const launch=id==='video'?'<button id="run" class="primary">Check qualities</button><button id="cancelVideo" class="secondary" hidden>Cancel</button><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button" class="secondary">Choose a saved video</button>':`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
+ const launch=id==='video'?`<button id="run" class="primary">${ic('download',20)} Download</button><button id="cancelVideo" class="secondary" hidden>Cancel</button>`:`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
  const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>'.'+x).join(',')}" ${t.many?'multiple':''} hidden>
  <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small><small class="deviceLine">Processed on your device · Free · No login</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
- if(id==='video')notes=`<p class="hint">Save only your own videos or ones you have permission to download. No account cookies are sent.</p>`
+ if(id==='video')notes=`<div class="videoExtras"><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button">${ic('upload',16)} Use a file</button><button type="button" id="videoSample">${ic('play',16)} Try a sample</button></div><p class="hint">Use a video you own or have permission to save. Some sites restrict browser downloads.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
- <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
- <section class="panel">${id==='video'?'<h2>Find video qualities</h2>':`<h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?`<section class="panel"><h2>Which links work?</h2><p class="hint">Use a direct MP4 or WebM file, a page with video sources, or a complete, unencrypted HLS playlist. The host must allow browser access. Social platforms often block this. You can export your own uploads below.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':id==='video'?'videoWorkspace':''):''}">${src?input:''}
+ <section class="panel">${id==='video'?'':`<h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
+ ${id==='video'?'':t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
@@ -213,7 +212,13 @@ function openTool(id){
  $('form').oninput=()=>{resetResult();setStatus()};
  if(id==='video'){
   const input=$('f-url')
-  input.placeholder='Paste a video link (https://…)'
+  input.placeholder='Paste your video link here'
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('run').click()}}
+  $('videoSample').onclick=()=>{
+   input.value=new URL('./samples/demo.webm',import.meta.url).href
+   input.dispatchEvent(new Event('input',{bubbles:true}))
+   $('run').click()
+  }
   input.required=true
   $('localVideo').onclick=()=>$('videoFile').click()
   $('videoFile').onchange=e=>{
@@ -282,7 +287,7 @@ async function execute(source){
  }
  resetResult()
  const video=t.id==='video',media=t.group==='Media'
- busy(true,video?'Checking video and available qualities…':'Processing on this device…')
+ busy(true,video?'Finding download options…':'Processing on this device…')
  let timer
  if(media){
   const controller=videoRequest=new AbortController()
@@ -354,7 +359,7 @@ async function execute(source){
    }
    show(editing?.page||0)
   }
-  box.scrollIntoView({block:'start',behavior:'smooth'})
+  box.scrollIntoView({block:video?'nearest':'start',behavior:'smooth'})
  }catch(e){if(v===version){record(t.id,'failed');err(media&&opts.signal.aborted?Error('Operation canceled or timed out.'):e)}}
  finally{
   clearTimeout(timer)

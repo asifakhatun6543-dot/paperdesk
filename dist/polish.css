@@ -504,3 +504,25 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
  .videoGrid .videoSave{font-size:12px;padding:8px 9px}
  .videoGrid small{font-size:11px;max-width:26vw}
 }
+
+.workspace.videoWorkspace{display:block}
+.videoWorkspace .form{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.videoWorkspace .form #f-url,.videoWorkspace .form #run{height:52px;border-radius:13px}
+.videoWorkspace .form #f-url{font-size:16px;padding-inline:16px}
+.videoWorkspace #run{display:flex;align-items:center;justify-content:center;gap:9px;padding-inline:30px}
+.videoWorkspace #cancelVideo{grid-column:1/-1;justify-self:end}
+.videoExtras{display:flex;gap:22px;margin:14px 0 8px;flex-wrap:wrap}
+.videoExtras button{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:600;font-size:14px;min-height:34px}
+.videoExtras button:hover{text-decoration:underline}
+.videoWorkspace+#editor+#status:not(:empty){position:static;box-shadow:none}
+.videoWorkspace~.output{scroll-margin-top:90px}
+.videoGrid .videoBest{display:inline-block;margin-left:8px;padding:3px 8px;background:#dcf8ee;color:#086246;border-radius:20px;font-size:11px;font-weight:700;vertical-align:middle}
+[data-theme=dark] .videoGrid .videoBest{background:#19453b;color:#91f3ce}
+.videoGrid tr:has(.videoBest) .videoSave{background:#087657}
+.videoGrid tr:has(.videoBest) .videoSave:hover{background:#065a43}
+@media(max-width:620px){
+ .videoWorkspace .form{grid-template-columns:minmax(0,1fr)}
+ .videoWorkspace .form #run{width:100%}
+ .videoGrid .videoBest{font-size:10px;padding:2px 5px;margin-left:4px}
+ .videoExtras{justify-content:space-between;gap:6px}
+}

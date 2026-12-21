@@ -1,7 +1,7 @@
 // Browser adaptation of Universal Video Downloader's VideoSource and FormatInfo.
 // manishmakwana94/universal-video-downloader@68d1daf, MIT (services/Universal-Video-Downloader.LICENSE).
 // Use only media exposed to this origin by the host. Never execute a pasted page.
-import {videoSource,publicPostURL,videoFile} from './webfiles.js?v=02d5f7253284'
+import {videoSource,publicPostURL,videoFile} from './webfiles.js?v=166f2b96d7dc'
 
 function resolve(value,base,sameOrigin=false){
  const url=new URL(value,base)
@@ -37,30 +37,71 @@ async function metadata(response){
  }finally{await reader.cancel()}
 }
 function result(title,items){
- const formats=items.sort((a,b)=>b.height-a.height||b.bandwidth-a.bandwidth)
+ const formats=items.sort((a,b)=>b.height-a.height||b.bandwidth-a.bandwidth||Number(b.ext==='mp4')-Number(a.ext==='mp4'))
  formats.forEach((item,i)=>{item.format_id=String(i);item.resolution=item.height?item.height+'p':'Original'})
  return {title:title.slice(0,160),formats}
+}
+function sourceHeight(value){
+ const text=String(value||'').trim()
+ const match=text.match(/^(?:\d{2,5}x)?(\d{2,5})$/i)||text.match(/\b(\d{2,5})p\b/i)
+ return Number(match?.[1]||0)
 }
 export function pageFormats(text,base){
  const page=document.createElement('template')
  page.innerHTML=text
- const video=page.content.querySelector('video')
- const items=new Map()
- if(video){
+ const doc=page.content,items=new Map()
+ let title=doc.querySelector('title')?.textContent.trim()||base.hostname
+ function add(src,type,size){
+  if(typeof src!=='string'||!src.trim())return
+  let url
+  try{url=resolve(src,base)}catch{return}
+  const ext=String(type||'').match(/^video\/(mp4|webm)\b/i)?.[1]||url.pathname.match(/\.(mp4|webm)$/i)?.[1]
+  if(!ext)return
+  const height=sourceHeight(size)
+  if(items.has(url.href)&&!height)return
+  items.set(url.href,{url,height,ext:ext.toLowerCase(),bandwidth:0})
+ }
+ for(const video of doc.querySelectorAll('video')){
   for(const el of [video,...video.querySelectorAll('source[src]')]){
-   const src=el.getAttribute('src')
-   if(!src)continue
-   let url
-   try{url=resolve(src,base)}catch{continue}
-   const type=el.getAttribute('type')||''
-   const ext=type.match(/^video\/(mp4|webm)\b/i)?.[1]||url.pathname.match(/\.(mp4|webm)$/i)?.[1]
-   if(!ext)continue
-   const height=Number((el.getAttribute('data-height')||el.getAttribute('label')||el.getAttribute('res')||'').match(/^(\d{2,5})p?$/i)?.[1]||0)
-   items.set(url.href,{url,height,ext:ext.toLowerCase(),bandwidth:0})
+   const attr=name=>el.getAttribute(name)
+   const size=['data-height','data-resolution','data-quality','label','res','size'].map(attr).find(sourceHeight)
+   add(attr('src'),attr('type'),size)
+  }
+  if(items.size)break
+ }
+ // Read publisher-provided metadata only. Do not run scripts or load embeds.
+ if(!items.size){
+  for(const node of doc.querySelectorAll('script[type="application/ld+json"]')){
+   let data
+   try{data=JSON.parse(node.textContent)}catch{continue}
+   const nodes=Array.isArray(data)?data:Array.isArray(data?.['@graph'])?data['@graph']:[data]
+   for(const obj of nodes){
+    if(obj?.['@type']!=='VideoObject')continue
+    for(const media of [obj,...[].concat(obj.encoding||[])]){
+     add(media?.contentUrl,media?.encodingFormat,media?.height?.value||media?.height)
+    }
+    if(items.size){
+     if(typeof obj.name==='string')title=obj.name
+     break
+    }
+   }
+   if(items.size)break
   }
  }
- if(!items.size)throw Error('This page does not expose downloadable MP4 or WebM sources. Use a direct video link.')
- return result(page.content.querySelector('title')?.textContent.trim()||base.hostname,[...items.values()])
+ if(!items.size){
+  let current
+  for(const tag of doc.querySelectorAll('meta[property^="og:video"]')){
+   const property=tag.getAttribute('property'),value=tag.getAttribute('content')
+   if(['og:video','og:video:url','og:video:secure_url'].includes(property)){
+    if(current)add(current.src,current.type,current.height)
+    current={src:value}
+   }else if(current&&property==='og:video:type')current.type=value
+   else if(current&&property==='og:video:height')current.height=value
+  }
+  if(current)add(current.src,current.type,current.height)
+ }
+ if(!items.size)throw Error('No downloadable video found. Try a direct MP4 or WebM link.')
+ return result(title,[...items.values()])
 }
 
 const invalid='Only complete, unencrypted HLS recordings with self-contained video tracks are supported.'

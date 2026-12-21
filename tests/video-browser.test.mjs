@@ -58,3 +58,15 @@ test('An aborted browser request never starts another download',async t=>{
  await assert.rejects(source.extract(base.href,controller.signal),{name:'AbortError'})
  assert.equal(request.mock.callCount(),1)
 })
+test('The downloader displays an inline error without redirecting blocked posts',async t=>{
+ globalThis.location=new URL('https://pdfwithlove.in/?tool=video')
+ const {checkVideo}=await import('../dist/video.js')
+ t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('blocked')})
+ const box={hidden:true,isConnected:true}
+ await assert.rejects(checkVideo('https://youtu.be/abcdefghijk',box,new AbortController().signal,()=>assert.fail()),/YouTube link is unavailable/)
+ assert.equal(box.hidden,true)
+})
+test('Best HLS quality is ordered by resolution and then bandwidth',()=>{
+ const info=playlist(master+'\n#EXT-X-STREAM-INF:BANDWIDTH=1600000,RESOLUTION=1280x720\n720hq.m3u8',base)
+ assert.deepEqual(info.formats.map(f=>f.url.pathname),['/clips/720hq.m3u8','/clips/720.m3u8','/clips/360.m3u8'])
+})

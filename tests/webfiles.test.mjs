@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {directVideo,videoSource,htmlDocument,publicPostURL} from '../dist/webfiles.js'
 import {readFileSync} from 'node:fs'
-test('Only direct HTTPS links, with social posts routed to exports',()=>{
+test('Only HTTPS links, with social hosts recognized by domain',()=>{
  for(const link of ['file:///a','http://test.invalid/','https://a:b@test.invalid','bad'])assert.throws(()=>videoSource(link))
  for(const host of ['youtu.be','www.youtube.com','m.instagram.com','facebook.com','fb.watch'])
   assert.ok(videoSource('https://'+host+'/x').platform)
