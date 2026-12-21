@@ -1,6 +1,6 @@
-import {navigation,guide,badge} from './guide.js?v=d43d5f2a9ee1'
-import {ic} from './icons.js?v=cc3122d00c05'
-import {translateUI} from './language.js?v=db7f2918c118'
+import {navigation,guide,badge} from './guide.js?v=cbc3dc53eccf'
+import {ic} from './icons.js?v=53459fc17849'
+import {translateUI} from './language.js?v=26ff1665a238'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -28,7 +28,7 @@ if(directory){
  window.addEventListener('hashchange',filter)
 }
 async function load(){
- const {tools,groups}=await (await fetch(new URL('./catalog.json?v=7b00dc1e5804',import.meta.url))).json()
+ const {tools,groups}=await (await fetch(new URL('./catalog.json?v=c5c822c8009d',import.meta.url))).json()
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{

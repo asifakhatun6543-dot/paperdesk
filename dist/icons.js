@@ -1,5 +1,11 @@
 // Folded documents with an action badge. Only trusted catalog data goes in SVG.
 export const symbols={
+ code:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18',
+ qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1m6-1v1m1-8v1',
+ play:'M3 5h18v14H3zM10 9l5 3-5 3z',
+ mute:'M3 9h4l5-5v16l-5-5H3zM16 10l5 5m-5 0 5-5',
+ music:'M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2',
  grid:'M3 5q0-2 2-2h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2zM3 16q0-2 2-2h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2zM14 16q0-2 2-2h3q2 0 2 2v3q0 2-2 2h-3q-2 0-2-2zM17.5 2l1.2 3.2L22 6.5l-3.3 1.3-1.2 3.2-1.3-3.2L13 6.5l3.2-1.3z',
  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
  moon:'M20.9 13.2A9 9 0 1 1 10.8 3.1a7.2 7.2 0 0 0 10.1 10.1ZM17 2v6m-3-3h6',
@@ -49,13 +55,14 @@ const actions={
  imgsize:'resize',imgcrop:'crop',imgformat:'swap',imgturn:'rotate',mirror:'mirror',bg:'drop',imgpad:'rect',scan:'ocr',contrast:'sun',sharp:'sharp',imgdpi:'fit',imgmeta:'search',contact:'sheet',batch:'pages2',imgdiff:'side',
  count:'hash',freq:'chart',cards:'pages2',exam:'study',average:'formula',attendance:'calendar',plan:'calendar',minutes:'checkList',textclean:'clean',unique:'list',references:'order',checklist:'checkList'
 }
-const color=['#e35752','#cc507d','#5974e5','#dd8a25','#8c56d7','#407fe2','#ef7435','#1b9d70','#109ca4','#7c61df']
+const color=['#e35752','#cc507d','#5974e5','#dd8a25','#8c56d7','#407fe2','#ef7435','#1b9d70','#109ca4','#7c61df','#ed476d','#345ee8','#138c81']
 const output={pdf:0,docx:5,odt:5,pptx:6,odp:6,xlsx:7,ods:7,csv:7,png:8,jpg:8}
 export function toolIcon(t,group,ic){
- const conversion=!actions[t.id]
+ const action=t.symbol||actions[t.id]
+ const conversion=!action
  const hue=color[conversion?output[t.out]??group:group]
  const label=({html:'HTML',json:'JSON',docx:'DOC',pptx:'PPT',xlsx:'XLS',format:'IMG',jpeg:'JPG'})[t.out]||t.out.toUpperCase().slice(0,3)
- const badge=conversion?`<b>${label}</b>`:ic(actions[t.id],19)
+ const badge=conversion?`<b>${label}</b>`:ic(action,19)
  const source=t.id==='imgpdf'?'IMG':t.id==='jsonxls'?'JSON':(t.accept[0]||'').slice(0,3).toUpperCase()
  return `<span class="chip docicon" style="--tint:${hue}" aria-hidden="true">
  <svg class="leaf" width="46" height="46" viewBox="0 0 46 46" fill="currentColor">

@@ -1,13 +1,33 @@
+export const languages={en:'English',es:'Español',zh:'中文（简体）',vi:'Tiếng Việt',ko:'한국어',fil:'Filipino',ar:'العربية',fr:'Français',ht:'Kreyòl Ayisyen',ru:'Русский',pt:'Português',hi:'हिन्दी',as:'অসমীয়া'}
+const keys='Home|Compress|Editor|Convert tools|Media tools|All tools|Developer|QR codes|Favorites|History|Free online PDF tools|Popular tools|Open file|Try a sample|Language|Video downloader|Contact us|Search tools or formats|Settings|Choose a file|How it works|Related tools|Download|Editors|Back to top'.split('|')
+const navCopy={
+ es:'Inicio|Comprimir|Editor|Convertir|Multimedia|Herramientas|Desarrollo|Códigos QR|Favoritos|Historial|Herramientas PDF gratis|Populares|Abrir archivo|Ver ejemplo|Idioma|Descargar vídeo|Contacto|Buscar herramientas|Ajustes|Elegir archivo|Cómo funciona|Herramientas relacionadas|Descargar|Editores|Volver arriba',
+ zh:'首页|压缩|编辑|转换|媒体工具|全部工具|开发工具|二维码|收藏|历史|免费在线 PDF 工具|热门工具|打开文件|试用示例|语言|视频下载|联系我们|搜索工具|设置|选择文件|使用说明|相关工具|下载|编辑器|返回顶部',
+ vi:'Trang chủ|Nén|Sửa|Chuyển đổi|Đa phương tiện|Tất cả|Lập trình|Mã QR|Yêu thích|Lịch sử|Công cụ PDF trực tuyến miễn phí|Phổ biến|Mở tệp|Thử mẫu|Ngôn ngữ|Tải video|Liên hệ|Tìm công cụ|Cài đặt|Chọn tệp|Cách dùng|Công cụ liên quan|Tải xuống|Trình sửa|Lên đầu',
+ ko:'홈|압축|편집|변환|미디어|모든 도구|개발 도구|QR 코드|즐겨찾기|기록|무료 온라인 PDF 도구|인기 도구|파일 열기|샘플 사용|언어|동영상 다운로드|문의|도구 검색|설정|파일 선택|사용 방법|관련 도구|다운로드|편집기|맨 위로',
+ fil:'Simula|Paliitin|Editor|I-convert|Media|Lahat|Developer|Mga QR code|Paborito|Kasaysayan|Libreng PDF tools online|Sikat na tools|Buksan ang file|Subukan ang halimbawa|Wika|Mag-download ng video|Makipag-ugnayan|Maghanap ng tool|Mga setting|Pumili ng file|Paano gamitin|Kaugnay na tools|I-download|Mga editor|Bumalik sa itaas',
+ ar:'الرئيسية|ضغط|تحرير|تحويل|الوسائط|كل الأدوات|المطورون|رموز QR|المفضلة|السجل|أدوات PDF مجانية عبر الإنترنت|الأدوات الشائعة|فتح ملف|تجربة مثال|اللغة|تنزيل الفيديو|اتصل بنا|ابحث عن أدوات|الإعدادات|اختر ملفًا|طريقة الاستخدام|أدوات ذات صلة|تنزيل|أدوات التحرير|عودة للأعلى',
+ fr:'Accueil|Compresser|Éditeur|Convertir|Médias|Tous les outils|Développeurs|Codes QR|Favoris|Historique|Outils PDF gratuits en ligne|Outils populaires|Ouvrir un fichier|Essayer un exemple|Langue|Télécharger une vidéo|Contact|Rechercher un outil|Réglages|Choisir un fichier|Mode d’emploi|Outils associés|Télécharger|Éditeurs|Haut de page',
+ ht:'Akèy|Konprese|Editè|Konvèti|Medya|Tout zouti|Devlopè|Kòd QR|Favori|Istwa|Zouti PDF gratis sou entènèt|Zouti popilè|Louvri fichye|Eseye yon egzanp|Lang|Telechaje videyo|Kontakte nou|Chèche zouti|Paramèt|Chwazi yon fichye|Kijan li mache|Zouti ki sanble|Telechaje|Editè|Retounen anlè',
+ ru:'Главная|Сжать|Редактор|Конвертер|Медиа|Все сервисы|Разработка|QR-коды|Избранное|История|Бесплатные онлайн-инструменты PDF|Популярные|Открыть файл|Пример|Язык|Скачать видео|Связаться с нами|Поиск инструментов|Настройки|Выбрать файл|Как это работает|Похожие инструменты|Скачать|Редакторы|Наверх',
+ pt:'Início|Comprimir|Editor|Converter|Mídia|Ferramentas|Desenvolvedor|Códigos QR|Favoritos|Histórico|Ferramentas PDF grátis online|Populares|Abrir arquivo|Testar exemplo|Idioma|Baixar vídeo|Contato|Buscar ferramentas|Ajustes|Escolher arquivo|Como funciona|Ferramentas relacionadas|Baixar|Editores|Voltar ao topo'
+}
+const translations=Object.fromEntries(Object.entries(navCopy).map(([lang,value])=>{
+ const words=value.split('|')
+ return [lang,Object.fromEntries(keys.map((key,i)=>[key,words[i]]))]
+}))
+
 let current='en'
-try{const l=localStorage.getItem('paperdeskLanguage');if(['as','hi'].includes(l))current=l}catch{}
+try{const l=localStorage.getItem('paperdeskLanguage');if(Object.hasOwn(languages,l))current=l}catch{}
 export const language=()=>current
-export const tr=(en,hi)=>current==='hi'?hi:current==='as'?assamese[en]||en:en
+export const tr=(en,hi)=>current==='hi'?hi:current==='as'?assamese[en]||en:translations[current]?.[en]||en
 export function setLanguage(value){
- current=['hi','as'].includes(value)?value:'en'
+ current=Object.hasOwn(languages,value)?value:'en'
  try{localStorage.setItem('paperdeskLanguage',current)}catch{}
  document.dispatchEvent(new Event('paperdesk-language'))
 }
 const labels={
+ 'Developer':'डेवलपर','QR codes':'QR कोड','Media tools':'मीडिया टूल','Media':'मीडिया','Video downloader':'वीडियो डाउनलोडर',
  'Text boxes':'टेक्स्ट बॉक्स','On-device · Free · No sign-up or login':'आपके डिवाइस पर · मुफ़्त · लॉगिन नहीं',
  'Free online PDF tools':'मुफ़्त ऑनलाइन PDF टूल','Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.':'PDF एडिट करें, साइन करें, जोड़ें और कंप्रेस करें। ब्राउज़र में Word, Excel और PowerPoint फ़ाइलें बदलें।',
  'Contact us':'संपर्क करें','Contact us →':'संपर्क करें →','Report a bug':'समस्या बताएँ','Next step →':'अगला चरण →',
@@ -25,6 +45,7 @@ const labels={
 }
 Object.assign(labels,{'Compress':'आकार घटाएँ','Editor':'एडिटर','Convert tools':'रूपांतरण','How it works':'कैसे इस्तेमाल करें','Related tools':'संबंधित टूल','FAQ':'अक्सर पूछे जाने वाले सवाल'})
 const assamese={
+ 'Developer':'ডেভেলপাৰ','QR codes':'QR ক’ড','Media tools':'মিডিয়া সঁজুলি','Media':'মিডিয়া','Video downloader':'ভিডিঅ’ ডাউনলোডাৰ',
  'For business':'ব্যৱসায়ৰ বাবে','For non-profits':'অলাভজনক সংস্থাৰ বাবে','For government':'চৰকাৰৰ বাবে',
  'Security':'সুৰক্ষা','Privacy policy':'গোপনীয়তা নীতি','Terms & conditions':'চৰ্তাৱলী','Storage policy':'সংৰক্ষণ নীতি',
  'Back to top':'ওপৰলৈ যাওক','Text boxes':'লিখনীৰ বাকচ','On-device · Free · No sign-up or login':'নিজৰ ডিভাইচত · বিনামূলীয়া · লগইন নালাগে',
@@ -43,7 +64,7 @@ export function translateUI(){
    const source=original.get(node)??node.data
    const key=source.trim()
    const match=key.match(/^View all (\d+) tools$/)
-   if(!Object.hasOwn(labels,key)&&!Object.hasOwn(assamese,key)&&!match)continue
+   if(!Object.hasOwn(labels,key)&&!Object.hasOwn(assamese,key)&&!keys.includes(key)&&!match)continue
    original.set(node,source)
    node.data=source.replace(key,match?(current==='as'?'সকলো '+match[1]+'টা সঁজুলি চাওক':current==='hi'?'सभी '+match[1]+' टूल देखें':key):tr(key,labels[key]||key))
    el.lang=current

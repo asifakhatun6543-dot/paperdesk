@@ -191,10 +191,10 @@ const summaries={
  htmltext:'Extract readable text, lists and table rows from HTML without scripts or styles.',
  htmlword:'Turn HTML headings and text into an editable Word document.',
  texthtml:'Convert plain text to a standalone HTML page with line breaks preserved.',
- video:'Save permitted direct MP4 or WebM links on your device.'
+ video:'Download direct video links or choose public video quality with the optional yt-dlp desktop helper.'
 }
 export function searchMeta(t){
- const summary=summaries[t.id]
+ const summary=summaries[t.id]||(t.action?t.details:'')
  if(!summary)throw Error('Missing search copy for '+t.id)
  const name=names[t.id]||t.title.replace(/ [a-z][a-z]*\b/g,s=>[' to',' or',' a',' and',' per',' on'].includes(s)?s:' '+s[1].toUpperCase()+s.slice(2))+' Online Free'
  return {title:name+' | PDFWITHLOVE',description:summary+' '+promiseFor(t),summary}

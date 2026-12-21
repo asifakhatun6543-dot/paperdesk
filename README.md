@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-A browser-based document workshop with 153 tools for PDFs, Word documents, presentations, spreadsheets, images and text.
+A browser-based document workshop with 200 tools for PDFs, Word documents, presentations, spreadsheets, images, text, media, QR codes and development.
 
 [Open PDFWITHLOVE](https://pdfwithlove.in/index.html)
 
@@ -40,3 +40,20 @@ Edited PDF pages are flattened. Complex layouts, fonts and graphics may change d
 - `dist/assets/` contains bundled libraries, fonts and third-party license notices.
 - `dist/samples/` contains example files.
 - `pack.cjs` is the optional development script used to assemble a browser dependency bundle. The shipped app already contains its output.
+
+## Media and utility tools
+
+Open [Video downloader](https://pdfwithlove.in/?tool=video) to save an authorized direct MP4 or WebM file. Its host must permit cross-origin downloads. Smaller WebM copies use real-time browser recording. Keep the tab visible. Codec support varies by browser.
+
+For public videos you are authorized to download from YouTube, Instagram or Facebook, the optional desktop helper runs locally. GitHub Pages serves the static files. Install Python 3.10 or newer, FFmpeg (including ffprobe) and Deno. From the repository root run
+
+```sh
+python -m pip install -U "yt-dlp[default]"
+python dist/video_helper.py
+```
+
+Use the newly opened tab to check a link and choose a quality. The terminal also shows a local-only fallback page. Session links are private. Do not share them. Press Ctrl+C to stop. The helper binds to loopback and saves to Downloads/PDFWITHLOVE. It does not use account cookies. Platform access, available formats and rate limits vary.
+
+Developer and QR tools load the libraries in `dist/assets` on demand. Their versions and licenses are in NOTICES.txt. The scanner reads local images without following the result. QR contents are readable by anyone who gets the image.
+
+Run `node --test tests/*.test.mjs` and `python tests/test_video_helper.py` after installing yt-dlp. The helper test uses synthetic media without contacting a platform.

@@ -1,6 +1,6 @@
 import {feedback} from './feedback.js?v=343b9fa0c786'
-import {language,setLanguage,translateUI} from './language.js?v=db7f2918c118'
-import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
+import {languages,language,setLanguage,translateUI} from './language.js?v=26ff1665a238'
+import {ic,toolIcon} from './icons.js?v=53459fc17849'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
 const buckets=(items,key)=>{
@@ -42,11 +42,41 @@ export function navigation(catalog,features,groups,esc){
  header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><button class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">PDFWITHLOVE</button><button data-open="compress">Compress</button>
  ${menu('Editor',buttons(editors),'editmenu')}
  ${menu('Convert tools',columns(convert),'convertmenu')}
- ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span></div>`+columns(all),'allmenu')}</nav>`)
- header.insertAdjacentHTML('beforeend',`<select id="langTop" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="as">অসমীয়া</option></select><nav class="wide apps">${menu('<span class="dots" aria-label="Quick links"></span>',quick+'<a href="'+directory+'">All tools ↗</a>'+buttons(editors),'quickmenu')}</nav>`)
+ ${menu('Media tools',buttons(catalog.filter(t=>t.group==='Media')),'mediaMenu')}
+ ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span>${['Developer','QR codes'].map(name=>`<a href="${directory}#group-${groups.indexOf(name)}">${name} ↗</a>`).join('')}</div>`+columns(all),'allmenu')}</nav>`)
+ const menuLang=`<details class="locale" id="langTop"><summary aria-label="Language">${ic('globe',17)}<span></span><i></i></summary><div class="localePanel" role="group" aria-label="Language">${Object.entries(languages).map(([code,name])=>`<button lang="${code}" data-locale="${code}"><i>✓</i><bdi>${name}</bdi></button>`).join('')}</div></details>`
+ header.insertAdjacentHTML('beforeend',menuLang+`<nav class="wide apps">${menu('<span class="dots" aria-label="Quick links"></span>',quick+'<a href="'+directory+'">All tools ↗</a>'+buttons(catalog.filter(t=>['video','qrcode','jsonformat'].includes(t.id)))+buttons(editors),'quickmenu')}</nav>`)
  const lang=document.getElementById('langTop')
- lang.value=language();lang.onchange=()=>setLanguage(lang.value)
- document.addEventListener('paperdesk-language',()=>{lang.value=language()})
+ const summary=lang.querySelector('summary')
+ const sync=()=>{
+  summary.querySelector('span').textContent=languages[language()]
+  for(const b of lang.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.locale===language())
+ }
+ sync()
+ lang.addEventListener('click',e=>{
+  const choice=e.target.closest('button')
+  if(!choice)return
+  setLanguage(choice.dataset.locale)
+  lang.open=false
+  summary.focus({preventScroll:true})
+ })
+ lang.addEventListener('toggle',()=>{
+  if(lang.open){
+   const active=lang.querySelector('[aria-pressed=true]')
+   active.parentElement.scrollTop=Math.max(0,active.offsetTop-150)
+  }
+ })
+ lang.addEventListener('keydown',e=>{
+  if(!['ArrowUp','ArrowDown'].includes(e.key))return
+  e.preventDefault()
+  const choices=Array.from(lang.querySelectorAll('button'))
+  const index=choices.indexOf(document.activeElement)
+  lang.open=true
+  const next=index<0?lang.querySelector('[aria-pressed=true]'):choices[(index+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length]
+  next.focus()
+ })
+ document.addEventListener('paperdesk-language',sync)
+
  const menus=header.querySelectorAll('details')
  document.addEventListener('click',e=>menus.forEach(m=>{if(!m.querySelector('summary').contains(e.target))m.open=false}))
  document.addEventListener('keydown',e=>{if(e.key==='Escape')menus.forEach(m=>{if(m.open)m.querySelector('summary').focus();m.open=false})})
@@ -70,14 +100,14 @@ export function guide(t,catalog,esc,links=false){
   docedit:'Click text, type and press Enter. For pictures, choose Scan text for English or use Select area to mark a word manually.',
   sheetedit:'Choose a sheet and click a cell. Type a new value and press Enter. Formulas stay read-only.',
   pptedit:'Click slide text, type and press Enter. For a picture, use Scan text or drag around a word with Select area.',
-  video:'Choose Fetch video. If you pasted a social post, use the official export link instead.'
+  video:'Choose Check video. For supported social posts, connect the desktop helper and select a quality or use an official export.'
  }
  const steps=[
   [input?'Choose '+(t.many?'your files':'a file'):video?'Paste the video link':'Enter your details',input?'Select '+input+' '+(t.many?'files':'from your device')+' or drag '+(t.many?'them':'it')+' into the upload area.':video?'Use a direct HTTPS link to a video you can download.':'Replace the sample values with your own information.'],
-  [t.editor?'Make your edits':t.fields.length?'Adjust the settings':'Create the result',tips[t.id]||(t.fields.length?'Check '+t.fields.slice(0,3).map(f=>f.label).join(', ')+', then create the result.':t.details+' Choose Create '+(t.out?out:'file')+'.')],
+  [t.editor?'Make your edits':t.fields.length?'Adjust the settings':'Create the result',tips[t.id]||(t.action?'Choose '+t.action+' after checking your input. '+(t.out==='webm'?'Keep this tab visible until recording finishes.':'Review the result below.'):t.fields.length?'Check '+t.fields.slice(0,3).map(f=>f.label).join(', ')+', then create the result.':t.details+' Choose Create '+(t.out?out:'file')+'.')],
   ['Save a copy','Download the '+out+' '+(t.out==='zip'?'archive and extract it to view your files.':'file and review it before closing the tab.')]
  ]
- const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):video?'Browser-accessible MP4 and WebM files. Social posts use official export links.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['Can I work with large files?', 'There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Review scanned words and their reconstructed backgrounds. Original images may remain in Office files. Use a dedicated redaction tool for sensitive data.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
+ const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):video?'Direct MP4 and WebM files, plus public YouTube, Instagram and Facebook videos with the desktop helper. Access restrictions still apply.':'Fill in '+t.fields.map(f=>f.label).join(', ')+'.'],['Can I work with large files?', 'There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Review scanned words and their reconstructed backgrounds. Original images may remain in Office files. Use a dedicated redaction tool for sensitive data.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
  const diagram=`<div class="demoArt" aria-hidden="true"><div class="mock"><div class="mockhead"><i></i><i></i><i></i><strong>${esc(t.title)}</strong></div><div class="mockbody"><div class="mockdoc">${badge(t,groups)}<b>${esc((t.accept[0]||'Input').toUpperCase())}</b><i></i><i></i></div><span>→</span><div class="mockdoc finished"><em>✓</em><b>${esc(out)}</b><i></i><i></i></div></div><div class="progress"></div></div></div>`
  const peer=x=>`<${links?'a href="/tools/'+x.id+'/"':'button data-open="'+x.id+'"'}>${badge(x,groups)}<span>${esc(x.title)}</span><b>↗</b></${links?'a':'button'}>`
  return `<section class="learn" data-nosnippet>${feedback(t.title,esc,t.id)}<div class="walk"><div><h2><span>How it works</span> · ${esc(t.title)}</h2><div class="steps">${steps.map(([name,s],i)=>`<article><b>${i+1}</b><div><strong>${esc(name)}</strong><p>${esc(s)}</p></div></article>`).join('')}</div></div>${diagram}</div><h2>Related tools</h2><div class="peers">${related.map(([x])=>peer(x)).join('')}</div><div class="questions"><h2>${esc(t.title)} · FAQ</h2>${faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div><div class="gratitude"><span aria-hidden="true">♡</span><p>Thank you for choosing PDFWITHLOVE.</p><small>We hope ${esc(t.title)} made your day a little easier.</small></div></section>`

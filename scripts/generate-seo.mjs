@@ -25,7 +25,7 @@ const homeMeta=`<title>${esc(homepage.title)}</title>
 ${social(homepage.title,homepage.description,base+'/')}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'PDFWITHLOVE',alternateName:'pdfwithlove.in',url:base+'/'})}</script>`
 const destinations=Object.keys(pages)
-const baseFooter='<footer data-nosnippet class="pd-footer"><a href="/tools/">All document tools</a>'+destinations.map(key=>'<a href="/'+key+'/">'+esc(pages[key][1])+'</a>').join('')+'</footer>'
+const baseFooter='<footer data-nosnippet class="pd-footer"><a href="/tools/">All tools</a>'+destinations.map(key=>'<a href="/'+key+'/">'+esc(pages[key][1])+'</a>').join('')+'</footer>'
 const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small>${quickNav}<a href="/tools/">Browse all tools</a></div></section>`
 for(const path of ['index.html','dist/index.html']){
  const html=readFileSync(join(root,path),'utf8')
@@ -76,7 +76,7 @@ for(const t of tools){
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
  const {title,description,summary}=searchMeta(t)
  const steps=t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
- const guide=t.id==='video'?'<li>Paste an authorized direct HTTPS video URL.</li><li>Choose Fetch video and review the preview. For social posts, use the official service options instead.</li><li>Download the file once it is ready.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
+ const guide=t.id==='video'?'<li>Paste an authorized direct HTTPS video URL.</li><li>Check the video. For supported social posts, connect the desktop helper or use official exports.</li><li>Select a quality or save the original file.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
  const body=`<main class="single" data-tool="${t.id}"><div class="crumbtrail"><a href="/tools/">All tools</a> / ${esc(t.group)}</div>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
 <p>${esc(summary)}</p><small class="benefits">${esc(promiseFor(t))}</small><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
@@ -89,8 +89,8 @@ const shelves=groups.map((g,i)=>{
  const list=tools.filter(t=>t.group===g)
  return `<section class="shelf" data-group="g${i}"><h2>${esc(g)} <small>${list.length}</small></h2><div class="shelfGrid">${list.map(t=>`<a href="/tools/${t.id}/"><span class="markslot" data-icon="${t.id}"></span><span><strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></span><b>↗</b></a>`).join('')}</div></section>`
 }).join('')
-const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All document tools</h1><p>${tools.length} tools for PDFs, Office files, images and everyday work.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
-output('tools/index.html',shell('Free PDF, Word, Excel & Image Tools | PDFWITHLOVE','Browse '+tools.length+' tools for PDFs, Office documents and images. '+benefits,base+'/tools/',directory))
+const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All tools</h1><p>${tools.length} tools for PDFs, Office files, media, QR codes and development.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
+output('tools/index.html',shell('Free PDF, Media, QR & Developer Tools | PDFWITHLOVE','Browse '+tools.length+' tools for PDFs, Office files, media, QR codes and development. '+benefits,base+'/tools/',directory))
 // Each listed page received new search copy in this release. Keep dates tied to content changes.
 output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...destinations.map(id=>base+'/'+id+'/'),...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>2026-12-21</lastmod></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')

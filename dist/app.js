@@ -1,5 +1,6 @@
+import {instructions,socialOptions,directOptions} from './video.js?v=4a06718885e5'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor,quickNav} from './search-meta.js?v=89dedd62ff24'
+import {homepage,searchMeta,benefits,promiseFor,quickNav} from './search-meta.js?v=ebe80e643757'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -9,15 +10,15 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact} from './feedback.js?v=343b9fa0c786'
-import {navigation,guide} from './guide.js?v=d43d5f2a9ee1'
+import {navigation,guide} from './guide.js?v=cbc3dc53eccf'
 import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
-import {translateUI} from './language.js?v=db7f2918c118'
-import {browserJob} from './engine.js?v=2ca3998f4633'
-import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
-import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
+import {translateUI} from './language.js?v=26ff1665a238'
+import {browserJob} from './engine.js?v=4eb823b940c3'
+import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
+import {ic,toolIcon} from './icons.js?v=53459fc17849'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study'];
+const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr'];
 let log,store
 try{store=window.localStorage}catch{}
 function paintTheme(){
@@ -125,7 +126,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=6d5da22cd478')
+  const {workshop}=await import('./workshop.js?v=fceeb131e8af')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -147,7 +148,7 @@ function setStatus(msg='',style=''){
  if($('status')){$('status').textContent=msg;$('status').className=style}
 }
 function err(e){
- setStatus(current?.id==='unlock'&&/password/i.test(e.message)?'Enter the correct current password for this PDF.':current?.id!=='lock'&&/encrypt|password/i.test(e.message)?'This file is password protected. Choose an unencrypted copy.':/WinAnsi/i.test(e.message)?'This tool supports Latin text only.':e.message||String(e),'bad');
+ setStatus(current?.action?e.message||String(e):current?.id==='unlock'&&/password/i.test(e.message)?'Enter the correct current password for this PDF.':current?.id!=='lock'&&/encrypt|password/i.test(e.message)?'This file is password protected. Choose an unencrypted copy.':/WinAnsi/i.test(e.message)?'This tool supports Latin text only.':e.message||String(e),'bad');
  const msg=$('status');
  if(msg) msg.scrollIntoView({block:'nearest'})
 }
@@ -173,7 +174,7 @@ function openTool(id){
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
- const launch=id==='video'?'<button id="run" class="primary">Fetch video</button><button id="cancelVideo" class="secondary" hidden>Cancel</button>':`<button id="run" class="primary">${edit?'Apply edits & export':`Create ${out}`}</button>`;
+ const launch=id==='video'?'<button id="run" class="primary">Check video</button><button id="cancelVideo" class="secondary" hidden>Cancel</button>':`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
  const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>'.'+x).join(',')}" ${t.many?'multiple':''} hidden>
  <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
@@ -183,9 +184,9 @@ function openTool(id){
  if(id==='video')notes=`<p class="hint">Use only links you have permission to download. The file host receives your request directly. No login or cookies are sent.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p><small class="benefits">${promiseFor(t)}</small>
- <div class="workspace">${src?input:''}
+ <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
  <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Social post links are not direct files. Choose a service or paste a post link to see its export instructions.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. For social links, use the desktop helper or an official export below.</p>${instructions}${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
@@ -218,7 +219,7 @@ function openTool(id){
    let service
    try{service=videoSource(input.value).platform}catch{}
    document.querySelectorAll('.service').forEach((row,i)=>row.open=platforms[i]===service)
-   $('run').disabled=!!service
+   $('run').textContent=service?'Check available qualities':'Check video'
   }
  }
  $('run').onclick=execute;
@@ -273,18 +274,23 @@ async function execute(){
   opts[f.name]=x.value
  }
  resetResult()
- const video=t.id==='video'
- busy(true,video?'Fetching video from the file host…':'Processing on this device…')
+ const video=t.id==='video',media=t.group==='Media'
+ busy(true,video?'Checking video and available qualities…':'Processing on this device…')
  let timer
- if(video){
+ if(media){
   const controller=videoRequest=new AbortController()
   opts.signal=controller.signal
-  timer=setTimeout(()=>controller.abort(),120000)
+  if(video)timer=setTimeout(()=>controller.abort(),120000)
+  opts.progress=n=>{if(v===version)setStatus('Recording · '+n+'% · Keep this tab visible','busy')}
   $('cancelVideo').hidden=false
   $('cancelVideo').onclick=()=>controller.abort()
  }
  try{
-  const f=await work('run',opts);if(v!==version)return;
+  if(video&&videoSource(opts.url).platform){
+   await socialOptions(opts.url,$('out'),opts.signal,()=>record(t.id,'download'))
+   return
+  }
+  const f=await work('run',opts);if(v!==version||opts.signal?.aborted)return;
   const ext=f.name.split('.').pop();
   resultUrl=URL.createObjectURL(f);record(t.id,'create')
   const old=files.reduce((n,x)=>n+x.size,0);
@@ -311,15 +317,23 @@ async function execute(){
    frame.style.cssText='width:100%;height:440px;border:0;background:white'
    frame.src=resultUrl
    $('preview').append(frame)
-  }else if(video){
-   const player=document.createElement('video')
+  }else if(video||ext==='webm'||ext==='wav'){
+   const player=document.createElement(ext==='wav'?'audio':'video')
+   if(video)directOptions(box,player,f,opts.signal,()=>record(t.id,'download'))
    player.controls=true;player.style.maxWidth='100%';player.src=resultUrl
    $('preview').append(player)
-  }else if(['txt','md','csv','json'].includes(ext)){
+  }else if(['txt','md','csv','json','js','css'].includes(ext)){
    const pre=document.createElement('pre');pre.textContent=await f.slice(0,26000).text();if(v!==version)return;
    if(f.size>26000)pre.textContent+='\n… Download for the full result.';
    $('preview').append(pre)
-  }else if(['jpg','png','webp','bmp'].includes(ext)){
+   const copy=document.createElement('button')
+   copy.className='secondary';copy.textContent='Copy result'
+   copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(await f.text());copy.textContent='Copied ✓'}
+    catch{copy.textContent='Select text and copy manually'}
+   }
+   box.querySelector('.actions').prepend(copy)
+  }else if(['jpg','png','webp','bmp','svg'].includes(ext)){
    const im=new Image();im.src=resultUrl;im.alt='Output preview';$('preview').append(im)
   }else if(ext==='pdf'&&t.id!=='lock'){
    async function show(i){
@@ -336,11 +350,11 @@ async function execute(){
    show(editing?.page||0)
   }
   box.scrollIntoView({block:'start',behavior:'smooth'})
- }catch(e){if(v===version){record(t.id,'failed');err(video&&opts.signal.aborted?Error('Download canceled or timed out.'):e)}}
+ }catch(e){if(v===version){record(t.id,'failed');err(media&&opts.signal.aborted?Error('Operation canceled or timed out.'):e)}}
  finally{
   clearTimeout(timer)
   if(v===version){
-   if(video){$('cancelVideo').hidden=true;videoRequest=null}
+   if(media)$('cancelVideo').hidden=true
    busy(false)
   }
  }
@@ -355,7 +369,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=7b00dc1e5804');
+ const res=await fetch('./catalog.json?v=c5c822c8009d');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();
