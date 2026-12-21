@@ -100,7 +100,7 @@ export function guide(t,catalog,esc,links=false){
   docedit:'Click text, type and press Enter. For pictures, choose Scan text for English or use Select area to mark a word manually.',
   sheetedit:'Choose a sheet and click a cell. Type a new value and press Enter. Formulas stay read-only.',
   pptedit:'Click slide text, type and press Enter. For a picture, use Scan text or drag around a word with Select area.',
-  video:'Choose Check available qualities for a public post. For a direct MP4 or WebM link, choose Check video.'
+  video:'Choose Online for Render or Local for your desktop helper, then check available qualities. For a direct MP4 or WebM link, choose Check video.'
  }
  const steps=[
   [input?'Choose '+(t.many?'your files':'a file'):video?'Paste the video link':'Enter your details',input?'Select '+input+' '+(t.many?'files':'from your device')+' or drag '+(t.many?'them':'it')+' into the upload area.':video?'Use a public post or direct HTTPS link for a video you own or have permission to save.':'Replace the sample values with your own information.'],

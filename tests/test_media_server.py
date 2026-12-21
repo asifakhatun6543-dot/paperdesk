@@ -9,6 +9,7 @@ from wsgiref.util import FileWrapper
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / 'services'), str(ROOT / 'dist')]
 import media_server as server
+import uvd_source
 
 
 class TestWebMedia(unittest.TestCase):
@@ -27,10 +28,14 @@ class TestWebMedia(unittest.TestCase):
     def test_selection_and_download(self):
         raw = (ROOT / 'dist/samples/demo.webm').read_bytes()
         def fake(body, folder, budget, logger):
-            if 'format' not in body:
-                return {'title': 'Test', 'formats': [{'id': '1', 'label': '144p · WEBM'}]}
+            self.assertEqual(body['format'], '1')
             (folder / 'clip.webm').write_bytes(raw)
             return {'saved': True}
+
+        def inspect(ydl, url, budget):
+            self.assertEqual(budget, server.MAX_BYTES)
+            return ({'title': 'Test', 'formats': [{'format_id':'1', 'height':144, 'ext':'webm'}]},
+                    [{'id':'1'}])
 
         def send(body, origin=server.SITE):
             payload = json.dumps(body).encode()
@@ -45,7 +50,7 @@ class TestWebMedia(unittest.TestCase):
                 if hasattr(output, 'close'):
                     output.close()
         data = {'url': 'https://youtu.be/abcdefghijk'}
-        with patch.object(server, 'process', fake):
+        with patch.object(uvd_source, 'process', fake), patch.object(uvd_source, 'inspect_video', inspect):
             self.assertEqual(send(data, 'https://example.org')[0], '403 Forbidden')
             self.assertEqual(json.loads(send(data)[1])['formats'][0]['id'], '1')
             self.assertEqual(send(dict(data, format='1')), ('200 OK', raw))
@@ -53,10 +58,10 @@ class TestWebMedia(unittest.TestCase):
         for cause, expected, text in [('http error 403', '422', 'declined access'),
                                       ('http error 429', '503', 'limiting online requests'),
                                       ('timed out', '504', 'did not respond')]:
-            def rejected(body, folder, budget, logger):
-                logger.seen.add(cause)
+            async def rejected(source, url):
+                source.logger.seen.add(cause)
                 raise ValueError('sensitive details')
-            with patch.object(server, 'process', rejected):
+            with patch.object(server.YtDlpSource, 'qualities', rejected):
                 status, reply = send(data)
                 self.assertTrue(status.startswith(expected))
                 self.assertIn(text, json.loads(reply)['error'])

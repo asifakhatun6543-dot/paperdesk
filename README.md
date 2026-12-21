@@ -45,6 +45,10 @@ Edited PDF pages are flattened. Complex layouts, fonts and graphics may change d
 
 Open [Video downloader](https://pdfwithlove.in/?tool=video) to save an authorized direct MP4 or WebM file. Its host must permit cross-origin downloads. Smaller WebM copies use real-time browser recording. Keep the tab visible. Codec support varies by browser.
 
+Choose **Online** to use Render or **Local** to keep social links on your own PC and the original platform. Local never switches to Render automatically. Download [PDFWITHLOVE-Local-Windows.zip](https://pdfwithlove.in/dist/PDFWITHLOVE-Local-Windows.zip), extract it, install 64-bit Python 3.12 and run Start.cmd. Allow the local connection in the new tab. Open http://127.0.0.1:8765/ on that computer to reconnect or use the standalone queue. Both modes require internet access for remote media.
+
+The Windows app and shared video source adapt [Universal Video Downloader](https://github.com/manishmakwana94/universal-video-downloader/tree/68d1daf4a101715be68cab78e5cf8392a790b5ce) under its MIT license in services/Universal-Video-Downloader.LICENSE. The public endpoint only exposes quality lookup and one download at a time per request. Queue and settings stay in the standalone app. To rebuild the Windows ZIP, extract the previous ZIP to a clean temporary directory and run `python scripts/package-video.py /path/to/VideoDownloader` followed by `node scripts/refresh-assets.mjs`.
+
 For public videos you are authorized to download from YouTube, Instagram or Facebook, the optional desktop helper runs locally. GitHub Pages serves the static files. Install Python 3.10 or newer, FFmpeg (including ffprobe) and Deno. From the repository root run
 
 ```sh

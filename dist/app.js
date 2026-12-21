@@ -1,4 +1,4 @@
-import {instructions,socialOptions,directOptions,hasVideoService,online} from './video.js?v=ad54585eecac'
+import {videoModes,mountVideoModes,socialOptions,directOptions,hasVideoService} from './video.js?v=ddfffb2b95d0'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=1f7c39122908'
 function pageMeta(tool){
@@ -10,7 +10,7 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=ea5e889ddedc'
+import {navigation,guide} from './guide.js?v=adc8e6cc41f6'
 import {platforms,videoSource} from './webfiles.js?v=cbd92af54f9f'
 import {translateUI} from './language.js?v=8ec89f12082b'
 import {browserJob} from './engine.js?v=bc4c7cb87330'
@@ -155,7 +155,7 @@ function err(e){
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,#localVideo,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,#localVideo,.videoModes button,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -185,8 +185,8 @@ function openTool(id){
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
- <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. ${online?'Check a public clip up to 15 minutes and 128 MiB. Checking a social link sends it to the PDFWITHLOVE video service on Render. The first check can take about a minute.':'For a social post, export your own upload or use yt-dlp on desktop.'}</p>${instructions}${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ <section class="panel">${id==='video'?videoModes():`<h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
+ ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. For social videos, check a public link or export your own upload below.</p>${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
@@ -213,6 +213,7 @@ function openTool(id){
  $('form').oninput=()=>{resetResult();setStatus()};
  if(id==='video'){
   const input=$('f-url')
+  mountVideoModes(input)
   input.placeholder='Paste a public video link (https://…)'
   input.required=true
   $('localVideo').onclick=()=>$('videoFile').click()
@@ -229,7 +230,7 @@ function openTool(id){
    let service
    try{service=videoSource(input.value).platform}catch{}
    document.querySelectorAll('details.service').forEach((row,i)=>row.open=!hasVideoService&&platforms[i]===service)
-   $('run').textContent=service?(hasVideoService?'Check available qualities':'Show '+service[0]+' options'):'Check video'
+   $('run').textContent=service?(hasVideoService?'Check available qualities':'Set up local helper'):'Check video'
   }
  }
  $('run').onclick=execute;
@@ -299,6 +300,13 @@ async function execute(source){
  }
  try{
   const platform=video&&!localFile&&videoSource(opts.url).platform
+  if(platform&&!hasVideoService){
+   const setup=$('helperSetup')
+   setup.open=true
+   setup.querySelector('a').focus({preventScroll:true})
+   setup.scrollIntoView({block:'center'})
+   return
+  }
   if(platform){
    await socialOptions(opts.url,$('out'),opts.signal,()=>record(t.id,'download'),platform)
    return

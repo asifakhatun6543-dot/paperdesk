@@ -1,5 +1,6 @@
 """Optional desktop companion for PDFWITHLOVE. Run with python video_helper.py."""
 import json
+import os
 import re
 import secrets
 import shutil
@@ -28,7 +29,7 @@ def validate(url):
 
 
 def allowed(info, *, incomplete=False):
-    if (info.get("age_limit") or 0) > 0 or info.get("availability") not in (None, "public", "unlisted"):
+    if (info.get("age_limit") or 0) > 0 or info.get("availability") not in (None, "public"):
         return "Restricted video"
     if info.get("is_live") or info.get("has_drm") or info.get("live_status") in ("is_upcoming", "is_live"):
         return "Protected or live media"
@@ -91,11 +92,8 @@ class HostedLog:
     error = warning
 
 
-def process(data, *, folder=None, budget=None, logger=None):
-    from yt_dlp import YoutubeDL
-    url = validate(data["url"])
-    destination = folder or DEST
-    opts = dict(noplaylist=True, playlistend=1, quiet=True, no_warnings=True, socket_timeout=15,
+def options(destination, budget, logger):
+    opts = dict(age_limit=0, ignoreconfig=True, noplaylist=True, playlistend=1, quiet=True, no_warnings=True, socket_timeout=15,
                 retries=1, extractor_retries=1, restrictfilenames=True, cachedir=False,
                 allowed_extractors=["youtube", "instagram", "facebook",
                                     "facebook:reel", "youtube:shorts"],
@@ -107,16 +105,31 @@ def process(data, *, folder=None, budget=None, logger=None):
                 raise ValueError("Media exceeds the server limit.")
         opts.update(max_filesize=budget, progress_hooks=[limit], quiet=True, noprogress=True,
                     logger=logger or HostedLog(), no_warnings=False)
+    elif logger:
+        opts.update(logger=logger, noprogress=True, no_warnings=False)
+    return opts
+
+
+def inspect_video(ydl, url, budget):
+    info = ydl.extract_info(url, download=False)
+    if not info:
+        raise ValueError("No public video found.")
+    if budget:
+        if info.get("availability") not in (None, "public") or (info.get("duration") or 0) > 900:
+            raise ValueError("Choose a short public clip.")
+        info["formats"] = [f for f in info.get("formats", []) if f.get("protocol") == "https"
+                           and (f.get("filesize") or f.get("filesize_approx") or 0) <= budget]
+    formats = choices(info, bool(shutil.which("ffmpeg") and (os.name == "nt" or shutil.which("ffprobe"))))
+    return info, formats
+
+
+def process(data, *, folder=None, budget=None, logger=None):
+    from yt_dlp import YoutubeDL
+    url = validate(data["url"])
+    destination = folder or DEST
+    opts = options(destination, budget, logger)
     with YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=False)
-        if not info:
-            raise ValueError("No public video found.")
-        if budget:
-            if info.get("availability") not in (None, "public") or (info.get("duration") or 0) > 900:
-                raise ValueError("Choose a short public clip.")
-            info["formats"] = [f for f in info.get("formats", []) if f.get("protocol") == "https"
-                               and (f.get("filesize") or f.get("filesize_approx") or 0) <= budget]
-        formats = choices(info, bool(shutil.which("ffmpeg") and shutil.which("ffprobe")))
+        info, formats = inspect_video(ydl, url, budget)
     if "format" not in data:
         return {"formats": formats, "title": str(info.get("title", "Video"))[:150]}
     key = data["format"]

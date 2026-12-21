@@ -1,4 +1,5 @@
 """Optional hosted yt-dlp endpoint. No login cookies, proxy URLs or saved library."""
+import asyncio
 import json
 import re
 import sys
@@ -8,7 +9,8 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from video_helper import SITE, HostedLog, process, validate
+from video_helper import SITE, HostedLog, validate
+from uvd_source import YtDlpSource
 
 MAX_BYTES = 128 * 1024 * 1024
 SLOTS = threading.BoundedSemaphore(2)
@@ -48,7 +50,7 @@ def app(env, respond):
         return [json.dumps(data).encode()]
 
     if env["PATH_INFO"] == "/health":
-        return reply("200 OK", {"ok": True})
+        return reply("200 OK", {"ok": True, "engine": "uvd"})
     if env.get("HTTP_ORIGIN") != SITE or env["PATH_INFO"] != "/video":
         return reply("403 Forbidden", {"error": "Use the PDFWITHLOVE site."})
     headers.append(("Access-Control-Allow-Origin", SITE))
@@ -74,13 +76,10 @@ def app(env, respond):
     try:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            result = process(dict(body, url=url), folder=root, budget=MAX_BYTES, logger=log)
+            source = YtDlpSource(root, MAX_BYTES, log)
             if "format" not in body:
-                return reply("200 OK", result)
-            outputs = [p for p in root.iterdir() if p.suffix in (".mp4", ".webm") and p.is_file()]
-            if len(outputs) != 1 or not 0 < outputs[0].stat().st_size <= MAX_BYTES:
-                raise ValueError()
-            file = outputs[0]
+                return reply("200 OK", asyncio.run(source.qualities(url)))
+            file = Path(asyncio.run(source.download(url, root, body["format"])))
             respond("200 OK", headers + [("Content-Type", "video/" + file.suffix[1:]),
                                          ("Content-Length", str(file.stat().st_size))])
             # On Linux, exiting the temporary directory unlinks the file.

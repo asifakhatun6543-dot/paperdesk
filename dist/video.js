@@ -3,25 +3,52 @@ import {canRecord,mediaOutput} from './media.js?v=7369c7ef57e3'
 
 // Set to the exact HTTPS origin of the deployed media service.
 const videoOrigin='https://pdfwithlove-video.onrender.com'
-// The helper chooses a new port and secret for each run. Keep the secret in
+// The helper chooses a fresh secret for each run. Keep the secret in
 // this tab's memory only. Never send it to a non-loopback address.
 const pair=location.hash.match(/^#helper=(\d{4,5})\.([\w-]{43})$/)
 if(pair)history.replaceState(null,'',location.pathname+location.search)
 const paired=pair&&location.origin==='https://pdfwithlove.in'&&+pair[1]>=1024&&+pair[1]<=65535
-export const online=!!videoOrigin&&!paired
-export const hasVideoService=online||!!paired
-export const instructions=`<details id="helperSetup" class="helperPanel">
- <summary>${paired?'Desktop session · yt-dlp':'Connect yt-dlp on desktop'}</summary>
- <p>For your own or authorized public videos on YouTube, Instagram and Facebook. No private, age-restricted, live or protected videos.</p>
- <ol><li>Install Python 3.10+ and run <code>python -m pip install -U "yt-dlp[default]"</code></li>
- <li>Install FFmpeg for separate sound and video, and Deno for YouTube.</li>
- <li><a href="${new URL('./video_helper.py?v=b73597962886',import.meta.url)}" download="video_helper.py">Download video_helper.py ↓</a> then run <code>python video_helper.py</code> in its folder.</li>
- <li>Paste the link in the new tab. Choose a quality to save in <b>Downloads/PDFWITHLOVE</b>. If pairing is blocked, use the local link printed in the terminal.</li></ol>
- <p>Keep the terminal open. Never share your session links. Stop with Ctrl+C. Use the platform export on mobile if a video is unavailable.</p>
-</details>`
+const modeParam=new URLSearchParams(location.search).get('mode')
+export let online=!!videoOrigin&&!paired&&modeParam!=='local'
+export let hasVideoService=online||!!paired
+const zip=new URL('./PDFWITHLOVE-Local-Windows.zip?v=ac2762bb5ab3',import.meta.url)
+const paths={online:'M6 19a5 5 0 0 1-1-9.9 7 7 0 0 1 13.6 1.1A4.5 4.5 0 0 1 18 19Z M12 10v6m-3-3 3 3 3-3',local:'M3 4h18v13H3z M8 21h8m-4-4v4'}
+export function videoModes(){
+ return `<div class="videoModes" role="group" aria-label="Download mode">
+ ${['online','local'].map((mode,i)=>`<button type="button" data-mode="${mode}" aria-pressed="${i?!online:online}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[mode]}"/></svg>${i?'Local':'Online'}</button>`).join('')}</div>
+ <div class="videoInfo" aria-live="polite">
+ <p id="onlineInfo" ${online?'':'hidden'}>Render checks public links and prepares your download. Up to 15 minutes and 128 MiB. The first check may take a minute.</p>
+ <div id="localInfo" ${online?'hidden':''}><p>${paired?'This tab uses your desktop helper. Keep its window open.':'Social links need a paired desktop helper.'} Your link stays off Render.</p>
+ <details class="helperPanel" id="helperSetup" ${paired?'':'open'}><summary>Universal Video Downloader · Windows</summary>
+ <a class="localZip" href="${zip}" download="PDFWITHLOVE-Local-Windows.zip">Download Windows helper ↓</a>
+ <ol><li>Install <a href="https://www.python.org/downloads/windows/" target="_blank" rel="noopener noreferrer">Python 3.12 (64-bit)</a>. Extract the ZIP.</li>
+ <li>Run <b>Start.cmd</b>. The first launch installs dependencies. Some YouTube links also need <a href="https://deno.com/" target="_blank" rel="noopener noreferrer">Deno</a>. Keep the window open.</li>
+ <li>Use the new PDFWITHLOVE tab. Allow the local connection if prompted, paste a link and choose a quality.</li></ol>
+ <p>Find your video in <b>Downloads/PDFWITHLOVE</b>. To reconnect, open <b>http://127.0.0.1:8765/</b> on that PC. Keep your pairing link private. Press Ctrl+C to stop.</p>
+ <a href="${new URL('./video_helper.py?v=fc582fc71de6',import.meta.url)}" download="video_helper.py">Standalone Python helper ↓</a>
+ </details></div></div>`
+}
+export function selectVideoMode(mode){
+ online=mode==='online'&&!!videoOrigin
+ hasVideoService=online||!!paired
+}
+export function mountVideoModes(input){
+ const buttons=document.querySelectorAll('.videoModes button')
+ for(const button of buttons)button.onclick=()=>{
+  if(button.getAttribute('aria-pressed')==='true')return
+  selectVideoMode(button.dataset.mode)
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b===button))
+  document.getElementById('onlineInfo').hidden=!online
+  document.getElementById('localInfo').hidden=online
+  const next=new URL(location.href)
+  next.searchParams.set('mode',button.dataset.mode)
+  history.replaceState(history.state,'',next)
+  input.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+}
 async function request(url,format,signal){
  const setup=document.querySelector('#helperSetup')
- if(!paired&&online){
+ if(online){
   const response=await fetch(videoOrigin+'/video',{method:'POST',signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',body:JSON.stringify({url:publicPostURL(url),format})})
   if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'The video service is unavailable. Try again later.')
   if(!format){
@@ -33,14 +60,15 @@ async function request(url,format,signal){
   if(!blob.size||!['video/mp4','video/webm'].includes(blob.type))throw Error('Video unavailable.')
   return {blob}
  }
+ if(!paired)throw Error('Start the desktop helper to use Local mode.')
  try{
   const r=await fetch('http://127.0.0.1:'+pair[1]+'/video',{method:'POST',signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-   headers:{'Content-Type':'application/json','X-PWL':pair[2]},body:JSON.stringify({url,format})})
+   headers:{'Content-Type':'application/json','X-PWL':pair[2]},body:JSON.stringify({url:publicPostURL(url),format})})
   const data=await r.json()
   if(!r.ok)throw Error(data.error||'Restart the desktop helper.')
   return data
  }catch(e){
-  if(e instanceof TypeError){setup.open=true;throw Error('Helper unavailable. Open the local link in the helper terminal or restart it.')}
+  if(e instanceof TypeError){if(setup)setup.open=true;throw Error('Helper unavailable. Open the local link in the helper terminal or restart it.')}
   throw e
  }
 }
@@ -56,13 +84,16 @@ function option(list,label,fn){
  list.append(btn)
 }
 export async function socialOptions(url,box,signal,record,platform){
+ if(!hasVideoService){
+  const setup=document.querySelector('#helperSetup')
+  if(setup){setup.open=true;setup.scrollIntoView({block:'nearest'})}
+  throw Error('Run Start.cmd and use the new Local tab to check this link.')
+ }
  let info,reason=''
- if(hasVideoService){
-  try{info=await request(url,undefined,signal)}
-  catch(error){
-   if(signal.aborted||paired)throw error
-   reason=error instanceof TypeError?'Could not connect to the video service. Please retry in a moment.':error.message
-  }
+ try{info=await request(url,undefined,signal)}
+ catch(error){
+  if(signal.aborted||!online)throw error
+  reason=error instanceof TypeError?'Could not connect to the video service. Please retry in a moment.':error.message
  }
  if(signal.aborted||!box.isConnected)return
  if(!info){
@@ -82,6 +113,7 @@ export async function socialOptions(url,box,signal,record,platform){
  box.innerHTML='<h2></h2><p class="hint">Choose a quality to save on this device.</p><div class="qualities"></div><small role="status"></small>'
  box.querySelector('h2').textContent=title
  for(const item of formats)option(box.querySelector('.qualities'),item.label,async message=>{
+  if(signal.aborted||!box.isConnected)return
   const download=new AbortController()
   const cancel=document.createElement('button')
   cancel.type='button'

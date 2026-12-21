@@ -51,3 +51,40 @@ test('Unavailable social media offers a real export action and no invented quali
  assert.match(box.querySelector('p').textContent,/No public clip/)
  assert.equal(box.querySelector('.qualities').children.length,0)
 })
+test('Unpaired Local mode does not send a post to Render',async t=>{
+ const mod=await import('../dist/video.js')
+ const box=frame()
+ t.mock.method(globalThis,'fetch',()=>assert.fail('unexpected request'))
+ mod.selectVideoMode('local')
+ assert.equal(mod.hasVideoService,false)
+ assert.match(mod.videoModes(),/PDFWITHLOVE-Local-Windows.zip/)
+ await assert.rejects(mod.socialOptions('https://youtu.be/YE7VzlLtp-4',box,new AbortController().signal,()=>{},platforms[0]),/Start.cmd/)
+ mod.selectVideoMode('online')
+ assert.equal(mod.online,true)
+})
+test('Paired quality check and save stay on loopback, token never goes online',async t=>{
+ const key='a'.repeat(43)
+ globalThis.location=new URL('https://pdfwithlove.in/?tool=video&mode=local#helper=8765.'+key)
+ globalThis.history={replaceState(a,b,path){assert.ok(!path.includes(key))}}
+ const mod=await import('../dist/video.js?paired')
+ assert.equal(mod.online,false)
+ const box=frame()
+ let saves=0
+ t.mock.method(globalThis,'fetch',async(target,opts)=>{
+  if(mod.online){
+   assert.match(target,/^https:\/\/pdfwithlove-video\.onrender\.com/)
+   assert.ok(!JSON.stringify(opts).includes(key))
+  }else{
+   assert.equal(target,'http://127.0.0.1:8765/video')
+   assert.equal(opts.headers['X-PWL'],key)
+  }
+  if(JSON.parse(opts.body).format)return Response.json({saved:true})
+  return Response.json({title:'Clip',formats:[{id:'18',label:'360p · MP4'}]})
+ })
+ const check=()=>mod.socialOptions('https://youtu.be/YE7VzlLtp-4',box,new AbortController().signal,()=>saves++,platforms[0])
+ await check()
+ await box.querySelector('.qualities').children[0].onclick()
+ assert.equal(saves,1)
+ mod.selectVideoMode('online')
+ await check()
+})

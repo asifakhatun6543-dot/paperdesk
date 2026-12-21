@@ -482,3 +482,12 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
 #ratingToast{position:fixed;z-index:10000;bottom:max(26px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;max-width:92vw;width:max-content;background:var(--ink);color:var(--panel);padding:14px 21px;border-radius:16px;box-shadow:0 10px 40px #211e5126;text-align:center;font-size:15px;font-weight:550;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){#ratingToast:not([hidden]){animation:pwlEnter .28s ease-out}}
 @media(max-width:370px){.rateSend button{min-width:0;flex:1;padding:0 10px}}
+
+/* Video downloader */
+.videoModes{display:flex;gap:5px;padding:5px;border:1px solid var(--line);background:var(--tile);border-radius:16px}
+.videoModes button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;min-height:44px;color:var(--muted);border-radius:12px;font-weight:650;transition:background .18s,color .18s}
+.videoModes button[aria-pressed=true]{background:#2559d2;color:#fff;box-shadow:0 3px 8px #164cbc26}
+.videoModes button:hover:not([aria-pressed=true]){color:var(--ink)}
+.videoInfo{margin:14px 0 20px;color:var(--muted);line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+.videoInfo .localZip{display:inline-flex;align-items:center;padding:10px 16px;margin:14px 0 4px;font-weight:650;border-radius:12px;background:#2559d2;color:white;text-decoration:none}
+.videoInfo .helperPanel{border-block:1px solid var(--line);padding-block:12px}

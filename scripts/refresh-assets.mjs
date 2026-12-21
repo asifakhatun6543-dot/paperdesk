@@ -10,7 +10,7 @@ function update(path, assets) {
   const before = read(path)
   let after = before
   for (const asset of assets) {
-    const hash = createHash('sha256').update(read('dist/' + asset)).digest('hex').slice(0, 12)
+    const hash = createHash('sha256').update(readFileSync(file('dist/' + asset))).digest('hex').slice(0, 12)
     const pattern = new RegExp('\\./' + asset.replaceAll('.', '\\.') + '(?:\\?v=[0-9a-f]+)?(?=["\'])', 'g')
     if (!after.match(pattern)) throw new Error('Missing reference to ' + asset + ' in ' + path)
     after = after.replace(pattern, './' + asset + '?v=' + hash)
@@ -22,7 +22,7 @@ function update(path, assets) {
 
 update('dist/qr.js',['assets/qrcode-generator.js','assets/jsqr.js'])
 update('dist/utilities.js',['assets/js-beautify.js','assets/papaparse.js','qr.js','media.js'])
-update('dist/video.js',['video_helper.py','media.js','webfiles.js'])
+update('dist/video.js',['PDFWITHLOVE-Local-Windows.zip','video_helper.py','media.js','webfiles.js'])
 update('dist/engine.js', ['utilities.js','targets.js','scan.js','markup.js','webfiles.js'])
 update('dist/workshop.js', ['feedback.js','scan.js','markup.js','sign.js','engine.js'])
 update('dist/footer.js', ['language.js'])
