@@ -1,6 +1,6 @@
-import {instructions,socialOptions,directOptions,hasVideoService,online} from './video.js?v=6fa27b666b55'
+import {instructions,socialOptions,directOptions,hasVideoService,online} from './video.js?v=8170472965d3'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=ebe80e643757'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=1f7c39122908'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -10,10 +10,10 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=52d6586a9a91'
-import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
+import {navigation,guide} from './guide.js?v=ea5e889ddedc'
+import {platforms,videoSource} from './webfiles.js?v=cbd92af54f9f'
 import {translateUI} from './language.js?v=8ec89f12082b'
-import {browserJob} from './engine.js?v=4eb823b940c3'
+import {browserJob} from './engine.js?v=bc4c7cb87330'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
 import {ic,toolIcon} from './icons.js?v=53459fc17849'
 const $=id=>document.getElementById(id);
@@ -126,7 +126,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=39e0815925ff')
+  const {workshop}=await import('./workshop.js?v=46d6f01fd789')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -181,12 +181,12 @@ function openTool(id){
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
- if(id==='video')notes=`<p class="hint">Use only links you have permission to download. The file host receives your request directly. No login or cookies are sent.</p>`
+ if(id==='video')notes=`<p class="hint">Save only your own videos or ones you have permission to download. No account cookies are sent.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
  <section class="panel"><h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2><div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. ${online?'Choose a public video under 15 minutes and 128 MB. Social links are sent to the video service when you check them.':'For a social post, export your own upload or use yt-dlp on desktop.'}</p>${instructions}${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ ${id==='video'?`<section class="panel"><h2>Download your own uploads</h2><p class="hint">Direct MP4 and WebM links work here if their host allows it. ${online?'Check a public clip up to 15 minutes and 128 MiB. Checking a social link sends it to the PDFWITHLOVE video service on Render. The first check can take about a minute.':'For a social post, export your own upload or use yt-dlp on desktop.'}</p>${instructions}${platforms.map(([name,,href,tip])=>`<details class="service"><summary>${name}</summary><p>${tip}</p><a href="${href}" target="_blank" rel="noopener noreferrer">Open ${name} ↗</a></details>`).join('')}</section>`:t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
@@ -213,7 +213,7 @@ function openTool(id){
  $('form').oninput=()=>{resetResult();setStatus()};
  if(id==='video'){
   const input=$('f-url')
-  input.placeholder='https://example.org/video.mp4'
+  input.placeholder='Paste a public video link (https://…)'
   input.required=true
   $('localVideo').onclick=()=>$('videoFile').click()
   $('videoFile').onchange=e=>{
@@ -228,7 +228,7 @@ function openTool(id){
   input.oninput=()=>{
    let service
    try{service=videoSource(input.value).platform}catch{}
-   document.querySelectorAll('details.service').forEach((row,i)=>row.open=platforms[i]===service)
+   document.querySelectorAll('details.service').forEach((row,i)=>row.open=!hasVideoService&&platforms[i]===service)
    $('run').textContent=service?(hasVideoService?'Check available qualities':'Show '+service[0]+' options'):'Check video'
   }
  }
@@ -292,7 +292,7 @@ async function execute(source){
  if(media){
   const controller=videoRequest=new AbortController()
   opts.signal=controller.signal
-  if(video)timer=setTimeout(()=>controller.abort(),120000)
+  if(video)timer=setTimeout(()=>controller.abort(),180000)
   opts.progress=n=>{if(v===version)setStatus('Recording · '+n+'% · Keep this tab visible','busy')}
   $('cancelVideo').hidden=false
   $('cancelVideo').onclick=()=>controller.abort()
@@ -375,14 +375,14 @@ async function execute(source){
 
 function showHelp(){
  $('info').innerHTML=`<h2>PDFWITHLOVE for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
- <p>The website loads the tools over the internet. Your browser processes documents on this device. Direct video downloads contact the host of the link you enter. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
+ <p>The website loads the tools over the internet. Your browser processes documents on this device. Direct video downloads contact the file host. Social links are checked by our video service or the paired desktop app. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
  <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=c5c822c8009d');
+ const res=await fetch('./catalog.json?v=2c24ebb139d0');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();

@@ -84,3 +84,15 @@ export async function directVideo(value,signal){
  if(!ext||blob.size<128)throw Error('The response is not a recognized MP4 or WebM file.')
  return new File([blob],'pdfwithlove-video.'+ext,{type:'video/'+ext})
 }
+
+// Social checks only need the public post path and, for watch links, the video ID.
+// Do not forward user tracking codes, access parameters or fragments to the service.
+export function publicPostURL(value){
+ const {url,platform}=videoSource(value)
+ if(!platform||url.port)throw Error('Use the original public post URL.')
+ const video=url.searchParams.get('v')
+ url.hash=''
+ url.search=''
+ if(url.pathname.replace(/\/+$/,'')==='/watch'&&video)url.searchParams.set('v',video)
+ return url.href
+}

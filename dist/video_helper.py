@@ -3,6 +3,7 @@ import json
 import re
 import secrets
 import shutil
+import sys
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -64,6 +65,32 @@ def choices(info, merge):
     return [result[h] for h in sorted(result, reverse=True)]
 
 
+class HostedLog:
+    """Log categories instead of raw provider errors containing video IDs or URLs."""
+    def __init__(self):
+        self.seen = set()
+
+    def debug(self, message):
+        pass
+
+    def warning(self, message):
+        text = message.lower()
+        code = next((tag for tag in (
+            'age-restricted', 'sign in', 'private video', 'http error 429', 'http error 403',
+            'http error 400', 'http error 500', 'http error 502', 'certificate verify failed',
+            'timed out', 'name resolution', 'network is unreachable', 'connection refused',
+            'connection reset', 'remote end closed', 'unable to download webpage',
+            'no supported javascript runtime', 'challenge solving failed',
+            'failed to extract any player response', 'no video formats', 'unavailable',
+            'requested format is not available'
+        ) if tag in text), 'provider error')
+        if code not in self.seen:
+            self.seen.add(code)
+            print('Video service:', code, file=sys.stderr, flush=True)
+
+    error = warning
+
+
 def process(data, *, folder=None, budget=None):
     from yt_dlp import YoutubeDL
     url = validate(data["url"])
@@ -78,7 +105,8 @@ def process(data, *, folder=None, budget=None):
         def limit(progress):
             if progress.get("downloaded_bytes", 0) > budget:
                 raise ValueError("Media exceeds the server limit.")
-        opts.update(max_filesize=budget, progress_hooks=[limit], quiet=True, noprogress=True)
+        opts.update(max_filesize=budget, progress_hooks=[limit], quiet=True, noprogress=True,
+                    logger=HostedLog(), no_warnings=False)
     with YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
         if not info:

@@ -1,6 +1,7 @@
 """Optional hosted yt-dlp endpoint. No login cookies, proxy URLs or saved library."""
 import json
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -81,7 +82,13 @@ def app(env, respond):
             # On Linux, exiting the temporary directory unlinks the file.
             # The open descriptor stays valid until the WSGI server finishes streaming it.
             return env["wsgi.file_wrapper"](file.open("rb"), 65536)
-    except Exception:
-        return reply("422 Unprocessable Entity", {"error": "No supported public file available. Try a shorter public video or use the platform’s export."})
+    except Exception as exc:
+        print("Video request failed:", type(exc).__name__, file=sys.stderr, flush=True)
+        error = "The platform did not provide a downloadable video. Check that it is public and unrestricted."
+        if isinstance(exc, ValueError) and str(exc) in ("Choose a short public clip.", "Media exceeds the server limit."):
+            error = "Choose a public clip up to 15 minutes and 128 MiB."
+        if "format" in body:
+            error = "That quality is unavailable. Check the link again or choose a smaller version."
+        return reply("422 Unprocessable Entity", {"error": error})
     finally:
         SLOTS.release()
