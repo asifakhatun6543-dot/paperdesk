@@ -1,12 +1,14 @@
 // Share the same copy between static landing pages and the running app.
-export const benefits='Processed locally on your device. 100% free. No sign-up or login required.'
+export const benefits='On-device · Free · No sign-up or login'
+export const quickLinks=[['compress','Compress PDF'],['pdfedit','Edit PDF'],['merge','Merge PDF'],['imgpdf','JPG to PDF'],['pdfdoc','PDF to Word'],['split','Split PDF']]
+export const quickNav='<nav class="popularLinks" aria-label="Popular PDF tools">'+quickLinks.map(([id,title])=>'<a href="/tools/'+id+'/">'+title+'</a>').join('')+'</nav>'
 export const homepage={
  title:'PDFWITHLOVE | Free PDF Editor, Compressor & Converter Online',
  description:'Edit, merge and compress PDFs or convert Word and PowerPoint to PDF. '+benefits,
  heading:'Free online PDF tools',
  intro:'Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.'
 }
-export const promiseFor=t=>t?.id==='video'?'Free with no PDFWITHLOVE login. Your browser contacts the video host directly.':benefits
+export const promiseFor=t=>t?.id==='video'?'Free · No login · Connects to video host':benefits
 const names={
  alternate:'Interleave Two PDF Files Online Free', blank:'Insert a Blank PDF Page Online Free',reverse:'Reverse PDF Page Order Free',
  cut:'Split Two-Page PDF Spreads Online Free',evenodd:'Separate Odd and Even PDF Pages Free',

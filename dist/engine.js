@@ -1139,7 +1139,21 @@ async function slideLayout(doc,W,H,z,links){
   if(image)pictures.push({image,slot:refs.indexOf(first(x,'a:blip')),overlay:['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(first(x,'p:cNvPr'),'name')),x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||H})
  }
  const ps=all(doc,'a:p')
- return {pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
+ const tables=[]
+ for(const frame of all(doc,'p:graphicFrame')){
+  const table=first(frame,'a:tbl')
+  if(!table)continue
+  const pos=first(frame,'a:off'),box=first(frame,'a:ext')
+  tables.push({
+   x:+at(pos,'x')/12700||0,y:+at(pos,'y')/12700||0,w:+at(box,'cx')/12700||W,h:+at(box,'cy')/12700||0,
+   widths:all(table,'a:gridCol').map(c=>+at(c,'w')/12700),
+   rows:all(table,'a:tr').map(row=>({height:+at(row,'h')/12700,cells:all(row,'a:tc').map(cell=>({
+    fill:colorOf(at(first(child(child(cell,'a:tcPr'),'a:solidFill'),'a:srgbClr'),'val')),
+    ps:all(cell,'a:p').map(p=>ps.indexOf(p))
+   }))}))
+  })
+ }
+ return {tables,pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
   const pos=first(shape,'a:off'),box=first(shape,'a:ext'),pr=first(shape,'a:defRPr')
   return {x:pos?+at(pos,'x')/12700:40,y:pos?+at(pos,'y')/12700:40+80*j,w:+at(box,'cx')/12700||W-80,h:+at(box,'cy')/12700||60,size:+at(pr,'sz')/100||(j?18:30),bold:at(pr,'b')==='1',color:colorOf(at(first(pr,'a:srgbClr'),'val')),ps:all(shape,'a:p').map(p=>ps.indexOf(p))}
  })}

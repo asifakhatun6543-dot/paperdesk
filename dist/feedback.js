@@ -13,7 +13,7 @@ export function feedback(tool,esc,id){
   <div class="rateLine"><h2>How was ${esc(tool)}?</h2><fieldset aria-label="Rate this tool">${stars}</fieldset></div>
   <div class="rateNote" hidden><strong role="status"></strong><label>Leave a message <small>(optional)</small><textarea maxlength="400" rows="3" placeholder="What worked well? What could we improve?"></textarea></label>
   <div class="rateSend"><small>${supportEmail?'Review and send from your email app.':'Opens a public GitHub issue draft. Review before posting.'} Leave out personal information.</small><a class="primary" target="_blank" rel="noopener noreferrer">${supportEmail?'Open email draft':'Review on GitHub'} ↗</a></div></div>
-  <div class="askLine"><span>Need any more help?</span> <a href="/?from=${encodeURIComponent(id)}#contact">Contact us →</a></div>
+  <div class="askLine"><span>Need any more help?</span> <a href="/contact-us/?from=${encodeURIComponent(id)}">Contact us →</a></div>
  </section>`
 }
 function update(e){

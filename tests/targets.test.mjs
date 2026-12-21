@@ -44,6 +44,6 @@ test('All published tool descriptions match the app and show the privacy terms',
   assert.ok(html.includes('name="description" content="'+description+'"'),tool.id)
   assert.ok(html.includes('<p>'+summary+'</p>'),tool.id)
   assert.ok(html.includes('<small class="benefits">'+promiseFor(tool)+'</small>'))
-  if(tool.id!=='video')assert.match(description,/locally on your device. 100% free. No sign-up or login required/)
+  if(tool.id!=='video')assert.match(description,/On-device · Free · No sign-up/)
  }
 })

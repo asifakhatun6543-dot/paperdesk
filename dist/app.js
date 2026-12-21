@@ -1,5 +1,5 @@
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=7c5a0d6d3eaa'
+import {homepage,searchMeta,benefits,promiseFor,quickNav} from './search-meta.js?v=89dedd62ff24'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -8,11 +8,11 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact} from './feedback.js?v=a35db5de6685'
-import {navigation,guide} from './guide.js?v=3bf772fa3e55'
+import {contactPanel,mountContact} from './feedback.js?v=343b9fa0c786'
+import {navigation,guide} from './guide.js?v=d43d5f2a9ee1'
 import {platforms,videoSource} from './webfiles.js?v=6d4d351355c5'
-import {translateUI} from './language.js?v=5d15d29cbd22'
-import {browserJob} from './engine.js?v=8663c613923d'
+import {translateUI} from './language.js?v=db7f2918c118'
+import {browserJob} from './engine.js?v=2ca3998f4633'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=ec8fa9d72795'
 import {ic,toolIcon} from './icons.js?v=cc3122d00c05'
 const $=id=>document.getElementById(id);
@@ -82,7 +82,7 @@ function draw(){
  if(!query&&group==='History')return activityScreen()
  const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
  const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
- <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
+ ${quickNav}<div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
  const cards=items.map(t=>`<article class="card"><button class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></button>${star(t)}</article>`).join('');
  const title=query?'Search results':group;
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=611f81d0f49b')
+  const {workshop}=await import('./workshop.js?v=6d5da22cd478')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})

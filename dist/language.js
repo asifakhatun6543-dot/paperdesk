@@ -8,6 +8,7 @@ export function setLanguage(value){
  document.dispatchEvent(new Event('paperdesk-language'))
 }
 const labels={
+ 'Text boxes':'टेक्स्ट बॉक्स','On-device · Free · No sign-up or login':'आपके डिवाइस पर · मुफ़्त · लॉगिन नहीं',
  'Free online PDF tools':'मुफ़्त ऑनलाइन PDF टूल','Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.':'PDF एडिट करें, साइन करें, जोड़ें और कंप्रेस करें। ब्राउज़र में Word, Excel और PowerPoint फ़ाइलें बदलें।',
  'Contact us':'संपर्क करें','Contact us →':'संपर्क करें →','Report a bug':'समस्या बताएँ','Next step →':'अगला चरण →',
  'HTML to PDF':'HTML से PDF','PDF to HTML':'PDF से HTML','Direct video downloader':'सीधा वीडियो डाउनलोड',
@@ -24,6 +25,9 @@ const labels={
 }
 Object.assign(labels,{'Compress':'आकार घटाएँ','Editor':'एडिटर','Convert tools':'रूपांतरण','How it works':'कैसे इस्तेमाल करें','Related tools':'संबंधित टूल','FAQ':'अक्सर पूछे जाने वाले सवाल'})
 const assamese={
+ 'For business':'ব্যৱসায়ৰ বাবে','For non-profits':'অলাভজনক সংস্থাৰ বাবে','For government':'চৰকাৰৰ বাবে',
+ 'Security':'সুৰক্ষা','Privacy policy':'গোপনীয়তা নীতি','Terms & conditions':'চৰ্তাৱলী','Storage policy':'সংৰক্ষণ নীতি',
+ 'Back to top':'ওপৰলৈ যাওক','Text boxes':'লিখনীৰ বাকচ','On-device · Free · No sign-up or login':'নিজৰ ডিভাইচত · বিনামূলীয়া · লগইন নালাগে',
  'Free online PDF tools':'বিনামূলীয়া অনলাইন PDF সঁজুলি','Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.':'PDF সম্পাদনা কৰক, স্বাক্ষৰ কৰক, একত্ৰিত কৰক আৰু আকাৰ কমাওক। ব্ৰাউজাৰতে Word, Excel আৰু PowerPoint ফাইল ৰূপান্তৰ কৰক।',
  'Contact us':'যোগাযোগ কৰক','Contact us →':'যোগাযোগ কৰক →','Report a bug':'সমস্যা জনাওক','Next step →':'পৰৱৰ্তী ধাপ →',
 'Home':'মুখ্য পৃষ্ঠা','All tools':'সকলো সঁজুলি','Favorites':'প্ৰিয়','History':'ইতিহাস','PDF pages':'PDF পৃষ্ঠা','PDF editing':'PDF সম্পাদনা','Convert':'ৰূপান্তৰ','Optimize':'অনুকূলন','Security':'সুৰক্ষা','Spreadsheets':'স্প্ৰেডশ্বীট','Images':'ছবি','Study & office':'অধ্যয়ন আৰু কাৰ্যালয়','Categories':'শ্ৰেণী','Document workshop':'নথিপত্ৰৰ কৰ্মশালা','Edit, convert and organize your files in one place.':'একেখন ঠাইতে আপোনাৰ ফাইল সম্পাদনা, ৰূপান্তৰ আৰু সংগঠিত কৰক।','Open file':'ফাইল খোলক','Try a sample':'নমুনা চাওক','Editors':'সম্পাদকসমূহ','Popular tools':'জনপ্ৰিয় সঁজুলি','Tool library':'সঁজুলিৰ সংগ্ৰহ','Tools':'সঁজুলি','Search tools or formats':'সঁজুলি বা ফৰ্মেট বিচাৰক','Search results':'অনুসন্ধানৰ ফলাফল','Popular':'জনপ্ৰিয়','Compress':'আকাৰ কমাওক','Editor':'সম্পাদক','Convert tools':'ৰূপান্তৰ','How it works':'ব্যৱহাৰৰ পদ্ধতি','Related tools':'সম্পৰ্কিত সঁজুলি','FAQ':'সঘনাই সোধা প্ৰশ্ন','Language':'ভাষা','Company':'কোম্পানী','Solutions':'সমাধান','Legal':'আইনী তথ্য','About us':'আমাৰ বিষয়ে','PDF editor':'PDF সম্পাদক','Word editor':'Word সম্পাদক','Excel editor':'Excel সম্পাদক','Excel cell editor':'Excel কোষ সম্পাদক','PowerPoint editor':'PowerPoint সম্পাদক','Merge PDF':'PDF একত্ৰিত কৰক','Compress PDF':'PDF আকাৰ কমাওক','Split PDF':'PDF বিভাজন কৰক','HTML to PDF':'HTML ৰ পৰা PDF','PDF to HTML':'PDF ৰ পৰা HTML','Word to PDF':'Word ৰ পৰা PDF','PDF to Word':'PDF ৰ পৰা Word','Choose a file':'ফাইল বাছক','Choose files':'ফাইল বাছক','Source file':'মূল ফাইল','Settings':'ছেটিংছ','Output':'ফলাফল','Back':'উভতি যাওক','Download':'ডাউনলোড','Open':'খোলক','Draw':'আঁকক','Image':'ছবি','Date':'তাৰিখ','Erase':'মচক','Edit text':'লিখনি সম্পাদনা','Add text':'লিখনি যোগ কৰক','Sign ▾':'স্বাক্ষৰ ▾','Local processing':'স্থানীয় প্ৰক্ৰিয়াকৰণ','Files stay on your device':'ফাইল আপোনাৰ ডিভাইচতে থাকে'
@@ -32,7 +36,7 @@ const original=new WeakMap()
 // Only translate known interface text. Leave files, user inputs and editable content alone.
 export function translateUI(){
  document.documentElement.lang=current
- const selector='#contactHeading,.askLine a,.bugShortcut,.contactActions .primary,.wide button,.wide button>span,.wide h3,.wide summary,.learn h2,.learn h2 span,.startdesk h1,.startdesk button,.worktitle h1,.panel h2,.panel button,.drop strong,.modes button,.bar button span,#nav .navitem,#nav .kicker,#local span,#local small,#crumb,#crumb b,.hero h1,.hero p,.heroactions button,.sec h2,.editorlink strong,.editorlink small,.launch strong,.intro h1,.segment button,.empty button,.seeall,.art ~ h1,.art ~ p,.art ~ a,.art ~ form button'
+ const selector='#boxes,.benefits,.openpanel small,#contactHeading,.askLine a,.bugShortcut,.contactActions .primary,.wide button,.wide button>span,.wide h3,.wide summary,.learn h2,.learn h2 span,.startdesk h1,.startdesk button,.worktitle h1,.panel h2,.panel button,.drop strong,.modes button,.bar button span,#nav .navitem,#nav .kicker,#local span,#local small,#crumb,#crumb b,.hero h1,.hero p,.heroactions button,.sec h2,.editorlink strong,.editorlink small,.launch strong,.intro h1,.segment button,.empty button,.seeall,.art ~ h1,.art ~ p,.art ~ a,.art ~ form button'
  for(const el of document.querySelectorAll(selector)){
   for(const node of el.childNodes){
    if(node.nodeType!==3)continue

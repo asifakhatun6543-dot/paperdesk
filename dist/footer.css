@@ -34,16 +34,23 @@ footer.pd-footer{background:radial-gradient(ellipse at 2% 0,#332d58 0,transparen
 .pd-select svg{position:absolute;top:13px;left:11px;width:17px;height:17px;pointer-events:none}
 .pd-select select{display:block;color-scheme:dark;font:inherit;color:white;background:#28293e;width:100%;border:1px solid #52526a;border-radius:11px;padding:0 6px 0 35px;height:44px;cursor:pointer}
 .pd-footer :focus-visible,.pd-dialog :focus-visible{outline:3px solid #a99bfd;outline-offset:3px}
-dialog.pd-dialog{box-sizing:border-box;width:min(92vw,510px);max-height:85dvh;padding:28px;margin:auto;border:1px solid #dedbed;border-radius:20px;background:white;color:#25253c;text-align:left;font:16px/1.65 system-ui,sans-serif;box-shadow:0 25px 90px #10102540}
-.pd-dialog::backdrop{background:#11132999;backdrop-filter:blur(4px)}
-.pd-dialog h2{font-size:24px;color:inherit;margin:0 36px 16px 0;line-height:1.35}
-.pd-dialog form{float:right;display:block;margin:0;padding:0;border:none;box-shadow:none;background:none}
-.pd-dialog form button{display:block;border-radius:50%;color:#47369e;background:#efecff;border:none;font:24px/32px system-ui;width:34px;height:34px;margin:0;padding:0;cursor:pointer}
-.pd-dialog details{border-top:1px solid #8887a550;padding:14px 0}
-.pd-dialog summary{cursor:pointer;font-weight:600}
-.pd-dialog details p{margin:10px 0 0;color:inherit}
-.pd-dialog a{color:#5041ab;margin-top:8px}
-.pd-dialog a:hover{text-decoration:underline}
-[data-theme=dark] .pd-dialog{background:#202136;color:#f5f4ff;border-color:#393a51}
-[data-theme=dark] .pd-dialog a{color:#c3baff}
 @media(max-width:600px){.pd-links{font-size:13px;gap:22px 13px}.pd-links a,.pd-links button{gap:7px;min-height:42px}.pd-tile{width:23px;height:23px;border-radius:7px}.pd-links h2{margin-bottom:7px}.pd-select select{padding-left:30px}.pd-select svg{left:8px}.pd-base{gap:7px}}
+footer.pd-footer{background:#0d0e14}
+.pd-footer .pd-base{display:block;text-align:center;margin-top:40px;border-top:1px solid #ffffff1a;padding:clamp(48px,6vw,88px) 0 clamp(40px,5vw,70px);color:#a5a6b4}
+.pd-base p{font:italic clamp(21px,2.3vw,34px)/1.45 Georgia,serif;letter-spacing:-.018em;color:#ededf5;margin:0 auto 22px;text-wrap:balance}
+.pd-base>div{display:flex;align-items:center;gap:.55em;justify-content:center;flex-wrap:wrap;font-size:clamp(14px,1.5vw,21px);line-height:1.4}
+.pd-base>div span{color:#585967}
+.pd-base>div svg{width:1.1em;height:1.55em}
+.pd-base small{display:block;letter-spacing:.17em;font-size:clamp(11px,1.1vw,15px);margin-top:30px;color:#9394a6}
+.pd-base small b{color:#f9f9ff}
+button.toTop{position:fixed;z-index:19;right:clamp(15px,2.5vw,34px);bottom:calc(20px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff3b;color:white;background:linear-gradient(150deg,#4287ff,#1555df);box-shadow:0 7px 22px #124be252}
+button.toTop[hidden]{display:none}
+button.toTop svg{width:23px;height:23px}
+button.toTop:focus-visible{outline:3px solid #8bbfff;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ button.toTop{transition:transform .2s}
+ button.toTop:hover{transform:translateY(-4px)}
+ .pd-base svg{animation:pdHeart 4s ease-in-out infinite}
+ @keyframes pdHeart{40%,60%{transform:rotate(0)}50%{transform:rotate(12deg) scale(1.12)}}
+}
+body.working:not(:has(.startdesk)) .toTop{display:none}

@@ -8,6 +8,7 @@ test('Each guide provides three steps, related destinations and FAQ',()=>{
  for(const t of tools){
   const html=guide(t,tools,String)
   assert.equal(html.match(/<article>/g).length,3)
+  assert.ok(html.indexOf('class="gratitude"')>html.lastIndexOf('</details>'))
   assert.equal(html.match(/<details>/g).length,4)
   const links=[...html.matchAll(/data-open="([^"]+)"/g)].map(m=>m[1])
   assert.equal(new Set(links).size,4)
@@ -53,7 +54,7 @@ test('Feedback link keeps message inside the draft and preserves special charact
 
 test('Support form receives the current tool, with private fields excluded from GitHub',async()=>{
  const {supportDraft,contactPanel}=await import('../dist/feedback.js')
- for(const tool of tools)assert.ok(guide(tool,tools,String,true).includes('/?from='+tool.id+'#contact'))
+ for(const tool of tools)assert.ok(guide(tool,tools,String,true).includes('/contact-us/?from='+tool.id))
  assert.match(contactPanel(),/Report a bug/)
  const report={name:'Private Visitor',email:'test@example.org',tool:'PDF editor',subject:'Report a bug',message:'Step 1 & step 2'}
  const draft=new URL(supportDraft(report))

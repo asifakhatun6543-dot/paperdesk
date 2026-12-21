@@ -1,7 +1,7 @@
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=43e272782350'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
-import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=8663c613923d'
+import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=2ca3998f4633'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -35,7 +35,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
-  <small>Processed locally on your device. 100% free. No sign-up or login required.</small>
+  <small>On-device · Free · No login</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
   paintTheme()
   $('leave').onclick=()=>requestExit(close,true);translateUI()
@@ -84,7 +84,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   ${backButton()}<i></i>
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
   ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select>':''}
-  ${sheet?'':'<button id="findWords" type="button" title="Recognize English text in images">Scan text</button><button type="button" data-mode="region" title="Select image text manually">Select area</button>'}
+  ${sheet?'':'<button id="findWords" type="button" title="Recognize English text in images">Scan text</button><button type="button" data-mode="region" title="Select existing text or mark text in an image">Select area</button>'}
+  ${sheet?'':'<button type="button" id="boxes" aria-pressed="true" title="Show or hide text outlines">Text boxes</button>'}
   <div class="modes">${[['edit','edit',sheet?'Edit cell':'Edit text'],...(pdf?[['add','text','Add text']]:[]),['highlight','high','Highlight'],['pen','pen','Draw'],['erase','undo','Erase'],['image','image','Image'],['check','check','Check'],['cross','close','Cross'],['blank','rect','Blankout'],['sticky','text','Sticky'],['watermark','text','Watermark'],['date','history','Date'],['sign','pen','Sign ▾']].map(([id,icon,title])=>`<button data-mode="${id}">${ic(icon,17)}${title}</button>`).join('')}
   <select aria-label="Shape" id="shapePick"><option value="">Shape</option><option value="circle">Circle</option><option value="rect">Rectangle</option><option value="arrow">Arrow</option><option value="line">Line</option></select>
   <input type="file" accept="image/png,image/jpeg,image/webp" hidden id="addPic"></div>
@@ -117,7 +118,14 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
   translateUI()
-  if(!sheet)$('findWords').onclick=()=>scanPage()
+  if(!sheet){
+   $('findWords').onclick=()=>scanPage()
+   $('boxes').onclick=()=>{
+    state.showText=!state.showText
+    $('boxes').setAttribute('aria-pressed',String(state.showText))
+    $('paper').classList.toggle('showText',state.showText&&(editing()||mode==='region'))
+   }
+  }
   if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
   $('shapePick').onchange=e=>setMode(e.target.value||'select')
   $('shapePick').onpointerdown=e=>{
@@ -131,7 +139,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
    const m=b.dataset.mode
    if(mode===m)return setMode('select')
-   if(m==='region')state.showText=true
+   if(m==='region'){state.showText=true;$('boxes').setAttribute('aria-pressed','true')}
    if(m==='sign')return signature(img=>{stamp=img;setMode('sign')})
    if(m==='image')return $('addPic').click()
    if(m==='watermark'||m==='sticky')return editorDialog(root,m,(note,ink)=>{label=note;color=ink;setMode(m)})
@@ -192,7 +200,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(mode==='pen')color='#5846df'
   if(mode==='date')dateInk=null
   $('ink').value=mode==='blank'?'#000000':mode==='date'?paperInk(0,0):color
-  info(({region:'Drag tightly around a word in a picture, then type its replacement.',select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click text, a cell or a mark to erase. Drag over image text to remove it.',blank:state.kind==='pdf'?'Click text to fit a black box or drag to cover an area. Visual cover only.':'Drag to cover. Visual cover only.'})[mode]||'Click to place or drag to size.')
+  info(({region:'Drag over the words to edit. Keep the selection inside one cell or text box.',select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click text, a cell or a mark to erase. Drag over image text to remove it.',blank:state.kind==='pdf'?'Click text to fit a black box or drag to cover an area. Visual cover only.':'Drag to cover. Visual cover only.'})[mode]||'Click to place or drag to size.')
   toolbar();inspector();paint()
  }
  async function move(index){
@@ -246,12 +254,23 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(selected&&(!currentItem(selected)||changes()[selected]?.removed))selected=null
   toolbar();inspector();paint()
  }
- async function select(k){
+ async function select(k,offsets){
   if(!apply(false))return
   selected=k;picked=changes()[k]?.added?k:null;mode='edit';toolbar();inspector();await paint()
   if(!state||selected!==k)return
   const input=$('inlineValue')||$('content')
-  if(input&&!input.readOnly){input.focus({preventScroll:true});input.select();if(input.id==='inlineValue')input.scrollIntoView({block:'nearest',inline:'nearest'})}
+  if(input&&!input.readOnly){input.focus({preventScroll:true})
+   if(input.isContentEditable){
+    const range=document.createRange(),sel=getSelection()
+    range.selectNodeContents(input)
+    if(offsets&&input.firstChild?.nodeType===Node.TEXT_NODE){
+     const n=input.firstChild
+     range.setStart(n,Math.min(n.length,offsets[0]))
+     range.setEnd(n,Math.min(n.length,offsets[1]))
+    }
+    sel.removeAllRanges();sel.addRange(range)
+   }else input.select()
+   if(input.id==='inlineValue')input.scrollIntoView({block:'nearest',inline:'nearest'})}
   info(input?.readOnly?'Formula cells are read-only.':state.kind==='pdf'&&!$('inlineValue')?'Edit, then apply. Ctrl + Enter also works.':'Type directly. Press Enter or Apply changes to finish.')
  }
  function update(prop,value,inline=false){
@@ -263,9 +282,12 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(inline&&prop==='text')$('content').value=value
   if(item&&!inline){
    const field=$('inlineValue')
-   if(state.kind!=='pdf'&&!r.scan)item.textContent=draft.text||' '
+   if(state.kind!=='pdf'&&!r.scan&&!item.isContentEditable)item.textContent=draft.text||' '
    styleText(item,{...r,...draft})
-   if(field){if(prop==='text')field.value=value;styleText(field,{...r,...draft});field.onfocus()}
+   if(field){
+    if(prop==='text'){if(field.isContentEditable)field.textContent=value;else field.value=value}
+    styleText(field,{...r,...draft});field.onfocus?.()
+   }
   }
   toolbar()
   if(state.kind==='pdf'&&!$('inlineValue'))preview()
@@ -310,21 +332,54 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(r.bold!=null)node.style.fontWeight=r.bold?'bold':'normal'
   if(r.italic!=null)node.style.fontStyle=r.italic?'italic':'normal'
  }
+ // A native Office run remains in the paragraph flow. Its XML key stays
+ // unchanged even when a line wraps or only part of the run is selected.
  function textNode(key){
-  const r=editRecord(key),b=document.createElement('button')
-  b.type='button';b.dataset.item=key
+  const r=editRecord(key),native=!r.scan&&['docx','pptx'].includes(state.kind)
+  const b=document.createElement(native?'span':'button')
+  b.dataset.item=key
+  if(native){
+   b.tabIndex=0;b.setAttribute('role','button')
+   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(key)}}
+  }else b.type='button'
   b.textContent=r.text||' '
   b.className='piece'+(selected===key?' selected':'')+(changes()[key]?' revised':'')
   b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
   b.setAttribute('aria-label',(r.readonly?'Formula ':'Edit ')+(r.address?r.address+' ':'')+(r.text||'empty text').slice(0,80))
-  b.onclick=()=>select(key)
+  b.onclick=()=>{
+   const sel=getSelection()
+   const within=native&&sel&&!sel.isCollapsed&&sel.anchorNode===b.firstChild&&sel.focusNode===b.firstChild
+   select(key,within?[Math.min(sel.anchorOffset,sel.focusOffset),Math.max(sel.anchorOffset,sel.focusOffset)]:null)
+  }
   return b
+ }
+ function editOfficeRun(b,r){
+  b.id='inlineValue'
+  b.contentEditable='plaintext-only'
+  b.setAttribute('aria-label','Edit document text');b.setAttribute('role','textbox')
+  b.spellcheck=false;b.textContent=r.text
+  b.onclick=null
+  b.oninput=()=>update('text',b.textContent,true)
+  b.onbeforeinput=e=>{if(['insertParagraph','insertLineBreak'].includes(e.inputType)){e.preventDefault();apply()}}
+  b.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();apply()}
+  }
+  b.onpaste=e=>{
+   e.preventDefault()
+   const text=e.clipboardData.getData('text/plain').replace(/[\r\n]+/g,' ')
+   const sel=getSelection()
+   if(!sel.rangeCount||!b.contains(sel.anchorNode)||!b.contains(sel.focusNode))return
+   const range=sel.getRangeAt(0),node=document.createTextNode(text)
+   range.deleteContents();range.insertNode(node);range.setStartAfter(node);range.collapse(true)
+   sel.removeAllRanges();sel.addRange(range);b.oninput()
+  }
  }
  // Use a native field with its own selection, clipboard and input-method
  // support. Keep the original run in flow to preserve the surrounding layout.
  function inlineField(paper){
   const b=paper.querySelector('.piece.selected,.pdfHit.selected'),r=editRecord(selected)
   if(!b||!r||r.readonly||!editing())return
+  if(b.tagName==='SPAN')return editOfficeRun(b,r)
   const input=document.createElement('textarea')
   input.id='inlineValue';input.rows=1;input.value=r.text
   input.setAttribute('aria-label',r.address?'Edit cell '+r.address:'Edit document text')
@@ -423,7 +478,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    selected=null;inspector();await paint()
    if(s!==state||index!==s.index||s.scanning)return
   }
-  if(!auto)s.showText=true
+  if(!auto){s.showText=true;$('boxes').setAttribute('aria-pressed','true')}
 
   if(s.scanned.has(index)&&pageRows(s).length){setMode('edit');info('Select a detected word or drag with Select area.');return}
   s.scanning=true;updateScanUI()
@@ -545,6 +600,22 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     if(pic.overlay)im.className='priorMark'
     paper.append(im)
    }
+   for(const table of layout.tables){
+    const grid=document.createElement('table')
+    grid.className='slideTable'
+    Object.assign(grid.style,{left:table.x+'px',top:table.y+'px',width:table.w+'px',height:table.h+'px'})
+    for(const row of table.rows){
+     const tr=grid.insertRow()
+     if(row.height)tr.style.height=row.height+'px'
+     for(const [i,cell] of row.cells.entries()){
+      const td=tr.insertCell()
+      if(table.widths[i])td.style.width=table.widths[i]+'px'
+      if(cell.fill)td.style.backgroundColor=cell.fill
+      for(const n of cell.ps)td.append(paragraph(n))
+     }
+    }
+    paper.append(grid)
+   }
    for(const sh of layout.shapes){
     const node=document.createElement('div');node.className='shape'
     Object.assign(node.style,{top:sh.y+'px',left:sh.x+'px',width:sh.w+'px',fontSize:sh.size+'px',color:sh.color||'#202334',fontWeight:sh.bold?'bold':'normal'})
@@ -574,7 +645,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const scale=s.zoom*(sheet?1:Math.min(2.4,(box.clientWidth-(window.innerWidth<650?26:65))/W,ppt?(box.clientHeight-72)/H:Infinity))
   const az=Math.max(.12,scale)
   const redraw=()=>{
-   paper.replaceChildren();paper.className='page-'+s.kind+(s.showText&&editing()?' showText':'');paper.removeAttribute('style')
+   paper.replaceChildren();paper.className='page-'+s.kind+(s.showText&&(editing()||mode==='region')?' showText':'');paper.removeAttribute('style')
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
    if(reset){box.scrollTop=0;box.scrollLeft=0}
   }
@@ -759,13 +830,27 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   function officeHits(x,y,X,Y){
    const r=c.getBoundingClientRect(),sx=r.width/W,sy=r.height/H
-   const rows=Array.from(paper.querySelectorAll('button.piece'),node=>{
-    const box=node.getBoundingClientRect()
-    return {key:node.dataset.item,x:(box.left-r.left)/sx,y:(box.top-r.top)/sy,w:box.width/sx,h:box.height/sy}
-   })
-   const l=Math.min(x,X),t=Math.min(y,Y),b=Math.max(y,Y),right=Math.max(x,X)
-   const hits=rows.filter(a=>a.x<=right&&a.y<=b&&a.x+a.w>=l&&a.y+a.h>=t)
-   return right-l+b-t<5?hits.slice(-1):hits
+   const l=Math.min(x,X),t=Math.min(y,Y),bottom=Math.max(y,Y),right=Math.max(x,X)
+   const hits=[],point=right-l+bottom-t<5
+   function coords(box){return {x:(box.left-r.left)/sx,y:(box.top-r.top)/sy,w:box.width/sx,h:box.height/sy}}
+   const intersects=a=>a.x<=right&&a.y<=bottom&&a.x+a.w>=l&&a.y+a.h>=t
+   for(const node of paper.querySelectorAll('.piece[data-item]')){
+    const hit=Array.from(node.getClientRects(),coords).find(intersects)
+    if(!hit)continue
+    const result={...hit,key:node.dataset.item}
+    // A box around one word should not select the entire paragraph.
+    if(!point&&mode==='region'&&node.tagName==='SPAN'&&node.firstChild?.nodeType===3){
+     const range=document.createRange(),n=node.firstChild
+     for(const m of n.data.matchAll(/\S+/gu)){
+      range.setStart(n,m.index);range.setEnd(n,m.index+m[0].length)
+      if(Array.from(range.getClientRects(),coords).some(intersects)){
+       result.offsets=[result.offsets?.[0]??m.index,m.index+m[0].length]
+      }
+     }
+    }
+    hits.push(result)
+   }
+   return point?hits.slice(-1):hits
   }
   function eraseRows(hits){
    const next={...changes()}
@@ -915,7 +1000,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
      c.onpointermove=c.onpointerup=null;redraw(marks)
      if(hits.length){
       if(erasing)return eraseRows(hits)
-      if(hits.length===1||Math.abs(X-x)+Math.abs(Y-y)<5)return select(hits[0].key)
+      if(hits.length===1||Math.abs(X-x)+Math.abs(Y-y)<5)return select(hits[0].key,hits[0].offsets)
       // Multiple adjacent hits should remain independent editable cells.
       setMode('edit')
       info('Click one of the outlined words to edit it.')

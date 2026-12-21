@@ -1,6 +1,6 @@
-import {navigation,guide,badge} from './guide.js?v=3bf772fa3e55'
+import {navigation,guide,badge} from './guide.js?v=d43d5f2a9ee1'
 import {ic} from './icons.js?v=cc3122d00c05'
-import {translateUI} from './language.js?v=5d15d29cbd22'
+import {translateUI} from './language.js?v=db7f2918c118'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -40,6 +40,9 @@ async function load(){
   const t=byId.get(el.dataset.icon)
   if(t)el.innerHTML=badge(t,groups)
  }
+ const source=byId.get(new URLSearchParams(location.search).get('from'))
+ const mail=document.querySelector('.infoPage .mailLink')
+ if(mail&&source)mail.href+='?subject='+encodeURIComponent('Help with '+source.title)
  const single=byId.get(document.querySelector('main').dataset.tool)
  if(single)document.getElementById('instructions').innerHTML=guide(single,tools,html,true)
  translateUI()

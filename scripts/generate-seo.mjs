@@ -1,5 +1,7 @@
+import {pages} from './pages.mjs'
+import {article} from './page-layout.mjs'
 import {compressors,presets,sizeLabel} from '../dist/targets.js'
-import {homepage,searchMeta,benefits,promiseFor} from '../dist/search-meta.js'
+import {homepage,searchMeta,benefits,promiseFor,quickNav} from '../dist/search-meta.js'
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
@@ -21,10 +23,12 @@ const homeMeta=`<title>${esc(homepage.title)}</title>
 <meta name="description" content="${esc(homepage.description)}">
 ${social(homepage.title,homepage.description,base+'/')}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebSite',name:'PDFWITHLOVE',alternateName:'pdfwithlove.in',url:base+'/'})}</script>`
-const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small><a href="/tools/">Browse all tools</a></div></section>`
+const destinations=Object.keys(pages)
+const baseFooter='<footer data-nosnippet class="pd-footer"><a href="/tools/">All document tools</a>'+destinations.map(key=>'<a href="/'+key+'/">'+esc(pages[key][1])+'</a>').join('')+'</footer>'
+const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small>${quickNav}<a href="/tools/">Browse all tools</a></div></section>`
 for(const path of ['index.html','dist/index.html']){
  const html=readFileSync(join(root,path),'utf8')
- output(path,html.replace(/<title>[\s\S]*?(?=<link rel="canonical")/,homeMeta+'\n').replace(/<main id="main" aria-live="polite">[\s\S]*?<\/main>/,'<main id="main" aria-live="polite">'+intro+'</main>'))
+ output(path,html.replace(/<footer[^>]*class="pd-footer"[\s\S]*?<\/footer>/,baseFooter).replace(/<title>[\s\S]*?(?=<link rel="canonical")/,homeMeta+'\n').replace(/<main id="main" aria-live="polite">[\s\S]*?<\/main>/,'<main id="main" aria-live="polite">'+intro+'</main>'))
 }
 const shell=(title,description,canonical,body)=>`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -35,7 +39,12 @@ ${social(title,description,canonical)}
 <script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme==='dark'?'dark':'light'}catch{}</script>
 ${['style','design','appearance','polish','footer'].map(x=>'<link rel="stylesheet" href="/dist/'+x+'.css">').join('')}
 <script type="module" src="/dist/directory.js"></script><script type="module" src="/dist/footer.js"></script></head>
-<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}<footer data-nosnippet class="pd-footer"><a href="/tools/">All document tools</a> · <a href="/">Open workspace</a></footer></div></body></html>\n`
+<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`
+for(const id of destinations){
+ const [,title,lead]=pages[id]
+ if(!existsSync(join(root,'dist/photos',id+'.jpg')))throw Error('Missing page photo '+id)
+ output(id+'/index.html',shell(title+' | PDFWITHLOVE',lead,base+'/'+id+'/',article(id,tools,esc)))
+}
 for(const [alias,id] of [['htmltopdf','htmlpdf'],['pdftohtml','pdfhtml']]){
  const dest='/?tool='+id
  output(alias+'/index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${dest}"><link rel="canonical" href="${base}/tools/${id}/"><title>${esc(searchMeta(tools.find(t=>t.id===id)).title)}</title><meta name="description" content="${esc(searchMeta(tools.find(t=>t.id===id)).description)}"></head><body><a href="${dest}">Open converter</a></body></html>\n`)
@@ -70,5 +79,5 @@ const shelves=groups.map((g,i)=>{
 const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All document tools</h1><p>${tools.length} tools for PDFs, Office files, images and everyday work.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
 output('tools/index.html',shell('Free PDF, Word, Excel & Image Tools | PDFWITHLOVE','Browse '+tools.length+' tools for PDFs, Office documents and images. '+benefits,base+'/tools/',directory))
 // Each listed page received new search copy in this release. Keep dates tied to content changes.
-output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>2026-12-21</lastmod></url>').join('\n')+'\n</urlset>\n')
+output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...destinations.map(id=>base+'/'+id+'/'),...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>2026-12-21</lastmod></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')
