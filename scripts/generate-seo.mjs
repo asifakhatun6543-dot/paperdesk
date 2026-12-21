@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import {pages} from './pages.mjs'
 import {article} from './page-layout.mjs'
 import {compressors,presets,sizeLabel} from '../dist/targets.js'
@@ -30,7 +31,19 @@ for(const path of ['index.html','dist/index.html']){
  const html=readFileSync(join(root,path),'utf8')
  output(path,html.replace(/<footer[^>]*class="pd-footer"[\s\S]*?<\/footer>/,baseFooter).replace(/<title>[\s\S]*?(?=<link rel="canonical")/,homeMeta+'\n').replace(/<main id="main" aria-live="polite">[\s\S]*?<\/main>/,'<main id="main" aria-live="polite">'+intro+'</main>'))
 }
-const shell=(title,description,canonical,body)=>`<!doctype html>
+// Fingerprint shared public assets after refresh-assets has updated their imports.
+const assets=new Map()
+function versioned(html){
+ return html.replace(/\/dist\/([a-z-]+\.(?:js|css))(?:\?v=[a-f0-9]+)?(?=")/g,(_,name)=>{
+  if(!assets.has(name)){
+   const hash=createHash('sha256').update(readFileSync(join(root,'dist',name))).digest('hex').slice(0,12)
+   assets.set(name,'/dist/'+name+'?v='+hash)
+  }
+  return assets.get(name)
+ })
+}
+output('404.html',versioned(readFileSync(join(root,'404.html'),'utf8')))
+const shell=(title,description,canonical,body)=>versioned(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
@@ -39,7 +52,7 @@ ${social(title,description,canonical)}
 <script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme==='dark'?'dark':'light'}catch{}</script>
 ${['style','design','appearance','polish','footer'].map(x=>'<link rel="stylesheet" href="/dist/'+x+'.css">').join('')}
 <script type="module" src="/dist/directory.js"></script><script type="module" src="/dist/footer.js"></script></head>
-<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`
+<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`)
 for(const id of destinations){
  const [,title,lead]=pages[id]
  if(!existsSync(join(root,'dist/photos',id+'.jpg')))throw Error('Missing page photo '+id)

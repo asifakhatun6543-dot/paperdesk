@@ -30,3 +30,5 @@ update('dist/app.js', ['targets.js','search-meta.js','feedback.js','guide.js', '
 for (const path of ['index.html', 'dist/index.html']) {
   update(path, ['polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
 }
+// Refresh static pages only after fingerprinting all their dependencies.
+await import('./generate-seo.mjs')
