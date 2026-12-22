@@ -59,10 +59,12 @@ test('An aborted browser request never starts another download',async t=>{
  assert.equal(request.mock.callCount(),1)
 })
 test('The downloader displays an inline error without redirecting blocked posts',async t=>{
- const {extractPost}=await import('../dist/social-video.js')
- const requests=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('blocked')})
- await assert.rejects(extractPost('https://youtu.be/abcdefghijk',new AbortController().signal),/video service could not be reached/i)
- assert.equal(requests.mock.callCount(),1)
+ globalThis.location=new URL('https://pdfwithlove.in/?tool=video')
+ const {checkVideo}=await import('../dist/video.js')
+ t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('blocked')})
+ const box={hidden:true,isConnected:true}
+ await assert.rejects(checkVideo('https://youtu.be/abcdefghijk',box,new AbortController().signal,()=>assert.fail()),/YouTube link is unavailable/)
+ assert.equal(box.hidden,true)
 })
 test('Best HLS quality is ordered by resolution and then bandwidth',()=>{
  const info=playlist(master+'\n#EXT-X-STREAM-INF:BANDWIDTH=1600000,RESOLUTION=1280x720\n720hq.m3u8',base)
@@ -82,44 +84,4 @@ test('Cancelling a WebAssembly operation terminates its worker',async t=>{
  ac.abort()
  await assert.rejects(task,{name:'AbortError'})
  assert.ok(terminated)
-})
-
-test('Render sorts real video options, pairs audio and preserves native audio choices',async t=>{
- const {extractPost,getFile,getCover}=await import('../dist/social-video.js')
- const sample=readFileSync(new URL('../dist/samples/demo.webm',import.meta.url))
- const calls=[]
- t.mock.method(globalThis,'fetch',async(url,opts)=>{
-  assert.equal(opts.redirect,'error')
-  assert.equal(opts.cache,'no-store')
-  assert.equal(opts.credentials,'omit')
-  const input=JSON.parse(opts.body)
-  calls.push([url,input])
-  if(url.endsWith('extract'))return Response.json({title:'My clip',thumbnail:'thumb',formats:[
-   {token:'s',ext:'webm',kind:'both',height:144},
-   {token:'v',ext:'mp4',kind:'video',height:1080},
-   {token:'a',ext:'m4a',kind:'audio',bitrate:128},
-   {token:'x',ext:'mp4',has_drm:true,kind:'both',height:2160}]})
-  return new Response(sample,{headers:{'Content-Type':input.token==='thumb'?'image/png':'video/webm'}})
- })
- const s=new AbortController().signal
- const info=await extractPost('https://youtu.be/abcdefghijk?si=abc#link',s)
- assert.deepEqual(info.video.map(f=>f.label),['1080p','144p'])
- assert.deepEqual(info.video[0].tracks.map(x=>x.token),['v','a'])
- assert.deepEqual(info.audio.map(x=>x.ext),['m4a','mp3'])
- assert.equal(calls.length,1)
- assert.equal((await getCover(info.thumbnail,s)).type,'image/png')
- assert.equal((await getFile(info,info.video[1],s)).size,sample.length)
- assert.deepEqual(calls,[['https://serverless-ou3r.onrender.com/pwl/extract',{url:'https://youtu.be/abcdefghijk'}],
- ['https://serverless-ou3r.onrender.com/pwl/stream',{token:'thumb'}],
- ['https://serverless-ou3r.onrender.com/pwl/stream',{token:'s'}]])
-})
-test('Preview-only posts never offer invented download options',async()=>{
- const {options}=await import('../dist/social-video.js')
- const info=options({title:'Clip',notice:'preview_only',formats:[]})
- assert.deepEqual(info.video,[])
- assert.deepEqual(info.audio,[])
- assert.throws(()=>options({formats:[]}))
- const silent=options({formats:[{kind:'video',ext:'webm',token:'v',height:720}]})
- assert.equal(silent.video[0].silent,true)
- assert.equal(silent.audio.length,0)
 })

@@ -1,7 +1,6 @@
-import {extractPost,getFile,getCover} from './social-video.js?v=8ea52e876770'
-import {BrowserVideoSource} from './uvd.js?v=2c2f9b006789'
-import {videoSource} from './webfiles.js?v=07ab914e60a2'
-import {localVideoTask} from './video-wasm.js?v=676a6db6a977'
+import {BrowserVideoSource} from './uvd.js?v=76040071fb91'
+import {videoSource} from './webfiles.js?v=166f2b96d7dc'
+import {localVideoTask} from './video-wasm.js?v=00c117458cf6'
 import {canRecord,mediaOutput} from './media.js?v=7369c7ef57e3'
 
 // Discard old desktop pairing fragments without making a loopback request.
@@ -66,86 +65,14 @@ function choice(table,status,signal,record,make){
  return button
 }
 
-function videoStyles(){
- if(document.getElementById('videoStyles'))return
- const link=element('link')
- link.id='videoStyles'
- link.rel='stylesheet'
- link.href=new URL('./video.css?v=f9b447113aaa',import.meta.url).href
- document.head.append(link)
-}
-async function socialPicker(platform,value,box,signal,record,notice){
- videoStyles()
- const pending=element('div',null,'clipWaiting')
- pending.setAttribute('aria-hidden','true')
- pending.append(element('div'),element('div'),element('div'))
- box.replaceChildren(pending)
- box.hidden=false
- notice?.('Looking for video and audio formats…')
- const slow=setTimeout(()=>{if(!signal.aborted)notice?.('The video service is starting up. This can take a minute…')},8000)
- let info
- try{
-  info=await extractPost(value,signal)
- }catch(e){
-  if(pending.isConnected){box.hidden=true;pending.remove()}
-  throw e
- }finally{clearTimeout(slow)}
- if(signal.aborted||!pending.isConnected)return
- const head=element('div',null,'clipInfo'),caption=element('div')
- const seconds=info.duration
- const duration=seconds?[...(seconds>=3600?[Math.floor(seconds/3600)]:[]),Math.floor(seconds/60)%60,seconds%60].map((n,i)=>i?String(n).padStart(2,'0'):n).join(':'):''
- caption.append(element('small',[platform[0],duration].filter(Boolean).join(' · ')),element('h2',info.title))
- head.append(caption)
- if(info.thumbnail){
-  getCover(info.thumbnail,signal).then(blob=>{
-   if(signal.aborted||!head.isConnected)return
-   const url=URL.createObjectURL(blob),img=element('img'),link=element('a','Save thumbnail ↓','clipCover')
-   signal.addEventListener('abort',()=>URL.revokeObjectURL(url),{once:true})
-   img.alt=''
-   img.onerror=()=>{img.remove();link.remove();URL.revokeObjectURL(url)}
-   img.src=url
-   head.prepend(img)
-   link.href=url
-   link.download='thumbnail.'+blob.type.slice(6).replace('jpeg','jpg')
-   caption.append(link)
-  }).catch(()=>{}) // A missing preview must not block a download.
- }
- const tabs=element('div',null,'clipTabs'),pane=element('div'),status=element('div',null,'videoMessage')
- status.setAttribute('role','status')
- const actions=element('div')
- actions.append(tabs,pane)
- const modes=['video','audio'].filter(mode=>info[mode].length)
- function render(mode){
-  for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.mode===mode))
-  const table=grid()
-  table.setAttribute('aria-label',mode==='audio'?'Audio downloads':'Video downloads')
-  if(mode==='audio')table.tHead.rows[0].cells[0].textContent='Audio'
-  for(const [i,item] of info[mode].entries()){
-   const detail=[item.silent?'Video only':item.tracks.length===2?'With audio':item.convert?'Convert on device':'',
-    item.fps>30?item.fps+' fps':'',item.size?(item.size/1048576).toFixed(1)+' MB':''].filter(Boolean).join(' · ')
-   const action=choice(actions,status,signal,record,(s,progress)=>getFile(info,item,s,progress))
-   row(table,item.convert?'Convert':item.label,detail,item.ext,action,i===0&&!item.convert)
-  }
-  pane.replaceChildren(table)
-  if(info[mode].some(x=>x.convert||x.tracks.length===2))pane.append(element('p','Merging and MP3 conversion use your device. Keep this tab open.','hint'))
- }
- for(const mode of modes){
-  const tab=element('button',mode==='video'?'Video':'Audio')
-  tab.type='button'
-  tab.dataset.mode=mode
-  tab.onclick=()=>render(mode)
-  tabs.append(tab)
- }
- if(modes.length)render(modes[0])
- else actions.append(element('p',platform[0]+' provided a preview only. No downloadable audio or video was available. You can still choose a saved file above.','hint'))
- box.replaceChildren(head,actions,status)
- box.scrollIntoView({block:'nearest'})
-}
-
 export async function checkVideo(value,box,signal,record,notice){
  const {platform}=videoSource(value)
- if(platform)return socialPicker(platform,value,box,signal,record,notice)
- const info=await source.extract(value,signal,notice)
+ let info
+ try{info=await source.extract(value,signal,notice)}
+ catch(error){
+  if(signal.aborted||!platform)throw error
+  throw Error('This '+platform[0]+' link is unavailable in the browser. Try a direct MP4 or WebM URL.')
+ }
  if(signal.aborted||!box.isConnected)return
  if(info?.file)return info.file
  if(info){

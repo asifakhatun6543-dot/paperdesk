@@ -3,7 +3,7 @@ export function localVideoTask(job,signal,progress=()=>{}){
  return new Promise((resolve,reject)=>{
   if(signal?.aborted)return reject(signal.reason)
   if(typeof Worker==='undefined'||typeof WebAssembly==='undefined')return reject(Error('This feature requires browser WebAssembly support.'))
-  const worker=new Worker(new URL('./video-worker.js?v=272c33440a59',import.meta.url),{type:'module'})
+  const worker=new Worker(new URL('./video-worker.js?v=2ac15420922b',import.meta.url),{type:'module'})
   const timer=setTimeout(()=>finish(reject,Error('This operation took too long. Try a smaller file.')),job.operation==='parse'?90000:900000)
   function finish(callback,result){
    clearTimeout(timer)

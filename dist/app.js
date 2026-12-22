@@ -1,4 +1,4 @@
-import {checkVideo,directOptions} from './video.js?v=242c7967e2e9'
+import {checkVideo,directOptions} from './video.js?v=1645c260cb4a'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=2778cc627697'
 function pageMeta(tool){
@@ -12,7 +12,7 @@ function pageMeta(tool){
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
 import {navigation,guide} from './guide.js?v=d4b260c00f1c'
 import {translateUI} from './language.js?v=8ec89f12082b'
-import {browserJob} from './engine.js?v=a3e020389e6b'
+import {browserJob} from './engine.js?v=9bd66a88d259'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
 import {ic,toolIcon} from './icons.js?v=53459fc17849'
 const $=id=>document.getElementById(id);
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=1ba3be2e12d2')
+  const {workshop}=await import('./workshop.js?v=a2012dca4914')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -180,7 +180,7 @@ function openTool(id){
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
- if(id==='video')notes=`<div class="videoExtras"><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button">${ic('upload',16)} Use a file</button><button type="button" id="videoSample">${ic('play',16)} Try a sample</button></div><p class="hint">Use videos you own or have permission to save. Social links go to our Render service for a format check and streaming. Files are combined on your device.</p>`
+ if(id==='video')notes=`<div class="videoExtras"><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button">${ic('upload',16)} Use a file</button><button type="button" id="videoSample">${ic('play',16)} Try a sample</button></div><p class="hint">Use a video you own or have permission to save. Some sites restrict browser downloads.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':id==='video'?'videoWorkspace':''):''}">${src?input:''}
@@ -372,7 +372,7 @@ async function execute(source){
 
 function showHelp(){
  $('info').innerHTML=`<h2>PDFWITHLOVE for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
- <p>The website loads the tools over the internet. Your browser processes documents on this device. We send supported social post links to our Render service to find and stream available tracks. The browser handles other links and joins tracks locally. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
+ <p>The website loads the tools over the internet. Your browser processes documents on this device. Video links are checked directly by your browser, which contacts the source and its media hosts. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
  <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
