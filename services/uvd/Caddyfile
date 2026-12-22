@@ -1,0 +1,11 @@
+api.pdfwithlove.in {
+    request_body {
+        max_size 4096
+    }
+    reverse_proxy unix//run/pwl-video/http.sock {
+        header_up X-Forwarded-For {remote_host}
+        transport http {
+            response_header_timeout 165s
+        }
+    }
+}

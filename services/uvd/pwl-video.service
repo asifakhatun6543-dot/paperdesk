@@ -1,0 +1,40 @@
+[Unit]
+Description=PDFWITHLOVE public clip API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pwl-video
+Group=caddy
+WorkingDirectory=/opt/pwl-video
+StateDirectory=pwl-video
+StateDirectoryMode=0700
+RuntimeDirectory=pwl-video
+RuntimeDirectoryMode=0750
+Environment=PATH=/opt/pwl-video/env/bin:/usr/bin:/bin
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HOME=/tmp
+ExecStart=/opt/pwl-video/env/bin/python -m uvicorn bridge:api --uds /run/pwl-video/http.sock --no-access-log --proxy-headers --forwarded-allow-ips=* --limit-concurrency 40
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 198.18.0.0/15 224.0.0.0/3
+IPAddressAllow=127.0.0.53/32
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=1536M,mode=1777
+MemoryMax=3G
+TasksMax=96
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

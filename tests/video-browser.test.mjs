@@ -63,7 +63,7 @@ test('The downloader displays an inline error without redirecting blocked posts'
  const {checkVideo}=await import('../dist/video.js')
  t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('blocked')})
  const box={hidden:true,isConnected:true}
- await assert.rejects(checkVideo('https://youtu.be/abcdefghijk',box,new AbortController().signal,()=>assert.fail()),/YouTube link is unavailable/)
+ await assert.rejects(checkVideo('https://youtu.be/abcdefghijk',box,new AbortController().signal,()=>assert.fail()),/Video service unavailable/)
  assert.equal(box.hidden,true)
 })
 test('Best HLS quality is ordered by resolution and then bandwidth',()=>{
@@ -84,4 +84,30 @@ test('Cancelling a WebAssembly operation terminates its worker',async t=>{
  ac.abort()
  await assert.rejects(task,{name:'AbortError'})
  assert.ok(terminated)
+})
+test('Social posts use only the fixed API and download the selected public format',async t=>{
+ const {HostedVideoSource}=await import('../dist/hosted-video.js')
+ const service=new HostedVideoSource()
+ const signal=new AbortController().signal
+ const url='https://youtu.be/abcdefghijk'
+ const sample=readFileSync(new URL('../dist/samples/demo.webm',import.meta.url))
+ const calls=[]
+ t.mock.method(globalThis,'fetch',async(endpoint,opts)=>{
+  assert.equal(opts.credentials,'omit')
+  assert.equal(opts.redirect,'error')
+  assert.equal(opts.signal,signal)
+  calls.push([endpoint,JSON.parse(opts.body)])
+  if(endpoint.endsWith('/file'))return new Response(sample,{headers:{'content-type':'video/webm'}})
+  return Response.json({title:'Sample',formats:[
+   {format_id:'1',height:144,ext:'webm'},
+   {format_id:'2+3',height:720,ext:'mp4'},
+   {format_id:'4',height:1080,ext:'mp4',has_drm:true}
+  ]})
+ })
+ const info=await service.extract(url+'?si=private#fragment',signal)
+ assert.deepEqual(info.formats.map(f=>f.resolution),['720p','144p'])
+ await assert.rejects(service.download(info,'4',signal),/listed/)
+ const file=await service.download(info,'1',signal)
+ assert.equal(file.size,sample.length)
+ assert.deepEqual(calls,[['https://api.pdfwithlove.in/api/extract',{url}],['https://api.pdfwithlove.in/api/file',{url,format_id:'1'}]])
 })
