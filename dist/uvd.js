@@ -1,8 +1,8 @@
 // Browser adaptation of Universal Video Downloader's VideoSource and FormatInfo.
 // manishmakwana94/universal-video-downloader@68d1daf, MIT (services/Universal-Video-Downloader.LICENSE).
 // Use only media exposed to this origin by the host. Never execute a pasted page.
-import {localVideoTask} from './video-wasm.js?v=00c117458cf6'
-import {videoSource,publicPostURL,videoFile} from './webfiles.js?v=166f2b96d7dc'
+import {localVideoTask} from './video-wasm.js?v=676a6db6a977'
+import {videoSource,publicPostURL,videoFile} from './webfiles.js?v=07ab914e60a2'
 
 function resolve(value,base,sameOrigin=false){
  const url=new URL(value,base)

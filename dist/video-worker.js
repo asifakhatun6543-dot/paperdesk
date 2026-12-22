@@ -47,9 +47,13 @@ async function convert({files,operation,ext,height}){
   core.FS.writeFile(name,new Uint8Array(await file.arrayBuffer()),{canOwn:true})
   args.push('-protocol_whitelist','file','-format_whitelist','mov,matroska,webm,mpegts','-i',name)
  }
- args.push('-map','0:v:0','-map',files.length===2?'1:a:0':'0:a:0?','-map_metadata','-1')
+ if(operation==='audio'){
+  args.push('-map','0:a:0','-map_metadata','-1','-vn','-c:a','libmp3lame','-q:a','2')
+ }else{
+  args.push('-map','0:v:0','-map',files.length===2?'1:a:0':'0:a:0?','-map_metadata','-1')
+ }
  if(operation==='mux')args.push('-c','copy')
- else{
+ else if(operation!=='audio'){
   const target=height?String(Number(height)):'trunc(ih/2)*2'
   args.push('-vf','scale=-2:'+target,'-c:v','libx264','-threads','1','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k')
  }
@@ -63,7 +67,7 @@ async function convert({files,operation,ext,height}){
  if(core.exec(...args,output)!==0)throw Error('Media conversion failed')
  const bytes=core.FS.readFile(output)
  if(bytes.length<128)throw Error('Empty download')
- return new Blob([bytes],{type:'video/'+ext})
+ return new Blob([bytes],{type:operation==='audio'?'audio/mpeg':'video/'+ext})
 }
 self.onmessage=async({data})=>{
  try{

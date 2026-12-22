@@ -55,7 +55,11 @@ export function htmlDocument(body){
 const platforms=[
  ['YouTube',['youtube.com','youtu.be','youtube-nocookie.com']],
  ['Instagram',['instagram.com']],
- ['Facebook',['facebook.com','fb.watch','fb.com']]
+ ['Facebook',['facebook.com','fb.watch','fb.com']],
+ ['TikTok',['tiktok.com']],
+ ['Vimeo',['vimeo.com']],
+ ['Wikimedia Commons',['commons.wikimedia.org']],
+ ['X',['x.com','twitter.com']]
 ]
 export function videoSource(value){
  let url
