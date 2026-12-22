@@ -46,7 +46,7 @@ export async function mediaOutput(id,o,file){
  }
  if(id!=='frame'&&!canRecord())throw Error('WebM recording is unavailable here. Use a recent desktop Chrome or Firefox.')
  const video=document.createElement('video'),canvas=document.createElement('canvas')
- const url=URL.createObjectURL(file),ctx=canvas.getContext('2d')
+ const url=URL.createObjectURL(file),ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
  video.muted=true
  video.playsInline=true
  let audio,recorder,stream,interval,abort
@@ -60,10 +60,22 @@ export async function mediaOutput(id,o,file){
    video.currentTime=start
    await sought
   }
-  const scale=Math.min(1,parseInt(o.height||video.videoHeight)/video.videoHeight)
-  canvas.width=Math.max(1,Math.round(video.videoWidth*scale))
-  canvas.height=Math.max(1,Math.round(video.videoHeight*scale))
-  const paint=()=>ctx.drawImage(video,0,0,canvas.width,canvas.height)
+  const crop=id==='video-crop'
+  const angle=Number(o.angle||0),swap=angle%180!==0
+  const x=crop?video.videoWidth*o.left/100:0,y=crop?video.videoHeight*o.top/100:0
+  const w=crop?video.videoWidth*o.width/100:video.videoWidth,h=crop?video.videoHeight*o.cropHeight/100:video.videoHeight
+  if(x+w>video.videoWidth+.001||y+h>video.videoHeight+.001)throw Error('Keep the crop inside the video.')
+  if(id==='video-speed')video.playbackRate=Number(o.speed)/100
+  const scale=Math.min(1,parseInt(o.height||h)/h)
+  canvas.width=Math.max(1,Math.round((swap?h:w)*scale))
+  canvas.height=Math.max(1,Math.round((swap?w:h)*scale))
+  const paint=()=>{
+   ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180)
+   const W=swap?canvas.height:canvas.width,H=swap?canvas.width:canvas.height
+   ctx.drawImage(video,x,y,w,h,-W/2,-H/2,W,H)
+   ctx.restore()
+   stream?.getVideoTracks()[0]?.requestFrame?.()
+  }
   paint()
   if(id==='frame')return await new Promise((done,fail)=>canvas.toBlob(b=>b?done(b):fail(Error('Could not save the frame.'))))
   stream=canvas.captureStream(30)
@@ -83,7 +95,9 @@ export async function mediaOutput(id,o,file){
     }finally{clearTimeout(timeout)}
    }
   }
-  recorder=new MediaRecorder(stream,{mimeType:'video/webm'})
+  const supported=id==='mute'?'video/webm;codecs=vp8':'video/webm;codecs=vp8,opus'
+  const mimeType=MediaRecorder.isTypeSupported(supported)?supported:'video/webm'
+  recorder=new MediaRecorder(stream,{mimeType,...(id==='video-compress'?{videoBitsPerSecond:1000*Number(o.kbps)}:{})})
   const chunks=[]
   return await new Promise((resolve,reject)=>{
    const stop=()=>{if(recorder.state!=='inactive')recorder.stop();video.pause()}
@@ -95,7 +109,8 @@ export async function mediaOutput(id,o,file){
    recorder.onstop=()=>chunks.length?resolve(new Blob(chunks,{type:'video/webm'})):reject(Error('No frames recorded.'))
    video.onended=stop
    video.onerror=()=>reject(Error('Playback stopped unexpectedly.'))
-   recorder.start(1000)
+   recorder.start()
+   paint()
    interval=setInterval(()=>{
     paint()
     o.progress?.(Math.min(100,Math.round(100*(video.currentTime-start)/(end-start))))

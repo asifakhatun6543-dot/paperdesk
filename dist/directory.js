@@ -1,7 +1,7 @@
 import {mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide,badge} from './guide.js?v=d4b260c00f1c'
-import {ic} from './icons.js?v=53459fc17849'
-import {translateUI} from './language.js?v=8ec89f12082b'
+import {navigation,guide,badge} from './guide.js?v=b7a69effffd5'
+import {ic} from './icons.js?v=9d8429904203'
+import {translateUI} from './language.js?v=92f83e23c020'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -20,16 +20,38 @@ const directory=document.querySelector('.directory')
 if(directory){
  const filters=directory.querySelectorAll('[data-filter]')
  const sections=directory.querySelectorAll('.shelf')
+ const input=directory.querySelector('#findTool')
+ const shelves=[...sections].map(node=>{
+  const category=node.querySelector('h2').firstChild.textContent
+  const cards=[...node.querySelectorAll('.shelfGrid a')].map(card=>({
+   card,terms:[category,card.querySelector('[data-icon]').dataset.icon,card.querySelector('strong').textContent,card.querySelector('small').textContent].join(' ').toLowerCase().replaceAll('-',' ')
+  }))
+  return {node,cards}
+ })
  function filter(){
   const chosen=[...filters].find(b=>b.hash===location.hash)||filters[0]
+  const words=input.value.toLowerCase().split(/[\s-]+/).filter(Boolean)
+  let total=0
   for(const b of filters)b.setAttribute('aria-current',b===chosen?'true':'false')
-  for(const s of sections)s.hidden=!!chosen.dataset.filter&&s.dataset.group!==chosen.dataset.filter
+  for(const {node,cards} of shelves){
+   let count=0
+   for(const {card,terms} of cards){
+    card.hidden=!words.every(word=>terms.includes(word))
+    if(!card.hidden)count++
+   }
+   node.hidden=!count||!!chosen.dataset.filter&&node.dataset.group!==chosen.dataset.filter
+   if(!node.hidden)total+=count
+   node.querySelector('h2 small').textContent=count
+  }
+  directory.querySelector('#findCount').textContent=total?total+(total===1?' result':' results'):'No matches. Try another category or search.'
  }
+ input.parentElement.hidden=false
+ input.addEventListener('input',filter)
  filter()
  window.addEventListener('hashchange',filter)
 }
 async function load(){
- const {tools,groups}=await (await fetch(new URL('./catalog.json?v=24ea596f7713',import.meta.url))).json()
+ const {tools,groups}=await (await fetch(new URL('./catalog.json?v=7e6bb212184e',import.meta.url))).json()
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{

@@ -12,7 +12,9 @@ const ids=new Set(tools.map(t=>t.id))
 const list=(g,q='',sort='Popular',stars=new Set())=>visibleTools(tools,g,q,sort,stars)
 
 test('All tools includes the whole catalog and every editor in either order',()=>{
- assert.equal(ids.size,200)
+ assert.equal(ids.size,tools.length)
+ assert.ok(ids.size>200)
+ assert.ok(!ids.has('video'))
  for(const order of ['Popular','A–Z']){
   const all=list('All tools','',order)
   assert.equal(all.length,tools.length)

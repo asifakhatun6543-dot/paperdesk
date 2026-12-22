@@ -1,16 +1,16 @@
 export const languages={en:'English',es:'Español',zh:'中文（简体）',vi:'Tiếng Việt',ko:'한국어',fil:'Filipino',ar:'العربية',fr:'Français',ht:'Kreyòl Ayisyen',ru:'Русский',pt:'Português',hi:'हिन्दी',as:'অসমীয়া'}
-const keys='Home|Compress|Editor|Convert tools|Media tools|All tools|Developer|QR codes|Favorites|History|Free online PDF tools|Popular tools|Open file|Try a sample|Language|Video downloader|Contact us|Search tools or formats|Settings|Choose a file|How it works|Related tools|Download|Editors|Back to top'.split('|')
+const keys='Home|Compress|Editor|Convert tools|Media tools|All tools|Developer|QR codes|Favorites|History|Free online PDF tools|Popular tools|Open file|Try a sample|Language|Contact us|Search tools or formats|Settings|Choose a file|How it works|Related tools|Download|Editors|Back to top'.split('|')
 const navCopy={
- es:'Inicio|Comprimir|Editor|Convertir|Multimedia|Herramientas|Desarrollo|Códigos QR|Favoritos|Historial|Herramientas PDF gratis|Populares|Abrir archivo|Ver ejemplo|Idioma|Descargar vídeo|Contacto|Buscar herramientas|Ajustes|Elegir archivo|Cómo funciona|Herramientas relacionadas|Descargar|Editores|Volver arriba',
- zh:'首页|压缩|编辑|转换|媒体工具|全部工具|开发工具|二维码|收藏|历史|免费在线 PDF 工具|热门工具|打开文件|试用示例|语言|视频下载|联系我们|搜索工具|设置|选择文件|使用说明|相关工具|下载|编辑器|返回顶部',
- vi:'Trang chủ|Nén|Sửa|Chuyển đổi|Đa phương tiện|Tất cả|Lập trình|Mã QR|Yêu thích|Lịch sử|Công cụ PDF trực tuyến miễn phí|Phổ biến|Mở tệp|Thử mẫu|Ngôn ngữ|Tải video|Liên hệ|Tìm công cụ|Cài đặt|Chọn tệp|Cách dùng|Công cụ liên quan|Tải xuống|Trình sửa|Lên đầu',
- ko:'홈|압축|편집|변환|미디어|모든 도구|개발 도구|QR 코드|즐겨찾기|기록|무료 온라인 PDF 도구|인기 도구|파일 열기|샘플 사용|언어|동영상 다운로드|문의|도구 검색|설정|파일 선택|사용 방법|관련 도구|다운로드|편집기|맨 위로',
- fil:'Simula|Paliitin|Editor|I-convert|Media|Lahat|Developer|Mga QR code|Paborito|Kasaysayan|Libreng PDF tools online|Sikat na tools|Buksan ang file|Subukan ang halimbawa|Wika|Mag-download ng video|Makipag-ugnayan|Maghanap ng tool|Mga setting|Pumili ng file|Paano gamitin|Kaugnay na tools|I-download|Mga editor|Bumalik sa itaas',
- ar:'الرئيسية|ضغط|تحرير|تحويل|الوسائط|كل الأدوات|المطورون|رموز QR|المفضلة|السجل|أدوات PDF مجانية عبر الإنترنت|الأدوات الشائعة|فتح ملف|تجربة مثال|اللغة|تنزيل الفيديو|اتصل بنا|ابحث عن أدوات|الإعدادات|اختر ملفًا|طريقة الاستخدام|أدوات ذات صلة|تنزيل|أدوات التحرير|عودة للأعلى',
- fr:'Accueil|Compresser|Éditeur|Convertir|Médias|Tous les outils|Développeurs|Codes QR|Favoris|Historique|Outils PDF gratuits en ligne|Outils populaires|Ouvrir un fichier|Essayer un exemple|Langue|Télécharger une vidéo|Contact|Rechercher un outil|Réglages|Choisir un fichier|Mode d’emploi|Outils associés|Télécharger|Éditeurs|Haut de page',
- ht:'Akèy|Konprese|Editè|Konvèti|Medya|Tout zouti|Devlopè|Kòd QR|Favori|Istwa|Zouti PDF gratis sou entènèt|Zouti popilè|Louvri fichye|Eseye yon egzanp|Lang|Telechaje videyo|Kontakte nou|Chèche zouti|Paramèt|Chwazi yon fichye|Kijan li mache|Zouti ki sanble|Telechaje|Editè|Retounen anlè',
- ru:'Главная|Сжать|Редактор|Конвертер|Медиа|Все сервисы|Разработка|QR-коды|Избранное|История|Бесплатные онлайн-инструменты PDF|Популярные|Открыть файл|Пример|Язык|Скачать видео|Связаться с нами|Поиск инструментов|Настройки|Выбрать файл|Как это работает|Похожие инструменты|Скачать|Редакторы|Наверх',
- pt:'Início|Comprimir|Editor|Converter|Mídia|Ferramentas|Desenvolvedor|Códigos QR|Favoritos|Histórico|Ferramentas PDF grátis online|Populares|Abrir arquivo|Testar exemplo|Idioma|Baixar vídeo|Contato|Buscar ferramentas|Ajustes|Escolher arquivo|Como funciona|Ferramentas relacionadas|Baixar|Editores|Voltar ao topo'
+ es:'Inicio|Comprimir|Editor|Convertir|Multimedia|Herramientas|Desarrollo|Códigos QR|Favoritos|Historial|Herramientas PDF gratis|Populares|Abrir archivo|Ver ejemplo|Idioma|Contacto|Buscar herramientas|Ajustes|Elegir archivo|Cómo funciona|Herramientas relacionadas|Descargar|Editores|Volver arriba',
+ zh:'首页|压缩|编辑|转换|媒体工具|全部工具|开发工具|二维码|收藏|历史|免费在线 PDF 工具|热门工具|打开文件|试用示例|语言|联系我们|搜索工具|设置|选择文件|使用说明|相关工具|下载|编辑器|返回顶部',
+ vi:'Trang chủ|Nén|Sửa|Chuyển đổi|Đa phương tiện|Tất cả|Lập trình|Mã QR|Yêu thích|Lịch sử|Công cụ PDF trực tuyến miễn phí|Phổ biến|Mở tệp|Thử mẫu|Ngôn ngữ|Liên hệ|Tìm công cụ|Cài đặt|Chọn tệp|Cách dùng|Công cụ liên quan|Tải xuống|Trình sửa|Lên đầu',
+ ko:'홈|압축|편집|변환|미디어|모든 도구|개발 도구|QR 코드|즐겨찾기|기록|무료 온라인 PDF 도구|인기 도구|파일 열기|샘플 사용|언어|문의|도구 검색|설정|파일 선택|사용 방법|관련 도구|다운로드|편집기|맨 위로',
+ fil:'Simula|Paliitin|Editor|I-convert|Media|Lahat|Developer|Mga QR code|Paborito|Kasaysayan|Libreng PDF tools online|Sikat na tools|Buksan ang file|Subukan ang halimbawa|Wika|Makipag-ugnayan|Maghanap ng tool|Mga setting|Pumili ng file|Paano gamitin|Kaugnay na tools|I-download|Mga editor|Bumalik sa itaas',
+ ar:'الرئيسية|ضغط|تحرير|تحويل|الوسائط|كل الأدوات|المطورون|رموز QR|المفضلة|السجل|أدوات PDF مجانية عبر الإنترنت|الأدوات الشائعة|فتح ملف|تجربة مثال|اللغة|اتصل بنا|ابحث عن أدوات|الإعدادات|اختر ملفًا|طريقة الاستخدام|أدوات ذات صلة|تنزيل|أدوات التحرير|عودة للأعلى',
+ fr:'Accueil|Compresser|Éditeur|Convertir|Médias|Tous les outils|Développeurs|Codes QR|Favoris|Historique|Outils PDF gratuits en ligne|Outils populaires|Ouvrir un fichier|Essayer un exemple|Langue|Contact|Rechercher un outil|Réglages|Choisir un fichier|Mode d’emploi|Outils associés|Télécharger|Éditeurs|Haut de page',
+ ht:'Akèy|Konprese|Editè|Konvèti|Medya|Tout zouti|Devlopè|Kòd QR|Favori|Istwa|Zouti PDF gratis sou entènèt|Zouti popilè|Louvri fichye|Eseye yon egzanp|Lang|Kontakte nou|Chèche zouti|Paramèt|Chwazi yon fichye|Kijan li mache|Zouti ki sanble|Telechaje|Editè|Retounen anlè',
+ ru:'Главная|Сжать|Редактор|Конвертер|Медиа|Все сервисы|Разработка|QR-коды|Избранное|История|Бесплатные онлайн-инструменты PDF|Популярные|Открыть файл|Пример|Язык|Связаться с нами|Поиск инструментов|Настройки|Выбрать файл|Как это работает|Похожие инструменты|Скачать|Редакторы|Наверх',
+ pt:'Início|Comprimir|Editor|Converter|Mídia|Ferramentas|Desenvolvedor|Códigos QR|Favoritos|Histórico|Ferramentas PDF grátis online|Populares|Abrir arquivo|Testar exemplo|Idioma|Contato|Buscar ferramentas|Ajustes|Escolher arquivo|Como funciona|Ferramentas relacionadas|Baixar|Editores|Voltar ao topo'
 }
 const translations=Object.fromEntries(Object.entries(navCopy).map(([lang,value])=>{
  const words=value.split('|')
@@ -28,11 +28,11 @@ export function setLanguage(value){
 }
 const labels={
  'Processed on your device · Free · No login':'आपके डिवाइस पर · मुफ़्त · लॉगिन नहीं','or drop here':'या यहाँ छोड़ें',
- 'Developer':'डेवलपर','QR codes':'QR कोड','Media tools':'मीडिया टूल','Media':'मीडिया','Video downloader':'वीडियो डाउनलोडर',
+ 'Developer':'डेवलपर','QR codes':'QR कोड','Media tools':'मीडिया टूल','Media':'मीडिया',
  'Text boxes':'टेक्स्ट बॉक्स','On-device · Free · No sign-up or login':'आपके डिवाइस पर · मुफ़्त · लॉगिन नहीं',
  'Free online PDF tools':'मुफ़्त ऑनलाइन PDF टूल','Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.':'PDF एडिट करें, साइन करें, जोड़ें और कंप्रेस करें। ब्राउज़र में Word, Excel और PowerPoint फ़ाइलें बदलें।',
  'Contact us':'संपर्क करें','Contact us →':'संपर्क करें →','Report a bug':'समस्या बताएँ','Next step →':'अगला चरण →',
- 'HTML to PDF':'HTML से PDF','PDF to HTML':'PDF से HTML','Direct video downloader':'सीधा वीडियो डाउनलोड',
+ 'HTML to PDF':'HTML से PDF','PDF to HTML':'PDF से HTML',
  'Home':'होम','All tools':'सभी टूल','Favorites':'पसंदीदा','History':'इतिहास','PDF pages':'PDF पन्ने','PDF editing':'PDF संपादन',
  'Convert':'रूपांतरण','Optimize':'अनुकूलन','Security':'सुरक्षा','Spreadsheets':'स्प्रेडशीट','Images':'चित्र','Study & office':'पढ़ाई और ऑफ़िस',
  'Categories':'श्रेणियाँ','Document workshop':'दस्तावेज़ वर्कशॉप','Edit, convert and organize your files in one place.':'एक जगह फ़ाइलें संपादित करें, बदलें और व्यवस्थित करें।',
@@ -47,7 +47,7 @@ const labels={
 Object.assign(labels,{'Compress':'आकार घटाएँ','Editor':'एडिटर','Convert tools':'रूपांतरण','How it works':'कैसे इस्तेमाल करें','Related tools':'संबंधित टूल','FAQ':'अक्सर पूछे जाने वाले सवाल'})
 const assamese={
  'Processed on your device · Free · No login':'নিজৰ ডিভাইচত · বিনামূলীয়া · লগইন নালাগে','or drop here':'বা ইয়াত এৰি দিয়ক',
- 'Developer':'ডেভেলপাৰ','QR codes':'QR ক’ড','Media tools':'মিডিয়া সঁজুলি','Media':'মিডিয়া','Video downloader':'ভিডিঅ’ ডাউনলোডাৰ',
+ 'Developer':'ডেভেলপাৰ','QR codes':'QR ক’ড','Media tools':'মিডিয়া সঁজুলি','Media':'মিডিয়া',
  'For business':'ব্যৱসায়ৰ বাবে','For non-profits':'অলাভজনক সংস্থাৰ বাবে','For government':'চৰকাৰৰ বাবে',
  'Security':'সুৰক্ষা','Privacy policy':'গোপনীয়তা নীতি','Terms & conditions':'চৰ্তাৱলী','Storage policy':'সংৰক্ষণ নীতি',
  'Back to top':'ওপৰলৈ যাওক','Text boxes':'লিখনীৰ বাকচ','On-device · Free · No sign-up or login':'নিজৰ ডিভাইচত · বিনামূলীয়া · লগইন নালাগে',

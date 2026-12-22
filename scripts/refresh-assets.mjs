@@ -22,17 +22,15 @@ function update(path, assets) {
 
 update('dist/qr.js',['assets/qrcode-generator.js','assets/jsqr.js'])
 update('dist/utilities.js',['assets/js-beautify.js','assets/papaparse.js','qr.js','media.js'])
-update('dist/video-worker.js',['video_formats.py'])
-update('dist/video-wasm.js',['video-worker.js'])
-update('dist/uvd.js',['webfiles.js','video-wasm.js'])
-update('dist/video.js',['uvd.js','media.js','webfiles.js','video-wasm.js'])
-update('dist/engine.js', ['utilities.js','targets.js','scan.js','markup.js','webfiles.js'])
+update('dist/toolbox.js',['expression-worker.js','assets/syntax.js','assets/local-formats.js','media.js','assets/papaparse.js'])
+await import('./catalog.mjs')
+update('dist/engine.js', ['toolbox.js','utilities.js','targets.js','scan.js','markup.js','webfiles.js'])
 update('dist/workshop.js', ['feedback.js','scan.js','markup.js','sign.js','engine.js'])
 update('dist/footer.js', ['language.js'])
 update('dist/guide.js', ['feedback.js','language.js','icons.js'])
 update('dist/directory.js', ['feedback.js','language.js','icons.js','guide.js','catalog.json'])
 update('dist/sign.html',['sign.js','polish.css'])
-update('dist/app.js', ['video.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
+update('dist/app.js', ['overview.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
 for (const path of ['index.html', 'dist/index.html']) {
   update(path, ['polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
 }

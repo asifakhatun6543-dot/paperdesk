@@ -44,7 +44,6 @@ export const symbols={
  undoFile:'M5 4v6h6m-6 0a8 8 0 1 1 0 6'
 }
 const actions={
- video:'download',
  merge:'merge',split:'split',extract:'extract',delete:'delete',order:'order',reverse:'undo',alternate:'swap',rotate:'rotate',blank:'add',crop:'crop',resize:'resize',nup:'sheet',cut:'side',evenodd:'rows',tabs:'bookmark',index:'list',compare:'search',
  pdfedit:'edit',addtext:'text',watermark:'drop',pagenum:'hash',header:'band',highlight:'high',underline:'underline',strike:'strike',sticky:'sticker',notes:'annotation',unannotate:'clean',fonts:'letters',metadata:'list',links:'link',stamp:'image',
  ocr:'ocr',searchpdf:'audit',pdfimgs:'image',docimgs:'image',compact:'compressFile',compress:'compress',flatten:'flatten',raster:'grid',graypdf:'contrast',repair:'undoFile',trimblank:'clean',officezip:'compress',jpgsmall:'compress',
@@ -55,7 +54,7 @@ const actions={
  imgsize:'resize',imgcrop:'crop',imgformat:'swap',imgturn:'rotate',mirror:'mirror',bg:'drop',imgpad:'rect',scan:'ocr',contrast:'sun',sharp:'sharp',imgdpi:'fit',imgmeta:'search',contact:'sheet',batch:'pages2',imgdiff:'side',
  count:'hash',freq:'chart',cards:'pages2',exam:'study',average:'formula',attendance:'calendar',plan:'calendar',minutes:'checkList',textclean:'clean',unique:'list',references:'order',checklist:'checkList'
 }
-const color=['#e35752','#cc507d','#5974e5','#dd8a25','#8c56d7','#407fe2','#ef7435','#1b9d70','#109ca4','#7c61df','#ed476d','#345ee8','#138c81']
+const color=['#e35752','#cc507d','#5974e5','#dd8a25','#8c56d7','#407fe2','#ef7435','#1b9d70','#109ca4','#7c61df','#ed476d','#345ee8','#138c81','#b15d28','#228378','#6952c2','#e05276','#3254be','#ac5c18','#358395','#c13862','#9650ba']
 const output={pdf:0,docx:5,odt:5,pptx:6,odp:6,xlsx:7,ods:7,csv:7,png:8,jpg:8}
 export function toolIcon(t,group,ic){
  const action=t.symbol||actions[t.id]

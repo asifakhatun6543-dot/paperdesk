@@ -150,7 +150,7 @@ export async function utility(t,file,opts){
  let data
  if(t.group==='Developer')data=await developer(t.id,o,file)
  else if(t.group==='QR codes')data=await (await import('./qr.js?v=17a895a4eaa3')).qrOutput(t.id,o,file)
- else data=await (await import('./media.js?v=7369c7ef57e3')).mediaOutput(t.id,o,file)
+ else data=await (await import('./media.js?v=f295a811fa83')).mediaOutput(t.id,o,file)
  const type=data.type||({json:'application/json',csv:'text/csv',zip:'application/zip'}[t.out]||'text/plain')
  return new File([data],t.id+'.'+t.out,{type})
 }

@@ -483,48 +483,33 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
 @media(prefers-reduced-motion:no-preference){#ratingToast:not([hidden]){animation:pwlEnter .28s ease-out}}
 @media(max-width:370px){.rateSend button{min-width:0;flex:1;padding:0 10px}}
 
-/* On-device quality picker */
-.videoGrid{width:100%;border-spacing:0;margin:18px 0 12px;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:15px;text-align:left}
-.videoGrid th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--tile);text-align:left}
-.videoGrid th,.videoGrid td{padding:13px 18px;white-space:normal}
-.videoGrid td{border-top:1px solid var(--line)}
-.videoGrid th:last-child,.videoGrid td:last-child{text-align:right}
-.videoGrid small{display:block;font-size:12px;margin-top:3px;overflow-wrap:anywhere}
-.videoGrid tr:hover td{background:var(--tile)}
-.videoGrid .videoSave{display:inline-flex;align-items:center;justify-content:center;border-radius:11px;min-height:42px;color:white;background:#5544d9;padding:9px 17px;font-weight:650;white-space:nowrap;transition:background .15s}
-.videoGrid .videoSave:hover{background:#4132b4}
-.videoMessage:not(:empty){padding:8px 0 14px;font-size:14px}
-.videoMessage a{text-decoration:underline}
-.output:has(.videoGrid) h2{overflow-wrap:anywhere}
-.output:has(.videoGrid) #preview video{display:block;margin:16px auto 0;border-radius:12px;max-height:50vh}
-@media(max-width:540px){
- .videoGrid{font-size:13px}
- .videoGrid th,.videoGrid td{padding:10px 7px}
- .videoGrid th{font-size:10px}
- .videoGrid .videoSave{font-size:12px;padding:8px 9px}
- .videoGrid small{font-size:11px;max-width:26vw}
-}
-
-.workspace.videoWorkspace{display:block}
-.videoWorkspace .form{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
-.videoWorkspace .form #f-url,.videoWorkspace .form #run{height:52px;border-radius:13px}
-.videoWorkspace .form #f-url{font-size:16px;padding-inline:16px}
-.videoWorkspace #run{display:flex;align-items:center;justify-content:center;gap:9px;padding-inline:30px}
-.videoWorkspace #cancelVideo{grid-column:1/-1;justify-self:end}
-.videoExtras{display:flex;gap:22px;margin:14px 0 8px;flex-wrap:wrap}
-.videoExtras button{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:600;font-size:14px;min-height:34px}
-.videoExtras button:hover{text-decoration:underline}
-.videoWorkspace+#editor+#status:not(:empty){position:static;box-shadow:none}
-.videoWorkspace~.output{scroll-margin-top:90px}
-.videoGrid .videoBest{display:inline-block;margin-left:8px;padding:3px 8px;background:#dcf8ee;color:#086246;border-radius:20px;font-size:11px;font-weight:700;vertical-align:middle}
-[data-theme=dark] .videoGrid .videoBest{background:#19453b;color:#91f3ce}
-.videoGrid tr:has(.videoBest) .videoSave{background:#087657}
-.videoGrid tr:has(.videoBest) .videoSave:hover{background:#065a43}
-@media(max-width:620px){
- .videoWorkspace .form{grid-template-columns:minmax(0,1fr)}
- .videoWorkspace .form #run{width:100%}
- .videoGrid .videoBest{font-size:10px;padding:2px 5px;margin-left:4px}
- .videoExtras{justify-content:space-between;gap:6px}
-}
-.videoCopies{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:14px}
-.videoCopies select{width:auto;min-height:40px;padding:7px 32px 7px 12px;color:var(--ink);background-color:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.aboutTools{margin:clamp(36px,6vw,80px) 0;color:var(--ink);text-align:left}
+.aboutTools h2{font-size:clamp(23px,2.2vw,32px);margin:0 0 16px}
+.aboutTools p{color:var(--label);line-height:1.65;margin:0;font-size:15px}
+.aboutLead{display:flex;gap:28px;align-items:center;justify-content:space-between;border-radius:24px;background:linear-gradient(125deg,var(--tile),var(--float));border:1px solid var(--line);padding:clamp(22px,4vw,50px);margin-bottom:44px}
+.aboutLead p{max-width:65ch;font-size:16px}
+.examplePath{flex:none;color:var(--green);font-size:14px}
+.examplePath div{display:flex;align-items:center;gap:10px;margin-top:10px}
+.examplePath button{background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px}
+.examplePath button:hover{border-color:var(--green);color:var(--green)}
+.choiceGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.choiceGrid article{background:var(--panel);border-radius:20px;border:1px solid var(--line);padding:clamp(18px,2vw,30px);display:flex;flex-direction:column;gap:12px}
+.choiceGrid h3{font-size:19px}
+.choiceGrid article>span{display:grid;place-items:center;background:var(--tile);color:var(--green);width:46px;height:46px;border-radius:15px;margin-bottom:5px}
+.choiceGrid article:nth-child(2)>span{background:#d4f9ec;color:#077862}
+.choiceGrid article:nth-child(3)>span{background:#ffe8dc;color:#a13914}
+.choiceGrid article>p{margin-bottom:12px}
+.choiceGrid article>div{margin-top:auto;border-top:1px solid var(--line);padding-top:18px;font-size:14px}
+.choiceGrid article>div p{font-size:14px;color:var(--muted);margin-top:6px}
+@media(prefers-reduced-motion:no-preference){.choiceGrid article,.examplePath button{transition:transform .22s ease,border-color .22s ease}.choiceGrid article:hover,.examplePath button:hover{transform:translateY(-3px)}}
+@media(max-width:970px){.choiceGrid{grid-template-columns:1fr}.aboutLead{align-items:start;flex-direction:column}.examplePath button{padding-inline:9px}.examplePath div{gap:6px;flex-wrap:wrap}.examplePath{max-width:100%}}
+.aboutTools{scroll-margin-top:88px}
+.cssSample{display:grid;place-items:center;padding:36px;background:linear-gradient(135deg,#e3e2ff,#f6f3fa,#d2efef);color:#202238;overflow:auto;border-radius:16px;margin:18px 0}
+.cssSample>div{background:#fff;padding:20px 32px;text-align:center;max-height:280px;max-width:100%;overflow:auto}
+.cssSample span{min-width:36px;border:1px solid #8876ed;border-radius:6px}
+.findTools{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:30px 0 0}
+.findTools label{font-size:18px;font-weight:650}
+.findTools input{flex:1;min-width:160px;max-width:500px;min-height:48px;padding:10px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.findTools span{color:var(--muted);font-size:14px}
+.shelfGrid a[hidden],.shelf[hidden]{display:none!important}
+@media(max-width:570px){.findTools{gap:9px}.findTools input{order:3;flex-basis:100%}.findTools span{margin-left:auto}}

@@ -78,11 +78,11 @@ function targets(t){
 }
 for(const t of tools){
  if(!/^[a-z0-9-]+$/.test(t.id))throw Error('Invalid id')
- const formats=t.accept.map(x=>x.toUpperCase()).join(', ')
+ const formats=t.folder?'folder':t.accept.includes('*')?'local':t.accept.map(x=>x.toUpperCase()).join(', ')
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
  const {title,description,summary}=searchMeta(t)
- const steps=t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
- const guide=t.id==='video'?'<li>Paste an HTTPS video link or supported playlist you have permission to save.</li><li>Select Download to see available formats in your browser.</li><li>Choose Download beside the quality you want.</li>':steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
+ const steps=t.folder?'<li>Choose a folder on your device.</li>':t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
+ const guide=steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
  const body=`<main class="single" data-tool="${t.id}"><div class="crumbtrail"><a href="/tools/">All tools</a> / ${esc(t.group)}</div>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
 <p>${esc(summary)}</p><small class="benefits">${esc(promiseFor(t))}</small><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
@@ -95,8 +95,8 @@ const shelves=groups.map((g,i)=>{
  const list=tools.filter(t=>t.group===g)
  return `<section class="shelf" data-group="g${i}"><h2>${esc(g)} <small>${list.length}</small></h2><div class="shelfGrid">${list.map(t=>`<a href="/tools/${t.id}/"><span class="markslot" data-icon="${t.id}"></span><span><strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></span><b>↗</b></a>`).join('')}</div></section>`
 }).join('')
-const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All tools</h1><p>${tools.length} tools for PDFs, Office files, media, QR codes and development.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
-output('tools/index.html',shell('Free PDF, Media, QR & Developer Tools | PDFWITHLOVE','Browse '+tools.length+' tools for PDFs, Office files, media, QR codes and development. '+benefits,base+'/tools/',directory))
+const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All tools</h1><p>${tools.length} tools for documents, images, audio, video, design, data and more.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="findTools" hidden><label for="findTool">Find a tool</label><input id="findTool" type="search" autocomplete="off" placeholder="Try PDF, crop, QR or JSON"><span id="findCount" role="status"></span></div><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
+output('tools/index.html',shell('Free PDF, Media, QR & Developer Tools | PDFWITHLOVE','Browse '+tools.length+' tools for documents, images, audio, video, design, data and more. '+benefits,base+'/tools/',directory))
 // Each listed page received new search copy in this release. Keep dates tied to content changes.
 output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',...destinations.map(id=>base+'/'+id+'/'),...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>2026-12-21</lastmod></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')

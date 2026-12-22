@@ -8,7 +8,7 @@ export const homepage={
  heading:'Free online PDF tools',
  intro:'Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.'
 }
-export const promiseFor=t=>t?.id==='video'?'Free · No login · Connects to video host':benefits
+export const promiseFor=()=>benefits
 const names={
  alternate:'Interleave Two PDF Files Online Free', blank:'Insert a Blank PDF Page Online Free',reverse:'Reverse PDF Page Order Free',
  cut:'Split Two-Page PDF Spreads Online Free',evenodd:'Separate Odd and Even PDF Pages Free',
@@ -103,7 +103,7 @@ const summaries={
  pdfxls:'Detect rows and columns in selectable PDF text and save tables to Excel.',
  pdftxt:'Extract selectable words from a PDF and download them as plain text.',
  pdfimgs:'Save embedded pictures from a PDF as individual PNG images.',
- pdfpics:'Convert complete PDF pages to JPG or PNG images.',
+ pdfpics:'Convert complete PDF pages to JPG, PNG or WebP images.',
  imgpdf:'Combine images into a PDF with one picture per page in your chosen order.',
  txtpdf:'Format a UTF-8 text file as a printable PDF on A4 pages.',
  txtdoc:'Turn each line of a plain text file into an editable Word paragraph.',
@@ -191,7 +191,6 @@ const summaries={
  htmltext:'Extract readable text, lists and table rows from HTML without scripts or styles.',
  htmlword:'Turn HTML headings and text into an editable Word document.',
  texthtml:'Convert plain text to a standalone HTML page with line breaks preserved.',
- video:'Save videos from supported links, HLS and DASH playlists. Choose a quality or convert WebM to MP4 on your device.'
 }
 export function searchMeta(t){
  const summary=summaries[t.id]||(t.action?t.details:'')

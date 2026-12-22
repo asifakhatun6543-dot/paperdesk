@@ -1,6 +1,6 @@
-import {checkVideo,directOptions} from './video.js?v=1645c260cb4a'
+import {overview} from './overview.js?v=fbf1f6112458'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=2778cc627697'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=1e922346b817'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -10,14 +10,14 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=d4b260c00f1c'
-import {translateUI} from './language.js?v=8ec89f12082b'
-import {browserJob} from './engine.js?v=9bd66a88d259'
-import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
-import {ic,toolIcon} from './icons.js?v=53459fc17849'
+import {navigation,guide} from './guide.js?v=b7a69effffd5'
+import {translateUI} from './language.js?v=92f83e23c020'
+import {browserJob} from './engine.js?v=eeebec08192b'
+import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=78420ecf4cbf'
+import {ic,toolIcon} from './icons.js?v=9d8429904203'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr'];
+const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music'];
 let log,store
 try{store=window.localStorage}catch{}
 function paintTheme(){
@@ -90,7 +90,7 @@ function draw(){
  $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${title==='All tools'?'<span class="librarymark">'+ic('grid',26)+'</span>':''}${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
  <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
  <section class="grid">${cards||'<div class="empty">No matching tools found. <button class="soft" data-nav="All tools">Show all tools</button></div>'}</section>
- ${home?contactPanel():''}
+ ${home?overview(catalog.length,ic)+contactPanel():''}
 `
  translateUI()
  if(home){
@@ -125,16 +125,16 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=a2012dca4914')
+  const {workshop}=await import('./workshop.js?v=b74de092741e')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
-let videoRequest
+let mediaRequest
 function resetResult(){
- videoRequest?.abort()
- videoRequest=null
+ mediaRequest?.abort()
+ mediaRequest=null
  if(resultUrl)URL.revokeObjectURL(resultUrl);
  resultUrl=null;
  if($('out')){$('out').hidden=true;$('out').textContent=''}
@@ -154,7 +154,7 @@ function err(e){
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,#localVideo,#videoSample,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -173,23 +173,23 @@ function openTool(id){
  const t=current,src=t.accept.length>0,edit=!!t.editor;
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(t.group)+'</b>';
  const out=t.out==='format'?'image':t.out?t.out.toUpperCase():'file';
- const launch=id==='video'?`<button id="run" class="primary">${ic('download',20)} Download</button><button id="cancelVideo" class="secondary" hidden>Cancel</button>`:`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
- const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>'.'+x).join(',')}" ${t.many?'multiple':''} hidden>
- <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s.toUpperCase()).join(', ')}</small><small class="deviceLine">Processed on your device · Free · No login</small></button>
+ const launch=`<button id="run" class="primary">${edit?'Apply edits & export':t.action||`Create ${out}`}</button>${t.group==='Media'?'<button id="cancelVideo" class="secondary" hidden>Cancel</button>':''}`;
+ const input=`<section class="panel"><h2>${t.many?'Source files':'Source file'}</h2><input type="file" id="picker" accept="${t.accept.map(x=>x==='*'?'':'.'+x).join(',')}" ${t.folder?'webkitdirectory multiple':t.many?'multiple':''} hidden>
+ <button id="pick" class="drop">${ic('upload',28)}<strong>Choose ${t.folder?'a folder':t.many?'files':'a file'}</strong><small>or drop here · ${t.accept.map(s=>s==='*'?'Any file':s.toUpperCase()).join(', ')}</small><small class="deviceLine">Processed on your device · Free · No login</small></button>
  <div id="filelist" class="filelist"></div><div class="row"><button id="sample" class="soft">Try a sample</button><button id="clear" class="soft">Clear files</button></div>
  ${id==='unlock'?'<p class="hint">Sample password is Paperdesk1234</p>':''}</section>`;
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
- if(id==='video')notes=`<div class="videoExtras"><input id="videoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden><button id="localVideo" type="button">${ic('upload',16)} Use a file</button><button type="button" id="videoSample">${ic('play',16)} Try a sample</button></div><p class="hint">Use a video you own or have permission to save. Some sites restrict browser downloads.</p>`
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
- <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':id==='video'?'videoWorkspace':''):''}">${src?input:''}
- <section class="panel">${id==='video'?'':`<h2>${t.fields.length?'Settings':edit?'Editing':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
- ${id==='video'?'':t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group==='Developer'?'Ready to copy':'Made for sharing'}</h2><p>${t.group==='Developer'?'Replace the sample, run the tool, then copy your result or download it as a file.':'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
+ <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
+ <section class="panel">${`<h2>${t.fields.length?'Settings':edit?'Editing':t.interactive?'Start':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||(t.interactive?'<p class="hint">Start here or save an offline copy below.</p>':'')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
+ ${t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group!=='QR codes'?(t.fields.length?'Try an example':'Ready to start'):'Made for sharing'}</h2><p>${t.group!=='QR codes'?(t.fields.length?'Run the sample or change the values. Review the result below and save a copy.':'Select the action to begin. Your result appears below and can be saved on this device.'):'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
  $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
  $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
  if(src){
+  $('sample').hidden=!t.samples.length&&!['gif-frames','epub-to-pdf'].includes(id)
   const zone=$('pick');
   zone.onclick=()=>$('picker').click();
   $('picker').onchange=e=>{inputFiles([...e.target.files]);e.target.value=''};
@@ -201,6 +201,19 @@ function openTool(id){
    try{
     const set=await Promise.all(t.samples.map(async name=>{const res=await fetch('./samples/'+name);if(!res.ok)throw Error('Sample unavailable. Reload and try again.');return new File([await res.blob()],name)}));
     if(v!==version)return;
+    if(id==='gif-frames'){
+     const gif=Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='),x=>x.charCodeAt(0))
+     set.push(new File([gif],'sample.gif',{type:'image/gif'}))
+    }
+    if(id==='epub-to-pdf'){
+     const zip=new JSZip()
+     zip.file('mimetype','application/epub+zip',{compression:'STORE'})
+     zip.file('META-INF/container.xml','<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+     zip.file('book.opf','<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="book"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>A short walk</dc:title><dc:language>en</dc:language><dc:identifier id="book">sample</dc:identifier></metadata><manifest><item id="intro" href="start.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="intro"/></spine></package>')
+     zip.file('start.xhtml','<html xmlns="http://www.w3.org/1999/xhtml"><head><title>A short walk</title></head><body><h1>A short walk</h1><p>We arrived at the river before sunrise. The first ferry had just left the bank.</p></body></html>')
+     set.push(new File([await zip.generateAsync({type:'blob'})],'sample.epub'))
+     if(v!==version)return
+    }
     busy(false);
     if(id==='unlock')$('f-password').value='Paperdesk1234';
     inputFiles(set,true,'sample')
@@ -210,28 +223,6 @@ function openTool(id){
  }
  setupLimit(id,$('form'))
  $('form').oninput=()=>{resetResult();setStatus()};
- if(id==='video'){
-  const input=$('f-url')
-  input.placeholder='Paste your video link here'
-  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('run').click()}}
-  $('videoSample').onclick=()=>{
-   input.value=new URL('./samples/demo.webm',import.meta.url).href
-   input.dispatchEvent(new Event('input',{bubbles:true}))
-   $('run').click()
-  }
-  input.required=true
-  $('localVideo').onclick=()=>$('videoFile').click()
-  $('videoFile').onchange=e=>{
-   const file=e.target.files[0]
-   e.target.value=''
-   if(!file||working)return
-   if(!file.size||!/(?:\.mp4|\.webm)$/i.test(file.name))return err(Error('Choose a saved MP4 or WebM video.'))
-   input.value=''
-   input.dispatchEvent(new Event('input',{bubbles:true}))
-   execute(new File([file],/\.mp4$/i.test(file.name)?'video.mp4':'video.webm',{type:file.type}))
-  }
-
- }
  $('run').onclick=execute;
  busy(false);
  window.scrollTo(0,0)
@@ -240,9 +231,9 @@ function inputFiles(set,replace=false,action='input'){
  const t=current;
  if(set.some(f=>!f.size))return err(Error('This file is empty. Choose a file with content.'));
  if(!t.many&&set.length>1)return err(Error('Choose one file.'));
- if(set.some(f=>!t.accept.includes(f.name.split('.').pop().toLowerCase())))return err(Error('Unsupported file format.'));
+ if(set.some(f=>!t.accept.includes('*')&&!t.accept.includes(f.name.split('.').pop().toLowerCase())))return err(Error('Unsupported file format.'));
  const incoming=t.many&&!replace?[...files,...set]:set;
- if(incoming.length>30)return err(Error('Use up to 30 files.'));
+ if(!t.folder&&incoming.length>30)return err(Error('Use up to 30 files.'));
  if(set.length&&action)record(t.id,action)
  version++; files=incoming;edits={};editing=null;setStatus();resetResult();
  $('editor').hidden=true;
@@ -271,34 +262,30 @@ function previewText(view,model,file){
   sheet.append(hit)
  }
 }
-async function execute(source){
+async function execute(){
  if(working)return;
  const t=current,v=version;
  if(t.accept.length&&!files.length)return err(Error('Choose a file or try a sample.'));
  if(t.editor&&!Object.keys(edits).length)return err(Error('Select a text item and make a change before exporting.'));
- const localFile=t.id==='video'&&source instanceof File?source:null
  const opts={edits};
  try{opts.targetBytes=readLimit($('form'))}catch(e){$('limitValue')?.focus();return err(e)}
  for(const f of t.fields){
-  if(localFile)continue
   const x=$('f-'+f.name);
   if(!x.reportValidity())return;
   opts[f.name]=x.value
  }
  resetResult()
- const video=t.id==='video',media=t.group==='Media'
- busy(true,video?'Finding download options…':'Processing on this device…')
- let timer
+ const media=t.group==='Media'
+ busy(true,'Processing on this device…')
  if(media){
-  const controller=videoRequest=new AbortController()
+  const controller=mediaRequest=new AbortController()
   opts.signal=controller.signal
-  if(video)timer=setTimeout(()=>controller.abort(),180000)
   opts.progress=n=>{if(v===version)setStatus('Recording · '+n+'% · Keep this tab visible','busy')}
   $('cancelVideo').hidden=false
   $('cancelVideo').onclick=()=>controller.abort()
  }
  try{
-  const f=localFile||(video?await checkVideo(opts.url,$('out'),opts.signal,()=>record(t.id,'download'),text=>{if(v===version)setStatus(text,'busy')}):await work('run',opts))
+  const f=await work('run',opts)
   if(!f)return
   if(v!==version||opts.signal?.aborted)return;
   const ext=f.name.split('.').pop();
@@ -323,19 +310,32 @@ async function execute(source){
   if(ext==='html'){
    const frame=document.createElement('iframe')
    frame.title='Offline HTML preview'
-   frame.setAttribute('sandbox','')
+   frame.setAttribute('sandbox',t.interactive?'allow-scripts':'')
    frame.style.cssText='width:100%;height:440px;border:0;background:white'
    frame.src=resultUrl
    $('preview').append(frame)
-  }else if(video||ext==='webm'||ext==='wav'){
+  }else if(ext==='webm'||ext==='wav'){
    const player=document.createElement(ext==='wav'?'audio':'video')
-   if(video)directOptions(box,player,f,opts.signal,()=>record(t.id,'download'))
    player.controls=true;player.style.maxWidth='100%';player.src=resultUrl
    $('preview').append(player)
-  }else if(['txt','md','csv','json','js','css'].includes(ext)){
+  }else if(['txt','md','csv','json','js','css','tsv','srt','vtt','sql','ts','xml','yml','jsx'].includes(ext)){
    const pre=document.createElement('pre');pre.textContent=await f.slice(0,26000).text();if(v!==version)return;
    if(f.size>26000)pre.textContent+='\n… Download for the full result.';
    $('preview').append(pre)
+   if(t.toolbox&&ext==='css'&&pre.textContent.startsWith('.preview {')){
+    const preview=document.createElement('div')
+    preview.className='cssSample'
+    const demo=document.createElement('div')
+    demo.textContent='Preview'
+    demo.style.cssText=pre.textContent.slice(10,pre.textContent.lastIndexOf('}'))
+    if(t.id==='css-grid-builder'){
+     demo.textContent=''
+     for(let i=0;i<Math.min(30,opts.n*opts.m);i++){
+      const tile=document.createElement('span');tile.textContent=String(i+1);demo.append(tile)
+     }
+    }
+    preview.append(demo);pre.before(preview)
+   }
    const copy=document.createElement('button')
    copy.className='secondary';copy.textContent='Copy result'
    copy.onclick=async()=>{
@@ -343,7 +343,7 @@ async function execute(source){
     catch{copy.textContent='Select text and copy manually'}
    }
    box.querySelector('.actions').prepend(copy)
-  }else if(['jpg','png','webp','bmp','svg'].includes(ext)){
+  }else if(['jpg','png','webp','bmp','svg','gif'].includes(ext)){
    const im=new Image();im.src=resultUrl;im.alt='Output preview';$('preview').append(im)
   }else if(ext==='pdf'&&t.id!=='lock'){
    async function show(i){
@@ -359,10 +359,9 @@ async function execute(source){
    }
    show(editing?.page||0)
   }
-  box.scrollIntoView({block:video?'nearest':'start',behavior:'smooth'})
+  box.scrollIntoView({block:'start',behavior:'smooth'})
  }catch(e){if(v===version){record(t.id,'failed');err(media&&opts.signal.aborted?Error('Operation canceled or timed out.'):e)}}
  finally{
-  clearTimeout(timer)
   if(v===version){
    if(media)$('cancelVideo').hidden=true
    busy(false)
@@ -372,14 +371,14 @@ async function execute(source){
 
 function showHelp(){
  $('info').innerHTML=`<h2>PDFWITHLOVE for the web</h2><p>Choose one of ${catalog.length} tools and try a sample, or select a file from this device. Download your result before leaving the tool.</p>
- <p>The website loads the tools over the internet. Your browser processes documents on this device. Video links are checked directly by your browser, which contacts the source and its media hosts. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
+ <p>The website loads the tools over the internet. Your browser processes documents on this device. Keep the tab open until your file is ready. Favorites, theme and recent activity are saved in this browser. You can pause or clear activity under History.</p>
  <p>Use trusted files. Each job supports up to 30 files and up to 100 pages per PDF. Large jobs can exceed the memory on your device. Some edits may invalidate digital signatures.</p>
  <p>In the workshop, apply a change and keep editing the same file. Undo and Redo are available until you leave. Download a copy to keep changes. Complex Office formats may look different.</p>
  <p><a href="./assets/NOTICES.txt" target="_blank" rel="noopener">Open source notices</a></p>`;
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=24ea596f7713');
+ const res=await fetch('./catalog.json?v=7e6bb212184e');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();
