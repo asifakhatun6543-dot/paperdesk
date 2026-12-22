@@ -6,7 +6,7 @@ A browser-based document workshop with 200 tools for PDFs, Word documents, prese
 
 ## Run locally
 
-The complete web app is in `dist/`, including fonts, OCR data, examples and browser libraries. No build step or LibreOffice installation is required.
+The web app is in `dist/`, including fonts, OCR data, examples and browser libraries. No build step or LibreOffice installation is required.
 
 From the repository root, run the following command with Python 3.
 
@@ -43,13 +43,17 @@ Edited PDF pages are flattened. Complex layouts, fonts and graphics may change d
 
 ## Media and utility tools
 
-[Video downloader](https://pdfwithlove.in/?tool=video) runs in the visitor’s open tab. It reads direct MP4 and WebM files, the first supported video element or published VideoObject and Open Graph media metadata on a readable HTML page, or an unencrypted HLS recording with same-origin segments. HLS downloads preserve the original TS or fragmented MP4 container. Live, encrypted, separate audio tracks, byte ranges and discontinuities are unsupported. Smaller WebM copies of direct files use real-time browser recording.
+[Video downloader](https://pdfwithlove.in/?tool=video) runs in the visitor’s open tab. It reads direct MP4 and WebM files, the first supported video element or published VideoObject and Open Graph media metadata on a readable HTML page, or an unencrypted HLS recording with same-origin segments. HLS downloads preserve the original TS or fragmented MP4 container. Live, encrypted, separate audio tracks, byte ranges and discontinuities are unsupported. Smaller WebM copies use real-time browser recording.
 
-The browser implementation in `dist/uvd.js` adapts the [Universal Video Downloader](https://github.com/manishmakwana94/universal-video-downloader/tree/68d1daf4a101715be68cab78e5cf8392a790b5ce) extract, format selection and download interface. See `services/Universal-Video-Downloader.LICENSE`. It uses browser fetch with no credentials or proxy. It does not run Python or yt-dlp. The host must allow cross-origin reads. Sites that require a login, use dynamic players or deny browser access may have no readable formats. Use official export for your uploads.
+The downloader also reads public PeerTube progressive files and static single-period DASH recordings with same-origin SegmentTemplate or BaseURL tracks. Unsupported inputs include live streams, protected media, and recordings requiring credentials. The original file remains available for direct links and local MP4/WebM files.
+
+For those extra features the browser downloads pinned Pyodide 0.29.3 (about 12 MB for parsing) or @ffmpeg/core 0.12.10 (about 32 MB for merging or MP4 conversion) from jsDelivr on demand. The worker verifies the assets with SHA-384 integrity metadata. The parser receives text as data and never executes code from a submitted URL. Video data is processed in memory. A separate worker per job is terminated on completion, error, or cancellation. Large conversions may exceed browser memory, particularly on phones.
+
+The browser implementation in `dist/uvd.js` adapts the [Universal Video Downloader](https://github.com/manishmakwana94/universal-video-downloader/tree/68d1daf4a101715be68cab78e5cf8392a790b5ce) extract, format selection and download interface. See `services/Universal-Video-Downloader.LICENSE`. It uses browser fetch with no credentials or proxy. The Python parser runs in Pyodide. This build does not run the desktop yt-dlp backend. The host must allow cross-origin reads. Sites that require a login, use dynamic players or deny browser access may have no readable formats. Use official export for your uploads.
 
 Developer and QR tools load the libraries in `dist/assets` on demand. Their versions and licenses are in NOTICES.txt. The scanner reads local images without following the result. QR contents are readable by anyone who gets the image.
 
-Run `node --test tests/*.test.mjs` and `node scripts/refresh-assets.mjs --check` after changes.
+Run `node --test tests/*.test.mjs`, `python3 -B -m unittest discover -s tests` and `node scripts/refresh-assets.mjs --check` after changes.
 
 ## Tool ratings
 

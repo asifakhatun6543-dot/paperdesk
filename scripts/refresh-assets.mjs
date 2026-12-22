@@ -22,8 +22,10 @@ function update(path, assets) {
 
 update('dist/qr.js',['assets/qrcode-generator.js','assets/jsqr.js'])
 update('dist/utilities.js',['assets/js-beautify.js','assets/papaparse.js','qr.js','media.js'])
-update('dist/uvd.js',['webfiles.js'])
-update('dist/video.js',['uvd.js','media.js','webfiles.js'])
+update('dist/video-worker.js',['video_formats.py'])
+update('dist/video-wasm.js',['video-worker.js'])
+update('dist/uvd.js',['webfiles.js','video-wasm.js'])
+update('dist/video.js',['uvd.js','media.js','webfiles.js','video-wasm.js'])
 update('dist/engine.js', ['utilities.js','targets.js','scan.js','markup.js','webfiles.js'])
 update('dist/workshop.js', ['feedback.js','scan.js','markup.js','sign.js','engine.js'])
 update('dist/footer.js', ['language.js'])

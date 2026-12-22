@@ -1,6 +1,7 @@
 // Browser adaptation of Universal Video Downloader's VideoSource and FormatInfo.
 // manishmakwana94/universal-video-downloader@68d1daf, MIT (services/Universal-Video-Downloader.LICENSE).
 // Use only media exposed to this origin by the host. Never execute a pasted page.
+import {localVideoTask} from './video-wasm.js?v=00c117458cf6'
 import {videoSource,publicPostURL,videoFile} from './webfiles.js?v=166f2b96d7dc'
 
 function resolve(value,base,sameOrigin=false){
@@ -140,19 +141,72 @@ async function join(format,signal,progress){
  }
  return new File(parts,'video.'+format.ext,{type:format.ext==='ts'?'video/mp2t':'video/mp4'})
 }
+async function advancedFormats(raw,url,kind,signal,notice){
+ notice('Reading video formats on this device… The first use loads a 12 MB reader.')
+ const info=await localVideoTask({operation:'parse',raw,base:url.href,kind},signal)
+ if(!info.formats?.length)throw Error('No supported public formats. Choose an unencrypted recording or direct video file.')
+ const items=info.formats.map(({urls,audio,...item})=>{
+  const sources=urls.map(part=>resolve(part,url,true))
+  const tracks=audio.map(part=>resolve(part,url,true))
+  return {...item,url:sources[0],tracks:kind==='dash'?[sources,...(tracks.length?[tracks]:[])]:null}
+ })
+ return result(info.title,items)
+}
+async function dashFile(item,signal,progress){
+ const count=item.tracks.reduce((sum,track)=>sum+track.length,0)
+ const merge=item.tracks.length===2,files=[]
+ let loaded=0
+ for(const track of item.tracks){
+  const parts=[]
+  for(const url of track){
+   const part=await (await read(url,signal)).blob()
+   const head=new Uint8Array(await part.slice(0,512).arrayBuffer())
+   const boxes=new TextDecoder().decode(head)
+   const valid=item.ext==='mp4'?(parts.length?/(moof|styp|sidx)/.test(boxes):boxes.slice(4,8)==='ftyp'):
+    (parts.length?head[0]===0x1f&&head[1]===0x43:head[0]===0x1a&&head[1]===0x45)
+   if(!valid)throw Error('The video host returned an incomplete or unsupported track.')
+   parts.push(part)
+   progress(Math.floor(++loaded/count*(merge?75:100)))
+  }
+  files.push(new Blob(parts))
+ }
+ const output=merge?await localVideoTask({operation:'mux',files,ext:item.ext},signal,n=>progress(75+Math.floor(n/4))):files[0]
+ return new File([output],'video.'+item.ext,{type:'video/'+item.ext})
+}
 export class BrowserVideoSource{
- async extract(value,signal){
+ async extract(value,signal,notice=()=>{}){
   const parsed=videoSource(value)
   const url=parsed.platform?new URL(publicPostURL(value)):parsed.url
+  // PeerTube short IDs and canonical video pages expose public file metadata.
+  const peer=!parsed.platform&&url.pathname.match(/^\/(?:w|videos\/watch)\/([a-zA-Z0-9]{22}|[a-f0-9-]{36})\/?$/)
+  if(peer){
+   const api=new URL('/api/v1/videos/'+peer[1],url)
+   const response=await read(api,signal)
+   return advancedFormats(await metadata(response),api,'peer',signal,notice)
+  }
   const r=await read(url,signal)
   const type=r.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()||''
-  if(type==='text/html')return pageFormats(await metadata(r),url)
+  if(type==='application/dash+xml'||/\.mpd$/i.test(url.pathname))return advancedFormats(await metadata(r),url,'dash',signal,notice)
+  if(type==='application/json'&&url.pathname.startsWith('/api/v1/videos/'))return advancedFormats(await metadata(r),url,'peer',signal,notice)
+  if(type==='text/html'){
+   const text=await metadata(r)
+   try{return pageFormats(text,url)}
+   catch(e){
+    const template=document.createElement('template')
+    template.innerHTML=text
+    const src=template.content.querySelector('video[src$=".mpd"],video source[type="application/dash+xml"],video source[src$=".mpd"]')?.getAttribute('src')
+    if(!src)throw e
+    const manifest=resolve(src,url,true)
+    return advancedFormats(await metadata(await read(manifest,signal)),manifest,'dash',signal,notice)
+   }
+  }
   if(/mpegurl/.test(type)||/\.m3u8$/i.test(url.pathname))return playlist(await metadata(r),url)
   return {file:await videoFile(r)}
  }
  async download(info,format_id,signal,progress=()=>{}){
   let item=info.formats.find(f=>f.format_id===format_id)
   if(!item)throw Error('Select a listed quality.')
+  if(item.tracks)return dashFile(item,signal,progress)
   if(item.ext==='hls'){
    const media=playlist(await metadata(await read(item.url,signal)),item.url)
    item=media.formats[0]

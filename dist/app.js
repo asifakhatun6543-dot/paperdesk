@@ -1,6 +1,6 @@
-import {checkVideo,directOptions} from './video.js?v=68d0f3e88fd6'
+import {checkVideo,directOptions} from './video.js?v=1645c260cb4a'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=f7bdf1ec63ab'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=2778cc627697'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -10,7 +10,7 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=8a47fa806bf9'
+import {navigation,guide} from './guide.js?v=d4b260c00f1c'
 import {translateUI} from './language.js?v=8ec89f12082b'
 import {browserJob} from './engine.js?v=9bd66a88d259'
 import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=b3f3bb8a5849'
@@ -298,7 +298,7 @@ async function execute(source){
   $('cancelVideo').onclick=()=>controller.abort()
  }
  try{
-  const f=localFile||(video?await checkVideo(opts.url,$('out'),opts.signal,()=>record(t.id,'download')):await work('run',opts))
+  const f=localFile||(video?await checkVideo(opts.url,$('out'),opts.signal,()=>record(t.id,'download'),text=>{if(v===version)setStatus(text,'busy')}):await work('run',opts))
   if(!f)return
   if(v!==version||opts.signal?.aborted)return;
   const ext=f.name.split('.').pop();

@@ -191,7 +191,7 @@ const summaries={
  htmltext:'Extract readable text, lists and table rows from HTML without scripts or styles.',
  htmlword:'Turn HTML headings and text into an editable Word document.',
  texthtml:'Convert plain text to a standalone HTML page with line breaks preserved.',
- video:'Download MP4 and WebM files or choose a quality from supported video pages and HLS playlists in your browser.'
+ video:'Save videos from supported links, HLS and DASH playlists. Choose a quality or convert WebM to MP4 on your device.'
 }
 export function searchMeta(t){
  const summary=summaries[t.id]||(t.action?t.details:'')

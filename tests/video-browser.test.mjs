@@ -70,3 +70,18 @@ test('Best HLS quality is ordered by resolution and then bandwidth',()=>{
  const info=playlist(master+'\n#EXT-X-STREAM-INF:BANDWIDTH=1600000,RESOLUTION=1280x720\n720hq.m3u8',base)
  assert.deepEqual(info.formats.map(f=>f.url.pathname),['/clips/720hq.m3u8','/clips/720.m3u8','/clips/360.m3u8'])
 })
+test('Cancelling a WebAssembly operation terminates its worker',async t=>{
+ const {localVideoTask}=await import('../dist/video-wasm.js')
+ const previous=globalThis.Worker
+ let terminated=false
+ globalThis.Worker=class{
+  postMessage(){}
+  terminate(){terminated=true}
+ }
+ t.after(()=>{if(previous)globalThis.Worker=previous;else delete globalThis.Worker})
+ const ac=new AbortController()
+ const task=localVideoTask({operation:'parse'},ac.signal)
+ ac.abort()
+ await assert.rejects(task,{name:'AbortError'})
+ assert.ok(terminated)
+})

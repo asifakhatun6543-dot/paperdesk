@@ -526,3 +526,5 @@ dialog.editorDialog{position:fixed;inset:0;margin:auto;border:1px solid var(--li
  .videoGrid .videoBest{font-size:10px;padding:2px 5px;margin-left:4px}
  .videoExtras{justify-content:space-between;gap:6px}
 }
+.videoCopies{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:14px}
+.videoCopies select{width:auto;min-height:40px;padding:7px 32px 7px 12px;color:var(--ink);background-color:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}

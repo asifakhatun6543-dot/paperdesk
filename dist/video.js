@@ -1,5 +1,6 @@
-import {BrowserVideoSource} from './uvd.js?v=f1a9104c2d50'
+import {BrowserVideoSource} from './uvd.js?v=76040071fb91'
 import {videoSource} from './webfiles.js?v=166f2b96d7dc'
+import {localVideoTask} from './video-wasm.js?v=00c117458cf6'
 import {canRecord,mediaOutput} from './media.js?v=7369c7ef57e3'
 
 // Discard old desktop pairing fragments without making a loopback request.
@@ -64,10 +65,10 @@ function choice(table,status,signal,record,make){
  return button
 }
 
-export async function checkVideo(value,box,signal,record){
+export async function checkVideo(value,box,signal,record,notice){
  const {platform}=videoSource(value)
  let info
- try{info=await source.extract(value,signal)}
+ try{info=await source.extract(value,signal,notice)}
  catch(error){
   if(signal.aborted||!platform)throw error
   throw Error('This '+platform[0]+' link is unavailable in the browser. Try a direct MP4 or WebM URL.')
@@ -80,13 +81,14 @@ export async function checkVideo(value,box,signal,record){
   const ranked=info.formats.length===1||info.formats.every(f=>f.height>0)||info.formats.every(f=>f.bandwidth>0&&!f.height)
   for(const [index,item] of info.formats.entries()){
    const {resolution,bandwidth,ext,format_id,url}=item
-   const detail=bandwidth?Math.round(bandwidth/1000)+' kbps':url.hostname
+   const detail=item.filesize?(item.filesize/1048576).toFixed(1)+' MB':bandwidth?Math.round(bandwidth/1000)+' kbps':url.hostname
    row(table,resolution,detail,ext==='hls'?'HLS':ext,choice(table,status,signal,record,async(s,progress)=>{
     const file=await source.download(info,format_id,s,progress)
     return new File([file],'pdfwithlove-'+resolution+'.'+file.name.split('.').pop(),{type:file.type})
    }),index===0&&ranked)
   }
   box.replaceChildren(element('h2','Choose a download'),element('p',info.title,'hint'),table,status)
+  if(info.formats.some(f=>f.tracks?.length===2))box.append(element('p','Audio and video are joined on your device. The first use loads a 32 MB converter.','hint'))
  }
  box.hidden=false
  box.scrollIntoView({block:'nearest'})
@@ -105,13 +107,36 @@ export function directOptions(box,player,file,signal,record){
   const height=player.videoHeight
   table.querySelector('strong').textContent=height+'p'
   link.setAttribute('aria-label','Download '+height+'p original')
-  if(!canRecord())return
+  const native=canRecord()
   const sizes=[2160,1440,1080,720,540,480,360,240,144].filter(h=>h<height)
-  if(sizes.length)note.textContent='Smaller copies are created on this device in real time. Keep this tab visible until your download starts.'
-  for(const h of sizes)row(table,h+'p','Smaller copy','WebM',choice(table,status,signal,record,async(s,progress)=>{
-   player.pause()
-   const blob=await mediaOutput('scalevideo',{height:h,signal:s,progress},file)
-   return new File([blob],'pdfwithlove-'+h+'p.webm',{type:'video/webm'})
-  }))
+  const webm=file.name.endsWith('.webm')
+  if(!sizes.length&&!webm)return
+  const more=element('div',null,'videoCopies')
+  const title=element('strong','Create a copy')
+  more.append(title)
+  const picker=element('select')
+  picker.setAttribute('aria-label','Format for copies')
+  for(const format of [...(native&&sizes.length?['WebM']:[]),'MP4'])picker.add(new Option(format,format.toLowerCase()))
+  more.append(picker)
+  table.before(more)
+  function render(){
+   const mp4=picker.value==='mp4'
+   while(table.tBodies[0].rows.length>1)table.tBodies[0].deleteRow(1)
+   note.textContent=mp4?'MP4 copies are made on this device. The first use loads a 32 MB converter. Keep this tab open.':'WebM copies are recorded on this device in real time. Keep this tab visible.'
+   for(const h of mp4&&webm?[height,...sizes]:sizes){
+    const ext=picker.value
+    row(table,h+'p',h===height?'Converted copy':'Smaller copy',ext,choice(table,status,signal,record,async(s,progress)=>{
+     player.pause()
+     picker.disabled=true
+     try{
+      const blob=mp4?await localVideoTask({operation:'mp4',files:[file],ext,height:h},s,progress):
+       await mediaOutput('scalevideo',{height:h,signal:s,progress},file)
+      return new File([blob],'pdfwithlove-'+h+'p.'+ext,{type:'video/'+ext})
+     }finally{picker.disabled=false}
+    }))
+   }
+  }
+  picker.onchange=render
+  render()
  }
 }
