@@ -1,3 +1,4 @@
+import {HostedVideoSource} from './hosted-video.js?v=37ad7886fc51'
 import {BrowserVideoSource} from './uvd.js?v=76040071fb91'
 import {videoSource} from './webfiles.js?v=166f2b96d7dc'
 import {localVideoTask} from './video-wasm.js?v=00c117458cf6'
@@ -5,7 +6,8 @@ import {canRecord,mediaOutput} from './media.js?v=7369c7ef57e3'
 
 // Discard old desktop pairing fragments without making a loopback request.
 if(/^#helper=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)
-const source=new BrowserVideoSource()
+const browser=new BrowserVideoSource()
+const hosted=new HostedVideoSource()
 function element(tag,text,style){
  const el=document.createElement(tag)
  if(text)el.textContent=text
@@ -67,12 +69,9 @@ function choice(table,status,signal,record,make){
 
 export async function checkVideo(value,box,signal,record,notice){
  const {platform}=videoSource(value)
- let info
- try{info=await source.extract(value,signal,notice)}
- catch(error){
-  if(signal.aborted||!platform)throw error
-  throw Error('This '+platform[0]+' link is unavailable in the browser. Try a direct MP4 or WebM URL.')
- }
+ const source=platform?hosted:browser
+ if(platform)notice?.('Checking public formats with PDFWITHLOVE…')
+ const info=await source.extract(value,signal,notice)
  if(signal.aborted||!box.isConnected)return
  if(info?.file)return info.file
  if(info){
@@ -88,6 +87,7 @@ export async function checkVideo(value,box,signal,record,notice){
    }),index===0&&ranked)
   }
   box.replaceChildren(element('h2','Choose a download'),element('p',info.title,'hint'),table,status)
+  if(platform)box.append(element('p','Only public formats available to our server are listed. Files are prepared temporarily, up to 256 MB.','hint'))
   if(info.formats.some(f=>f.tracks?.length===2))box.append(element('p','Audio and video are joined on your device. The first use loads a 32 MB converter.','hint'))
  }
  box.hidden=false

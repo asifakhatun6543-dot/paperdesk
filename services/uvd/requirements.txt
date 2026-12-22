@@ -1,0 +1,4 @@
+fastapi>=0.115.14,<1
+uvicorn>=0.32.1,<1
+yt-dlp[default]>=2026.12.12
+nodejs-wheel>=24,<25
