@@ -127,12 +127,61 @@ export function drawFitted(g,text,x,y,w,h){
  g.fillText(text,0,metrics.actualBoundingBoxAscent)
  g.restore()
 }
+// The hit area may span the entire cell. Only clear the original printed
+// lines and never write across a rule, even when the image has been rescaled.
+function clearWordLines(c,r){
+ const g=c.getContext('2d'),{layout,box}=r.scan
+ const sx=c.width/layout.width,sy=c.height/layout.height
+ const left=Math.round(box.x*c.width),right=Math.round((box.x+box.w)*c.width)
+ const top=Math.round(box.y*c.height),bottom=Math.round((box.y+box.h)*c.height)
+ for(const l of layout.lines){
+  const x=Math.max(left,Math.floor(l.x*sx)-1),y=Math.max(top,Math.floor(l.y*sy)-1)
+  const w=Math.min(right,Math.ceil((l.x+l.w)*sx)+1)-x,h=Math.min(bottom,Math.ceil((l.y+l.h)*sy)+1)-y
+  if(w<=0||h<=0)continue
+  const pad=Math.max(0,Math.min(3,x,y,c.width-x-w,c.height-y-h))
+  const part=g.getImageData(x-pad,y-pad,w+2*pad,h+2*pad)
+  removeInk(part.data,part.width,part.height,pad)
+  g.putImageData(part,x-pad,y-pad,pad,pad,w,h)
+ }
+}
+
+export function wordLineStyle(g,r,index,text,count=1){
+ const {layout,box,size}=r.scan,l=layout.lines[index]||layout.lines.at(-1)
+ let px=l.size*(r.size||size)/size,baseline=l.baseline
+ // Only reflow if the user adds more lines than were originally present.
+ if(count>layout.lines.length){
+  const lineHeight=box.h*layout.height/count
+  px=Math.min(px,lineHeight/1.15)
+  baseline=box.y*layout.height+(index+.5)*lineHeight+.33*px
+ }
+ g.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+px+'px '+(r.font||'Arial')+',sans-serif'
+ const m=g.measureText(text)
+ const available=(box.x+box.w)*layout.width-l.x
+ const scale=Math.min(l.scale,available/Math.max(1,m.width,m.actualBoundingBoxRight))
+ return {px,scale,x:l.x,baseline}
+}
+function paintWordLines(g,r){
+ const {layout,box}=r.scan
+ g.save()
+ g.scale(g.canvas.width/layout.width,g.canvas.height/layout.height)
+ g.beginPath();g.rect(box.x*layout.width,box.y*layout.height,box.w*layout.width,box.h*layout.height);g.clip()
+ g.fillStyle=r.color||'#171922'
+ g.textBaseline='alphabetic'
+ const lines=r.text.split('\n')
+ lines.forEach((line,i)=>{
+  if(!line)return
+  const {x,baseline,scale}=wordLineStyle(g,r,i,line,lines.length)
+  g.save();g.translate(x,baseline);g.scale(scale,1);g.fillText(line,0,0);g.restore()
+ })
+ g.restore()
+}
 export function renderPicture(original,edits){
  const c=document.createElement('canvas');c.width=original.width;c.height=original.height
  const g=c.getContext('2d');g.drawImage(original,0,0)
- for(const r of edits)cleanBox(c,r.scan.box)
+ for(const r of edits)r.scan.layout?clearWordLines(c,r):cleanBox(c,r.scan.box)
  for(const r of edits){
   if(r.removed||!r.text)continue
+  if(r.scan.layout){paintWordLines(g,r);continue}
   const {x,y,w,h}=rectPixels(r.scan.box,c.width,c.height)
   const lines=r.text.split('\n')
   if(lines.length>1){

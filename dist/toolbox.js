@@ -546,7 +546,7 @@ function insertSQL(rows,name){
 const table=field('table','Table name','results')
 function csvTool(id,title,desc,fields,fn,out='csv'){
  add(id,title,desc,[input(id==='tsv-to-csv'?sampleCSV.replaceAll(',','\t'):sampleCSV,id==='tsv-to-csv'?'TSV':'CSV'),...fields],async o=>{
-  const {default:csv}=await import('./assets/papaparse.js?v=b23df50ee868')
+  const {default:csv}=await import('./assets/papaparse.js?v=49883c311833')
   const {data,errors}=csv.parse(o.source,{delimiter:id==='tsv-to-csv'?'\t':delimiter(o.from)||',',skipEmptyLines:true})
   check(!errors.length,errors[0]?.message)
   check(data.length&&data.every(row=>row.length===data[0].length),'Check the column count in each row.')
@@ -844,7 +844,7 @@ function audioTool(id,title,details,fields,fn,out='wav',many=false){
  },out,{accept:audioFiles,samples:many?['demo.webm','demo.webm']:['demo.webm'],action:out==='wav'?'Create WAV':'Inspect audio',many,symbol:'music'})
 }
 async function audioFile(a,sampleRate=44100){
- const {wav}=await import('./media.js?v=81fe95e98627')
+ const {wav}=await import('./media.js?v=f295a811fa83')
  const length=a[0].length
  return wav({sampleRate,length,numberOfChannels:a.length,duration:length/sampleRate,getChannelData:k=>a[k]},{},'towav')
 }
@@ -909,7 +909,7 @@ synth('binaural-beats','Stereo tone pair','Generate a stereo file with a frequen
 synth('metronome','Metronome track','Create an evenly spaced click track at a chosen tempo.',[number('bpm','Beats per minute',90,20,400)],(t,o)=>{const phase=t%(60/o.bpm);return sine(phase,880)*Math.exp(-phase*60)})
 synth('dtmf-generator','DTMF tone generator','Synthesize the two frequencies of one telephone keypad button.',[field('key','Key',points('123A456B789C*0#D'))],(t,o)=>{const i='123A456B789C*0#D'.indexOf(o.key);return (sine(t,[697,770,852,941][Math.floor(i/4)])+sine(t,[1209,1336,1477,1633][i%4]))/2})
 
-const formats=()=>import('./assets/local-formats.js?v=cdf19f0b0b37')
+const formats=()=>import('./assets/local-formats.js?v=ba55571ca683')
 group='Images'
 for(const [id,title,description,fields] of [
  ['batch-convert','Batch convert images','Export a folder of pictures as JPG, PNG or WebP in one ZIP.',[field('format','Output format',['png','jpg','webp'])]],
@@ -1178,7 +1178,7 @@ textTool('agents-md-generator','AGENTS.md generator','Make a repository guide wi
 textTool('llms-txt-validator','llms.txt outline check','Check for a main heading, overview, sections and Markdown links in an llms.txt file.',s=>[['Main title',/^# .+/],['Overview',/^> .+/m],['Sections',/^## .+/m],['Links',/^[-*] \[.+\]\(https?:\/\/.+\)/m]].map(([k,r])=>k+'   '+(r.test(s)?'Found':'Missing')).join('\n'), '# Demo\n\n> Overview\n\n## Pages\n- [Home](https://example.org/)')
 textTool('ai-token-counter','Token estimate','Estimate tokens using a character ratio you choose. Actual tokenizer counts vary by model and language.',(s,o)=>Math.ceil(points(s).length/o.ratio)+' estimated tokens',example,[number('ratio','Approximate characters per token',4,1,20)])
 calc('llm-context-budget','Context budget','Calculate space left for input after reserving output and system tokens.','Context size|Reserved output|System tokens|Input tokens',[8192,1024,512,3000],(n,r,s,i)=>{ints(n,r,s,i);check(Math.min(n,r,s,i)>=0);return {'Available input':n-r-s,'Tokens left':n-r-s-i}})
-const syntax=()=>import('./assets/syntax.js?v=4121eedc8f7f')
+const syntax=()=>import('./assets/syntax.js?v=0d629f31abd1')
 textTool('toml-to-json','TOML to JSON','Convert TOML settings and nested tables to indented JSON.',async s=>json((await syntax()).toml(s)),'[project]\nname = "Demo"\nversion = 3',[],'json')
 textTool('graphql-formatter','GraphQL formatter','Parse and format GraphQL operations and fragments without sending a query.',async s=>{const {parse,print}=await syntax();return print(parse(s))},'query Catalog { books { title author } }')
 textTool('sql-formatter','SQL formatter','Indent standard SQL and capitalize keywords without running any queries.',async s=>{const {sql,formatDialect}=await syntax();return formatDialect(s,{dialect:sql,keywordCase:'upper'})},'select id, name from books where published = 1 order by name;',[],'sql')
@@ -1304,7 +1304,7 @@ for(const [id,name] of [['regex-tester','Regex tester'],['regex-splitter','Regex
  const split=id==='regex-splitter'
  textTool(id,name,'Use the '+name.toLowerCase()+' on pasted text. Enter a JavaScript pattern without slash delimiters.',(source,o)=>new Promise((resolve,reject)=>{
   check(o.pattern.trim()&&source.length<=250000,'Use a pattern and up to 250000 characters.')
-  const worker=new Worker(new URL('./expression-worker.js?v=bd5d15c37327',import.meta.url))
+  const worker=new Worker(new URL('./expression-worker.js?v=63c78362aea6',import.meta.url))
   function done(error,value){clearTimeout(timeout);worker.terminate();if(error)reject(Error(error));else resolve(id==='regex-tester'?json(value):list(value))}
   const timeout=setTimeout(()=>done('This pattern took too long. Try a simpler expression.'),2000)
   worker.onmessage=e=>done(e.data.error,e.data.value)
@@ -1391,7 +1391,7 @@ for(const [id,title,details,fields] of [
  ['video-crop','Crop video','Keep a selected rectangle of the frame and export a WebM copy.',[number('left','Left (%)',10,0,99),number('top','Top (%)',10,0,99),number('width','Width (%)',80,1,100),number('cropHeight','Height (%)',80,1,100)]],
  ['video-compress','Compress video','Set an approximate video bitrate for a WebM export. File size depends on the original encoding.',[number('kbps','Bitrate (kbps)',800,100,20000)]],
  ['video-converter','Video to WebM','Convert a browser-playable video into WebM in real time, with audio when available.',[]]
-])add(id,title,details,fields,async(o,[file],h,{signal,progress})=>(await import('./media.js?v=81fe95e98627')).mediaOutput(id,{...o,signal,progress},file),'webm',videoFile)
+])add(id,title,details,fields,async(o,[file],h,{signal,progress})=>(await import('./media.js?v=f295a811fa83')).mediaOutput(id,{...o,signal,progress},file),'webm',videoFile)
 add('video-to-gif','Video to GIF','Create a looping GIF from up to five seconds of local video. Audio is omitted.',[number('start','Start (seconds)',0,0,86400),number('seconds','Duration (seconds)',2,1,5),number('width','Width (px)',240,24,640)],async(o,[file],h,{signal})=>{
  const {GIFEncoder,quantize,applyPalette}=await formats(),encoder=GIFEncoder(),v=document.createElement('video'),url=URL.createObjectURL(file)
  const until=event=>new Promise((resolve,reject)=>{

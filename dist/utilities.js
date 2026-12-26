@@ -46,7 +46,7 @@ export async function developer(id,o,file){
    return 'Valid JSON · '+(Array.isArray(data)?data.length+' array items':data===null?'null':typeof data==='object'?Object.keys(data).length+' keys':typeof data)
   }
   case 'jsoncsv': case 'csvjson':{
-   const {default:csv}=await import('./assets/papaparse.js?v=b23df50ee868')
+   const {default:csv}=await import('./assets/papaparse.js?v=49883c311833')
    if(id==='csvjson'){
     const data=csv.parse(x,{header:true,skipEmptyLines:true,delimiter:','})
     requireValue(!data.errors.length,data.errors[0]?.message)
@@ -66,7 +66,7 @@ export async function developer(id,o,file){
    return list.map(r=>JSON.stringify(r)).join('\n')
   }
   case 'htmlformat': case 'cssformat': case 'jsformat':{
-   const {default:format}=await import('./assets/js-beautify.js?v=8b855357a542')
+   const {default:format}=await import('./assets/js-beautify.js?v=9d66fdb7d5f6')
    return format[id.replace('format','')](x,{indent_size:2,unescape_strings:false})
   }
   case 'xmlcheck':{
@@ -149,8 +149,8 @@ export async function utility(t,file,opts){
  }
  let data
  if(t.group==='Developer')data=await developer(t.id,o,file)
- else if(t.group==='QR codes')data=await (await import('./qr.js?v=7e4367d3821e')).qrOutput(t.id,o,file)
- else data=await (await import('./media.js?v=81fe95e98627')).mediaOutput(t.id,o,file)
+ else if(t.group==='QR codes')data=await (await import('./qr.js?v=17a895a4eaa3')).qrOutput(t.id,o,file)
+ else data=await (await import('./media.js?v=f295a811fa83')).mediaOutput(t.id,o,file)
  const type=data.type||({json:'application/json',csv:'text/csv',zip:'application/zip'}[t.out]||'text/plain')
  return new File([data],t.id+'.'+t.out,{type})
 }

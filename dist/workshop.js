@@ -1,8 +1,8 @@
-import {mountRating} from './feedback.js?v=1a33fddc9686'
-import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=ffbdf4e57fdd'
-import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=ba1e27a49d54'
-import {picture,signature} from './sign.js?v=e6841ef369b5'
-import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5426724c378d'
+import {mountRating} from './feedback.js?v=77aded76edc5'
+import {sourceCanvas,renderPicture,rectPixels,wordLineStyle} from './scan.js?v=a65d14df906f'
+import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
+import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
+import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=c3704908eadb'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -433,6 +433,11 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const z=+paper.dataset.zoom||1,rect=target.getBoundingClientRect(),box=paper.getBoundingClientRect()
   const ring=document.createElement('div')
   ring.id='selectionRing'
+  if(target.dataset.cell){
+   const frame=target.parentElement
+   for(const k of ['left','top','width','height'])ring.style[k]=target.style[k]
+   frame.append(ring);return
+  }
   Object.assign(ring.style,{
    left:(rect.left-box.left)/z+'px',
    top:(rect.top-box.top)/z+'px',
@@ -464,17 +469,13 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   return b
  }
  function editOfficeRun(b,r){
-  const cap=captureStyles(b,r)
-  Object.assign(r,cap)
-  styleText(b,cap)
+  // Keep inherited Word styles in the XML. A text edit must not write CSS pixels as points.
   b.id='inlineValue'
   b.contentEditable='plaintext-only'
   b.setAttribute('aria-label','Edit document text');b.setAttribute('role','textbox')
   b.spellcheck=false;b.textContent=r.text
   b.onclick=null
   b.oninput=()=>{
-   const capNow=captureStyles(b,editRecord(selected)||r)
-   if(!draft)draft={...capNow,text:r.text,...changes()[selected]}
    update('text',b.textContent,true)
   }
   b.onbeforeinput=e=>{if(['insertParagraph','insertLineBreak'].includes(e.inputType)){e.preventDefault();apply()}}
@@ -494,10 +495,10 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  // Use a native field with its own selection, clipboard and input-method
  // support. Keep the original run in flow to preserve the surrounding layout.
  function inlineField(paper){
-  const b=paper.querySelector('.piece.selected,.pdfHit.selected'),r=editRecord(selected)
+  const b=paper.querySelector('[data-item="'+CSS.escape(selected)+'"]')||paper.querySelector('.pdfHit.selected'),r=editRecord(selected)
   if(!b||!r||r.readonly||!editing())return
   if(b.tagName==='SPAN'){placeSelectionRing(paper,b);return editOfficeRun(b,r)}
-  const cap=captureStyles(b,r)
+  const cap=r.scan?null:captureStyles(b,r)
   const input=document.createElement('textarea')
   input.id='inlineValue';input.rows=1;input.value=r.text
   input.setAttribute('aria-label',r.address?'Edit cell '+r.address:'Edit document text')
@@ -516,6 +517,27 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   paper.append(input)
   placeSelectionRing(paper,b)
   const fit=()=>{
+   if(r.scan?.layout){
+    const curr=editRecord(selected),{layout,box}=r.scan
+    const ctx=document.createElement('canvas').getContext('2d')
+    const lines=input.value.split('\n')
+    const sx=rw/(box.w*layout.width),sy=rh/(box.h*layout.height)
+    const styles=Array.from({length:Math.max(lines.length,layout.lines.length)},(_,i)=>wordLineStyle(ctx,curr,i,lines[i]||'',lines.length))
+    const {px,baseline,x:origin}=styles[0]
+    const step=styles.length>1?(styles.at(-1).baseline-baseline)/(styles.length-1):px*1.2
+    const scale=Math.min(...styles.map(t=>t.scale))*sx/sy
+    const dx=(origin-box.x*layout.width)*sx
+    const dy=(baseline-box.y*layout.height)*sy
+    ctx.font=fontCSS({...curr,size:100})
+    const m=ctx.measureText('Hg')
+    const offset=((m.fontBoundingBoxAscent??90)-(m.fontBoundingBoxDescent??24))*px/200
+    const top=dy-(step/2+offset)*sy
+    const height=step*sy*styles.length
+    Object.assign(input.style,{fontSize:px*sy+'px',lineHeight:step*sy+'px',height:height+'px',
+     left:x+dx+'px',top:y+top+'px',width:(rw-dx)/scale+'px',transformOrigin:'left top',
+     transform:'scaleX('+scale+')',clipPath:'inset('+Math.max(0,-top)+'px 0 '+Math.max(0,top+height-rh)+'px 0)'})
+    return
+   }
    if(exact){
     const curr=editRecord(selected),w=rw,h=rh
     const lines=(input.value||'').split('\n')
@@ -542,7 +564,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   b.style.visibility='hidden'
   input.oninput=()=>{
-   if(!draft)draft={...cap,text:r.text,...changes()[selected]}
+   if(!draft&&!r.scan)draft={...cap,text:r.text,...changes()[selected]}
    update('text',input.value,true)
    if(r.address&&$('numeric').checked&&(!input.value.trim()||!Number.isFinite(+input.value))){
     $('numeric').checked=false;update('numeric',false,true)
@@ -584,15 +606,15 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   return s.sources.get(part.image)
  }
- function addRegion(s,slot,box,text='',color='#1e2436'){
+ function addRegion(s,slot,box,text='',color='#1e2436',cellId,layout){
   const pdf=s.kind==='pdf'
   const frame=pdf?null:$('paper').querySelector('[data-slot="'+slot+'"]')
   const W=pdf?s.data.w:frame.offsetWidth,H=pdf?s.data.h:frame.offsetHeight
   const x=box.x*W,y=box.y*H,w=box.w*W,h=box.h*H
   const lineCount=Math.max(1,(text||'').split('\n').length)
-  const size=+Math.max(1,Math.min(300,(h/lineCount)*1.23)).toFixed(1)
+  const size=+Math.max(1,Math.min(300,layout?layout.lines[0].size*H/layout.height:(h/lineCount)*1.23)).toFixed(1)
   const key=s.index+'.scan.'+slot+'.'+s.data.items.length
-  const r={key,text,x,y,w,h,size,baseline:y+h,font:'Arial',color,ops:[],page:s.index,scan:{slot,box,size}}
+  const r={key,text,x,y,w,h,size,baseline:layout?layout.lines[0].baseline*H/layout.height:y+h,font:'Arial',color,ops:[],page:s.index,scan:{slot,box,size,cellId,layout}}
   s.data.items.push(r);s.data.byKey?.set(key,r)
   return r
  }
@@ -618,18 +640,18 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    for(const part of parts){
     const source=await scanSource(s,part)
     if(s!==state||index!==s.index||!source)return
-    const words=await detectWords(source,controller.signal)
+    const words=await detectWords(source,controller.signal,false,s.kind==='docx')
     if(s!==state||index!==s.index)return
     const slot=part?.slot??-1
     const rows=pageRows(s)
-    for(const {box,text,color} of words){
+    for(const {box,text,color,cellId,layout} of words){
      const cx=box.x+box.w/2,cy=box.y+box.h/2
      if(rows.some(r=>{
       if(!r.scan)return s.kind==='pdf'&&contains(r,cx*s.data.w,cy*s.data.h,2)
       const b=r.scan.box
       return r.scan.slot===slot&&cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h
      }))continue
-     rows.push(addRegion(s,slot,box,text,color));count++
+     rows.push(addRegion(s,slot,box,text,color,cellId,layout));count++
     }
    }
    s.scanned.add(index)
@@ -667,6 +689,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    if(!t.scan||t.scan.slot!==part.slot||t.page!==s.index||changes()[t.key]?.removed)continue
    const b=textNode(t.key),box=t.scan.box
    b.textContent='';b.classList.add('recognized')
+   if(t.scan.cellId)b.dataset.cell=part.slot+'-'+t.scan.cellId
    if(/^[☐☑☒]$/.test((t.text||'').trim())){
     b.classList.add('checkboxCell')
     b.setAttribute('role','checkbox')

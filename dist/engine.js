@@ -1,6 +1,7 @@
-import {compressors,fitTarget,lengthOf} from './targets.js?v=4699859b41ef'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=ffbdf4e57fdd'
-import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=ba1e27a49d54'
+import {wordScan} from './word-scan.js?v=1f077de1f8f7'
+import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=a65d14df906f'
+import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -8,7 +9,7 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-import {htmlDocument,htmlBlocks} from './webfiles.js?v=51b6beab7362'
+import {htmlDocument,htmlBlocks} from './webfiles.js?v=78d724189af9'
 const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
@@ -18,8 +19,8 @@ export async function browserJob(t,files,opts={},action='run'){
   try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
   finally{c.width=0}
  })
- if(t.toolbox)return (await import('./toolbox.js?v=845cc0b6427c')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
- if(t.action)return (await import('./utilities.js?v=d7f052844e50')).utility(t,f,o)
+ if(t.toolbox)return (await import('./toolbox.js?v=c58b89f101be')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
+ if(t.action)return (await import('./utilities.js?v=e0e023f14880')).utility(t,f,o)
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value
   if(field.kind==='number'){v=Number(v);check(Number.isInteger(v)&&v>=field.low&&v<=field.high,'Check '+field.label+'.')}
@@ -889,7 +890,7 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
-export async function detectWords(source,signal,region=false){
+export async function detectWords(source,signal,region=false,word=false){
  signal?.throwIfAborted()
  if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets/',import.meta.url).href
@@ -898,6 +899,20 @@ export async function detectWords(source,signal,region=false){
  signal?.addEventListener('abort',stop,{once:true})
  try{
   signal?.throwIfAborted()
+  const safeInk=d=>{
+   let lightBg=0,n=d.length/4
+   for(let i=0;i<d.length;i+=4)if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>135)lightBg++
+   const sampled=renderedInk(d)
+   if(sampled){
+    const [r,gr,b]=sampled.slice(1).match(/../g).map(x=>parseInt(x,16))
+    const lum=.299*r+.587*gr+.114*b
+    if(lightBg>n*.45&&lum>110)return '#171922'
+    if(lightBg<=n*.45&&lum<140)return '#ffffff'
+    return sampled
+   }
+   return lightBg>n*.45?'#171922':'#ffffff'
+  }
+  if(word&&!region)return await wordScan(source,worker,signal,safeInk)
   const scale=Math.min(4,Math.sqrt(12000000/(source.width*source.height)),Math.max(1.5,2800/source.width))
   const c=canvas(source.width*scale,source.height*scale,'white')
   c.getContext('2d').drawImage(source,0,0,c.width,c.height)
@@ -1090,19 +1105,6 @@ export async function detectWords(source,signal,region=false){
    })
   }
   g.drawImage(source,0,0,c.width,c.height)
-  const safeInk=d=>{
-   let lightBg=0,n=d.length/4
-   for(let i=0;i<d.length;i+=4)if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>135)lightBg++
-   const sampled=renderedInk(d)
-   if(sampled){
-    const [r,gr,b]=sampled.slice(1).match(/../g).map(x=>parseInt(x,16))
-    const lum=.299*r+.587*gr+.114*b
-    if(lightBg>n*.45&&lum>110)return '#171922'
-    if(lightBg<=n*.45&&lum<140)return '#ffffff'
-    return sampled
-   }
-   return lightBg>n*.45?'#171922':'#ffffff'
-  }
   return words.map(t=>({
    text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
    color:safeInk(g.getImageData(t.x,t.y,t.w,t.h).data)

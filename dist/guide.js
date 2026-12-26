@@ -1,6 +1,6 @@
-import {feedback} from './feedback.js?v=1a33fddc9686'
-import {languages,language,setLanguage,translateUI} from './language.js?v=0993dd6754a1'
-import {ic,toolIcon} from './icons.js?v=3477749c31db'
+import {feedback} from './feedback.js?v=77aded76edc5'
+import {languages,language,setLanguage,translateUI} from './language.js?v=92f83e23c020'
+import {ic,toolIcon} from './icons.js?v=e4f80ba995f5'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
 const buckets=(items,key)=>{

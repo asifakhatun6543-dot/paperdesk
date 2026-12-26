@@ -43,7 +43,9 @@ test('All published tool descriptions match the app and show the privacy terms',
   assert.ok(html.includes('<title>'+title+'</title>'),tool.id)
   assert.ok(html.includes('name="description" content="'+description+'"'),tool.id)
   assert.ok(html.includes('<p>'+summary+'</p>'),tool.id)
-  assert.ok(html.includes('<small class="benefits">'+promiseFor(tool)+'</small>'))
+  const body=html.slice(html.indexOf('<body'))
+  if(tool.accept.length)assert.ok(body.includes('<small class="benefits">'+promiseFor(tool)+'</small>'),tool.id)
+  else assert.ok(!body.includes(promiseFor(tool)),tool.id)
   assert.match(description,/On-device · Free · No sign-up/)
  }
 })

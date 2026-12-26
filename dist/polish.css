@@ -284,7 +284,6 @@ a[href*="/contact-us/"]{color:#2563eb}
 [data-theme=dark] :is(.askLine a,.contactEyebrow,.contactIntro h2,.contactIntro .bugShortcut,.contactCard .saveReport,.contactIntro .mailAddress,a[href*="/contact-us/"]){color:#60a5fa}
 
 .benefits{display:block;font-size:13px;line-height:1.6;font-weight:600;color:var(--green);margin:12px 0}
-.desc+.benefits{margin:-8px 0 22px}
 .sizes{min-width:0;border:none;padding:0;margin:0;grid-column:1/-1}
 .sizes legend{padding:0;font-size:14px;font-weight:650;margin-bottom:9px}
 .sizeList{display:flex;flex-wrap:wrap;gap:7px}
@@ -517,3 +516,18 @@ a[href*="/contact-us/"]{color:#2563eb}
 .findTools span{color:var(--muted);font-size:14px}
 .shelfGrid a[hidden],.shelf[hidden]{display:none!important}
 @media(max-width:570px){.findTools{gap:9px}.findTools input{order:3;flex-basis:100%}.findTools span{margin-left:auto}}
+/* Match the tool canvas to the desktop window, including the editor's file picker. */
+@media(min-width:961px){
+ :root{--tool-inset:16px}
+ #main,.directory,.single,.workbench .startdesk{
+  width:100%;max-width:none;margin-inline:0;padding-inline:var(--tool-inset)
+ }
+ .workbench .openpanel,.learn{max-width:none}
+ .stage header,.pwlLoading .loadShell{padding-inline:var(--tool-inset)}
+ .loadShell .skHead{margin-inline:calc(-1 * var(--tool-inset));padding-inline:var(--tool-inset)}
+}
+
+/* The outline belongs to the inside of the cell, including at fractional zoom. */
+#paper.page-docx .scanPicture .piece.recognized{box-sizing:border-box;border:0;outline-offset:-1.5px;box-shadow:none}
+#paper.page-docx .scanPicture .piece.recognized.selected{outline:none}
+#paper.page-docx td .piece{outline-offset:-1px;box-shadow:none}

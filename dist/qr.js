@@ -1,4 +1,4 @@
-import qr from './assets/qrcode-generator.js?v=9ddfdc0f34b7'
+import qr from './assets/qrcode-generator.js?v=e30f88c2ff02'
 qr.stringToBytes=qr.stringToBytesFuncs['UTF-8']
 const check=(ok,msg)=>{if(!ok)throw Error(msg)}
 const enc=encodeURIComponent
@@ -59,7 +59,7 @@ async function render(value,o){
  return new Promise((done,fail)=>canvas.toBlob(blob=>blob?done(blob):fail(Error('PNG export failed.'))))
 }
 async function scan(file){
- const {default:read}=await import('./assets/jsqr.js?v=947279f92edb')
+ const {default:read}=await import('./assets/jsqr.js?v=37a6f1fd8631')
  const image=await createImageBitmap(file)
  try{
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')

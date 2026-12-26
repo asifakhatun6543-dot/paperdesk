@@ -1,6 +1,6 @@
-import {overview} from './overview.js?v=509b895e0a95'
-import {controls,setupLimit,readLimit} from './targets.js?v=4699859b41ef'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=0f00409b143d'
+import {overview} from './overview.js?v=fbf1f6112458'
+import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=3d8173227c80'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -9,12 +9,12 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact,mountRating} from './feedback.js?v=1a33fddc9686'
-import {navigation,guide} from './guide.js?v=3d6079b02573'
-import {translateUI} from './language.js?v=0993dd6754a1'
-import {browserJob} from './engine.js?v=5426724c378d'
-import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
-import {ic,toolIcon} from './icons.js?v=3477749c31db'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
+import {navigation,guide} from './guide.js?v=d2f5a164ca06'
+import {translateUI} from './language.js?v=92f83e23c020'
+import {browserJob} from './engine.js?v=c3704908eadb'
+import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=380a38b527ca'
+import {ic,toolIcon} from './icons.js?v=e4f80ba995f5'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music'];
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=ed4f078a176f')
+  const {workshop}=await import('./workshop.js?v=e75f787d1d2b')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
