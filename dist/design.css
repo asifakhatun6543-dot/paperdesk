@@ -90,7 +90,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .bar,.commands,.commands button,.bar button,.wrow,.scale,.modes,.deskfoot,.propHead,#paging,.number{display:flex;align-items:center}
 .bar,.commands,.deskfoot{background:#fff;border-bottom:var(--border);flex:none}
 .bar{min-height:69px;padding:10px 23px;gap:15px}
-.wbrand{font-size:21px;font-weight:700;letter-spacing:-.045em;gap:8px}
+.bar.barStart{justify-content:center}
+.wbrand{display:flex;align-items:center;font-size:21px;font-weight:700;letter-spacing:-.045em;gap:8px}
 .bar i,.commands i{height:24px;border-left:var(--border);margin:0 4px}
 .filename{font-size:15px;line-height:1.3;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .filename small{display:block;font-weight:400;font-size:12px;margin-top:2px}
