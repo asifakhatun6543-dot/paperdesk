@@ -1,6 +1,7 @@
-import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=43e272782350'
-import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
+import {scanReadOnly} from './scan-readonly.mjs'
+import {compressors,fitTarget,lengthOf} from './targets.js?v=4699859b41ef'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=ffbdf4e57fdd'
+import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=ba1e27a49d54'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -8,7 +9,7 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-import {htmlDocument,htmlBlocks} from './webfiles.js?v=78d724189af9'
+import {htmlDocument,htmlBlocks} from './webfiles.js?v=51b6beab7362'
 const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
@@ -18,8 +19,8 @@ export async function browserJob(t,files,opts={},action='run'){
   try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
   finally{c.width=0}
  })
- if(t.toolbox)return (await import('./toolbox.js?v=70ce7020bd41')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
- if(t.action)return (await import('./utilities.js?v=e0e023f14880')).utility(t,f,o)
+ if(t.toolbox)return (await import('./toolbox.js?v=845cc0b6427c')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
+ if(t.action)return (await import('./utilities.js?v=d7f052844e50')).utility(t,f,o)
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value
   if(field.kind==='number'){v=Number(v);check(Number.isInteger(v)&&v>=field.low&&v<=field.high,'Check '+field.label+'.')}
@@ -611,8 +612,10 @@ async function office(id,o,files,action){
   }
   return pack(out)
  }
+ const lockedWord=Object.keys(z.files).some(p=>/^word\/media\//i.test(p)&&!z.files[p].dir)||all(doc,'w:drawing').length>0||all(doc,'w:pict').length>0
+ if(id==='docedit'&&action!=='inspect'&&lockedWord)return f
  editRuns(doc,false,0,id,o,items)
- if(action==='inspect')return {items,layout:await wordLayout(doc,z)}
+ if(action==='inspect')return {items,layout:await wordLayout(doc,z),lockedWord}
  if(id==='docedit'){
   await patchPictures(z,path,doc,o.edits,0)
   await officeMarks(z,path,doc,o.edits)
@@ -889,6 +892,13 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
+export async function detectReadOnlyWords(source,signal){
+ signal?.throwIfAborted()
+ if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
+ const root=new URL('./assets/',import.meta.url).href
+ const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+ try{return await scanReadOnly(source,worker,signal)}finally{await worker.terminate()}
+}
 export async function detectWords(source,signal,region=false){
  signal?.throwIfAborted()
  if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
@@ -898,23 +908,214 @@ export async function detectWords(source,signal,region=false){
  signal?.addEventListener('abort',stop,{once:true})
  try{
   signal?.throwIfAborted()
-  const scale=Math.min(region?4:2,Math.sqrt(8000000/(source.width*source.height)),Math.max(1,1900/source.width))
+  const scale=Math.min(4,Math.sqrt(12000000/(source.width*source.height)),Math.max(1.5,2800/source.width))
   const c=canvas(source.width*scale,source.height*scale,'white')
   c.getContext('2d').drawImage(source,0,0,c.width,c.height)
   const g=c.getContext('2d',{willReadFrequently:true})
   const pixels=g.getImageData(0,0,c.width,c.height)
-  const cleaned=prepareScan(pixels.data,c.width,c.height)
-  if(cleaned)g.putImageData(pixels,0,0)
-  await worker.setParameters({tessedit_pageseg_mode:region?'7':'11'})
-  let words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
-  if(!words.length){
-   await worker.setParameters({tessedit_pageseg_mode:'6'})
-   words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
+  // Suppress light pink/pastel decorative swirls while keeping dark/saturated red headings & black text.
+  for(let i=0;i<pixels.data.length;i+=4){
+   const r=pixels.data[i],gr=pixels.data[i+1],b=pixels.data[i+2]
+   const hi=Math.max(r,gr,b),lo=Math.min(r,gr,b),lum=.299*r+.587*gr+.114*b
+   const isLightPink=(r-gr>24&&r-b>24&&lum>142)
+   if(lum>195||isLightPink||(hi-lo>38&&lum>142)){pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=255}
+   else if(hi-lo>35&&lum<=142){const v=Math.round(lum*.45);pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v}
   }
-  if(cleaned)g.drawImage(source,0,0,c.width,c.height)
+  // Detect table rules BEFORE prepareScan erases grid lines so vRule/hRule accurately bound every cell.
+  const cw=c.width,ch=c.height,minHKill=Math.max(90,cw*0.18),minVKill=Math.max(60,ch*0.12),minH=Math.max(50,cw*0.08),minV=Math.max(42,ch*0.025)
+  const isDark=(x,y)=>{const i=(y*cw+x)*4;return pixels.data[i]<145&&pixels.data[i+1]<145&&pixels.data[i+2]<145}
+  const isRulePx=(x,y)=>{const i=(y*cw+x)*4;return .299*pixels.data[i]+.587*pixels.data[i+1]+.114*pixels.data[i+2]<165}
+  const isHRulePx=(x,y)=>isRulePx(x,y)||(y>0&&isRulePx(x,y-1))||(y+1<ch&&isRulePx(x,y+1))
+  const isVRulePx=(x,y)=>isRulePx(x,y)||(x>0&&isRulePx(x-1,y))||(x+1<cw&&isRulePx(x+1,y))
+  const killRule=new Uint8Array(cw*ch),vRule=new Uint8Array(cw*ch),hRule=new Uint8Array(cw*ch)
+  for(let y=0;y<ch;y++){
+   let run=0,start=-1,gap=0
+   for(let x=0;x<=cw;x++){
+    if(x<cw&&isHRulePx(x,y)){if(start<0)start=x;run=x-start+1;gap=0}
+    else if(start>=0&&x<cw&&gap<3){gap++}
+    else{if(run>=minH)for(let k=start;k<start+run;k++){hRule[y*cw+k]=1;if(run>=minHKill&&isDark(k,y))killRule[y*cw+k]=1}start=-1;run=0;gap=0}
+   }
+  }
+  for(let x=0;x<cw;x++){
+   let run=0,start=-1,gap=0
+   for(let y=0;y<=ch;y++){
+    if(y<ch&&isVRulePx(x,y)){if(start<0)start=y;run=y-start+1;gap=0}
+    else if(start>=0&&y<ch&&gap<3){gap++}
+    else{if(run>=minV)for(let k=start;k<start+run;k++){vRule[k*cw+x]=1;if(run>=minVKill&&isDark(x,k))killRule[k*cw+x]=1}start=-1;run=0;gap=0}
+   }
+  }
+  prepareScan(pixels.data,c.width,c.height)
+  for(let p=0;p<cw*ch;p++)if(killRule[p]){const i=p*4;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=255}
+  g.putImageData(pixels,0,0)
+  await worker.setParameters({tessedit_pageseg_mode:region?'7':'3'})
+  let words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
+  if(!region){
+   const hasVRule=(x1,x2,y1,y2,strict=false)=>{
+    const xs=Math.max(0,Math.floor(x1)),xe=Math.min(cw,Math.ceil(x2))
+    const ys=Math.max(0,Math.floor(y1)),ye=Math.min(ch,Math.ceil(y2)),span=Math.max(1,ye-ys)
+    for(let x=xs;x<xe;x++){
+     let hits=0
+     for(let y=ys;y<ye;y++)if(vRule[y*cw+x]||(!strict&&isDark(x,y)))hits++
+     if(hits>=span*0.65)return true
+    }
+    return false
+   }
+   const hasHRule=(x1,x2,y1,y2)=>{
+    const xs=Math.max(0,Math.floor(x1)),xe=Math.min(cw,Math.ceil(x2))
+    const ys=Math.max(0,Math.floor(y1)),ye=Math.min(ch,Math.ceil(y2)),span=Math.max(1,xe-xs)
+    for(let y=ys;y<ye;y++){
+     let hits=0
+     for(let x=xs;x<xe;x++)if(hRule[y*cw+x])hits++
+     if(hits>=span*0.6)return true
+    }
+    return false
+   }
+   const hasKillV=(x1,x2,y1,y2)=>{
+    const xs=Math.max(0,Math.floor(x1)),xe=Math.min(cw,Math.ceil(x2))
+    const ys=Math.max(0,Math.floor(y1)),ye=Math.min(ch,Math.ceil(y2)),span=Math.max(1,ye-ys)
+    for(let x=xs;x<xe;x++){let hits=0;for(let y=ys;y<ye;y++)if(killRule[y*cw+x])hits++;if(hits>=span*0.65)return true}
+    return false
+   }
+   // Filter out multi-row or rule-crossing boxes BEFORE merging passes so they never block valid PSM 11/6 detections.
+   const cleanPass=(list,refH)=>{
+    const hs=list.map(w=>w.h).sort((a,b)=>a-b),medH=refH||hs[Math.floor(hs.length/2)]||16
+    return {medH,items:list.filter(w=>{
+     if(w.h>medH*2.4)return false
+     const iy1=w.y+w.h*0.35,iy2=w.y+w.h*0.65
+     const hitH=w.w>8&&hasHRule(w.x+2,w.x+w.w-2,iy1,iy2)
+     const hitV=w.w>12&&hasVRule(w.x+4,w.x+w.w-4,w.y+2,w.y+w.h-2,true)
+     return !hitH&&!hitV
+    })}
+   }
+   const first=cleanPass(words,0)
+   words=first.items
+   const overlaps=(a,b)=>{
+    const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))
+    const iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))
+    return ix*iy>0.45*b.w*b.h
+   }
+   const addPass=async psm=>{
+    await worker.setParameters({tessedit_pageseg_mode:psm})
+    const extra=cleanPass(scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data),first.medH).items
+    for(const s of extra){
+     if(!words.some(w=>overlaps(w,s)||overlaps(s,w)))words.push(s)
+    }
+   }
+   await addPass('11')
+   await addPass('6')
+   await addPass('4')
+   // Merge horizontal words on the same visual line within a cell, searching recent lines so other columns don't split a line.
+   words.sort((a,b)=>Math.abs(a.y-b.y)<Math.min(a.h,b.h)*.5?a.x-b.x:a.y-b.y)
+   const merged=[]
+   for(const w of words){
+    let target=null
+    for(let i=merged.length-1;i>=0;i--){
+     const prev=merged[i]
+     if(w.y-prev.y>Math.max(prev.h,w.h)*2)break
+     const sameLine=Math.min(prev.y+prev.h,w.y+w.h)-Math.max(prev.y,w.y)>Math.min(prev.h,w.h)*.4
+     const gap=w.x-(prev.x+prev.w)
+     const maxGap=Math.max(16,Math.min(prev.h,w.h)*1.45)
+     if(sameLine&&gap>=-Math.min(prev.w,w.w)*.4&&gap<=maxGap&&!hasVRule(prev.x+prev.w,w.x,Math.max(prev.y,w.y),Math.min(prev.y+prev.h,w.y+w.h),true)){
+      target=prev;break
+     }
+    }
+    if(target){
+     const gap=w.x-(target.x+target.w)
+     const nx=Math.min(target.x,w.x),ny=Math.min(target.y,w.y)
+     target.w=Math.max(target.x+target.w,w.x+w.w)-nx
+     target.h=Math.max(target.y+target.h,w.y+w.h)-ny
+     target.x=nx;target.y=ny
+     target.text+=(gap>Math.max(2,target.h*.15)?' ':'')+w.text
+    }else merged.push({...w})
+   }
+   // Group stacked lines that share the exact same enclosed table cell without crossing any rule or column gap.
+   const findCellBounds=t=>{
+    const ys=Math.max(0,Math.floor(t.y+1)),ye=Math.min(ch,Math.ceil(t.y+t.h-1)),vSpan=Math.max(1,ye-ys)
+    const xs=Math.max(0,Math.floor(t.x+1)),xe=Math.min(cw,Math.ceil(t.x+t.w-1)),hSpan=Math.max(1,xe-xs)
+    const padX=Math.min(6,t.w*0.2),padY=Math.min(4,t.h*0.2)
+    let cl=-1,cr=-1,ct=-1,cb=-1
+    for(let x=Math.floor(t.x+padX);x>=0;x--){let hits=0;for(let y=ys;y<ye;y++)if(vRule[y*cw+x])hits++;if(hits>=vSpan*0.55){cl=x;break}}
+    for(let x=Math.ceil(t.x+t.w-padX);x<cw;x++){let hits=0;for(let y=ys;y<ye;y++)if(vRule[y*cw+x])hits++;if(hits>=vSpan*0.55){cr=x;break}}
+    for(let y=Math.floor(t.y+padY);y>=0;y--){let hits=0;for(let x=xs;x<xe;x++)if(hRule[y*cw+x])hits++;if(hits>=hSpan*0.55){ct=y;break}}
+    for(let y=Math.ceil(t.y+t.h-padY);y<ch;y++){let hits=0;for(let x=xs;x<xe;x++)if(hRule[y*cw+x])hits++;if(hits>=hSpan*0.55){cb=y;break}}
+    return(cl>=0&&cr>cl&&ct>=0&&cb>ct&&cb-ct<ch*0.25)?{cl,ct,cr,cb}:null
+   }
+   const cellGroups=[]
+   for(const t of merged){
+    const bounds=findCellBounds(t)
+    const match=bounds&&cellGroups.find(g=>{
+     if(!g.bounds)return false
+     if(Math.abs(g.bounds.cl-bounds.cl)>4||Math.abs(g.bounds.cr-bounds.cr)>4||Math.abs(g.bounds.ct-bounds.ct)>4||Math.abs(g.bounds.cb-bounds.cb)>4)return false
+     return g.lines.some(l=>{
+      const xOverlap=Math.min(l.x+l.w,t.x+t.w)>Math.max(l.x,t.x)-12
+      const vGap=Math.max(t.y-(l.y+l.h),l.y-(t.y+t.h))
+      const minY=Math.min(l.y+l.h,t.y+t.h),maxY=Math.max(l.y,t.y)
+      return xOverlap&&vGap<=Math.max(l.h,t.h)*1.6&&(maxY<=minY||!hasHRule(Math.max(l.x,t.x),Math.min(l.x+l.w,t.x+t.w),minY,maxY))
+     })
+    })
+    if(match)match.lines.push(t)
+    else cellGroups.push({bounds,lines:[t]})
+   }
+   const combined=cellGroups.map(g=>{
+    if(g.lines.length===1)return {...g.lines[0],_bounds:g.bounds}
+    g.lines.sort((a,b)=>a.y-b.y)
+    let x=1e9,y=1e9,r=0,b=0
+    for(const l of g.lines){x=Math.min(x,l.x);y=Math.min(y,l.y);r=Math.max(r,l.x+l.w);b=Math.max(b,l.y+l.h)}
+    return {...g.lines[0],x,y,w:Math.max(1,r-x),h:Math.max(1,b-y),text:g.lines.map(l=>l.text).join('\n'),lineCount:g.lines.length,_bounds:g.bounds}
+   })
+   words=combined.map(t=>{
+    let px=Math.max(0,t.x-1),py=Math.max(0,t.y-1),rx=Math.min(cw,t.x+t.w+1),by=Math.min(ch,t.y+t.h+1)
+    if(t._bounds){
+     px=Math.max(px,t._bounds.cl+2);rx=Math.min(rx,t._bounds.cr-2)
+     py=Math.max(py,t._bounds.ct+2);by=Math.min(by,t._bounds.cb-2)
+    }
+    // Strictly clamp all 4 edges inside nearby vertical/horizontal table borders so rings never poke into adjacent cells.
+    const ys=Math.max(0,Math.floor(t.y+1)),ye=Math.min(ch,Math.ceil(t.y+t.h-1)),vSpan=Math.max(1,ye-ys)
+    const xs=Math.max(0,Math.floor(t.x+1)),xe=Math.min(cw,Math.ceil(t.x+t.w-1)),hSpan=Math.max(1,xe-xs)
+    for(let x=Math.max(0,Math.floor(t.x-8));x<=Math.min(cw-1,Math.ceil(t.x+6));x++){
+     let hits=0;for(let y=ys;y<ye;y++)if(vRule[y*cw+x])hits++
+     if(hits>=vSpan*0.6)px=Math.max(px,x+2)
+    }
+    for(let x=Math.min(cw-1,Math.ceil(t.x+t.w+8));x>=Math.max(0,Math.floor(t.x+t.w-6));x--){
+     let hits=0;for(let y=ys;y<ye;y++)if(vRule[y*cw+x])hits++
+     if(hits>=vSpan*0.6)rx=Math.min(rx,x-2)
+    }
+    for(let y=Math.max(0,Math.floor(t.y-8));y<=Math.min(ch-1,Math.ceil(t.y+6));y++){
+     let hits=0;for(let x=xs;x<xe;x++)if(hRule[y*cw+x])hits++
+     if(hits>=hSpan*0.55)py=Math.max(py,y+2)
+    }
+    for(let y=Math.min(ch-1,Math.ceil(t.y+t.h+8));y>=Math.max(0,Math.floor(t.y+t.h-6));y--){
+     let hits=0;for(let x=xs;x<xe;x++)if(hRule[y*cw+x])hits++
+     if(hits>=hSpan*0.55)by=Math.min(by,y-2)
+    }
+    const cleanText=t.text.split('\n').map(l=>l.replace(/[|_~`^]+/g,' ').replace(/[ \t]+/g,' ').trim()).filter(Boolean).join('\n')
+    return {...t,text:cleanText,x:px,y:py,w:Math.max(1,rx-px),h:Math.max(1,by-py)}
+   }).filter(t=>{
+    if(!t.text||!/[\p{L}\p{N}☐☑☒]/u.test(t.text))return false
+    const d=g.getImageData(t.x,t.y,t.w,t.h).data
+    let ink=0,n=d.length/4
+    for(let i=0;i<d.length;i+=4)if(d[i]<180&&d[i+1]<180&&d[i+2]<180)ink++
+    const ratio=ink/Math.max(1,n)
+    return ratio>=0.01&&ratio<=0.85
+   })
+  }
+  g.drawImage(source,0,0,c.width,c.height)
+  const safeInk=d=>{
+   let lightBg=0,n=d.length/4
+   for(let i=0;i<d.length;i+=4)if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>135)lightBg++
+   const sampled=renderedInk(d)
+   if(sampled){
+    const [r,gr,b]=sampled.slice(1).match(/../g).map(x=>parseInt(x,16))
+    const lum=.299*r+.587*gr+.114*b
+    if(lightBg>n*.45&&lum>110)return '#171922'
+    if(lightBg<=n*.45&&lum<140)return '#ffffff'
+    return sampled
+   }
+   return lightBg>n*.45?'#171922':'#ffffff'
+  }
   return words.map(t=>({
    text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
-   color:renderedInk(g.getImageData(t.x,t.y,t.w,t.h).data)||'#202438'
+   color:safeInk(g.getImageData(t.x,t.y,t.w,t.h).data)
   }))
  }finally{signal?.removeEventListener('abort',stop);stop()}
 }

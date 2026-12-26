@@ -1,6 +1,7 @@
 // Catalog and browser preferences. History is an allowlist of event codes, never user files.
 const popular=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','pdfppt','pptx2pdf','lock','qrcode','jsonformat','ocr','pdfhtml','htmlpdf','rotate','pdfxls','xlsx2pdf','redact','imgsize','newdoc','newppt','count','plan','attendance','average','minutes']
 export const features=['pdfedit','docedit','pptedit','sheetedit']
+export const viewers=['pdfview','docxview','pptview','xlsxview']
 
 export function visibleTools(catalog,group,query,sort,stars){
  const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean)

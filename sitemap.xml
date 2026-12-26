@@ -214,6 +214,10 @@
   <url><loc>https://pdfwithlove.in/tools/qrsvg/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/qrbulk/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/qrscan/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/pdfview/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/docxview/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/pptview/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/xlsxview/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/reverse-lines/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/remove-empty-lines/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/shuffle-lines/</loc><lastmod>2026-12-21</lastmod></url>
@@ -617,4 +621,16 @@
   <url><loc>https://pdfwithlove.in/tools/css-noise-generator/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/gif-frames/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pdfwithlove.in/tools/audio-spectrogram/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/bmi-calculator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/calorie-calculator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/dice-roller/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/curl-converter/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/jwt-generator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/totp-generator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/encrypt-text/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/decrypt-text/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/encrypt-file/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/decrypt-file/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/rsa-key-generator/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://pdfwithlove.in/tools/key-pair-generator/</loc><lastmod>2026-12-21</lastmod></url>
 </urlset>

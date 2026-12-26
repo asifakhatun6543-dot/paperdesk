@@ -1,6 +1,6 @@
-import {overview} from './overview.js?v=fbf1f6112458'
-import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=1e922346b817'
+import {overview} from './overview.js?v=509b895e0a95'
+import {controls,setupLimit,readLimit} from './targets.js?v=4699859b41ef'
+import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=0f00409b143d'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -9,12 +9,12 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
-import {navigation,guide} from './guide.js?v=b7a69effffd5'
-import {translateUI} from './language.js?v=92f83e23c020'
-import {browserJob} from './engine.js?v=eeebec08192b'
-import {features,visibleTools,createActivityLog,displayHistory} from './library.js?v=78420ecf4cbf'
-import {ic,toolIcon} from './icons.js?v=9d8429904203'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=1a33fddc9686'
+import {navigation,guide} from './guide.js?v=3d6079b02573'
+import {translateUI} from './language.js?v=0993dd6754a1'
+import {browserJob} from './engine.js?v=0421697cb089'
+import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
+import {ic,toolIcon} from './icons.js?v=3477749c31db'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music'];
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=b74de092741e')
+  const {workshop}=await import('./workshop.js?v=602a61e6626e')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -166,7 +166,7 @@ function field(f){
  return `<label>${esc(f.label)}${html}</label>`;
 }
 function openTool(id){
- if(features.includes(id))return startWorkshop(id);
+ if(features.includes(id)||viewers.includes(id))return startWorkshop(id);
  returnY=window.scrollY;record(id,'open')
  version++;resetResult(); working=false;closeMenu();current=byId[id];files=[];edits={};editing=null;
  pageMeta(current)
@@ -181,7 +181,7 @@ function openTool(id){
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
- $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>${src?'':`<small class="benefits">${promiseFor(t)}</small>`}
+ $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
  <section class="panel">${`<h2>${t.fields.length?'Settings':edit?'Editing':t.interactive?'Start':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||(t.interactive?'<p class="hint">Start here or save an offline copy below.</p>':'')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
  ${t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group!=='QR codes'?(t.fields.length?'Try an example':'Ready to start'):'Made for sharing'}</h2><p>${t.group!=='QR codes'?(t.fields.length?'Run the sample or change the values. Review the result below and save a copy.':'Select the action to begin. Your result appears below and can be saved on this device.'):'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
@@ -378,7 +378,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=7e6bb212184e');
+ const res=await fetch('./catalog.json?v=cdbc9c10b63a');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();

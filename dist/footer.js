@@ -1,4 +1,4 @@
-import {languages,language, setLanguage, tr} from './language.js?v=92f83e23c020'
+import {languages,language, setLanguage, tr} from './language.js?v=0993dd6754a1'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'

@@ -134,10 +134,19 @@ export function renderPicture(original,edits){
  for(const r of edits){
   if(r.removed||!r.text)continue
   const {x,y,w,h}=rectPixels(r.scan.box,c.width,c.height)
-  const size=Math.max(1,h*1.27*(r.size||r.scan.size)/r.scan.size)
-  g.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+size+'px '+(r.font||'Arial')+',sans-serif'
-  g.fillStyle=r.color||'#171922'
-  drawFitted(g,r.text,x,y,w,h)
+  const lines=r.text.split('\n')
+  if(lines.length>1){
+   const lineH=h/lines.length
+   const size=Math.max(1,lineH*1.15*(r.size||r.scan.size)/r.scan.size)
+   g.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+size+'px '+(r.font||'Arial')+',sans-serif'
+   g.fillStyle=r.color||'#171922'
+   lines.forEach((line,idx)=>{if(line)drawFitted(g,line,x,y+idx*lineH,w,lineH)})
+  }else{
+   const size=Math.max(1,h*1.27*(r.size||r.scan.size)/r.scan.size)
+   g.font=(r.italic?'italic ':'')+(r.bold?'bold ':'')+size+'px '+(r.font||'Arial')+',sans-serif'
+   g.fillStyle=r.color||'#171922'
+   drawFitted(g,r.text,x,y,w,h)
+  }
  }
  return c
 }
@@ -156,9 +165,13 @@ export function scanLines(data){
    const words=line.words?.length?line.words:[line]
    for(const word of words){
     const text=word.text?.trim()
-    if(!text||!word.bbox||word.confidence<18)continue
-    const {x0,y0,x1,y1}=word.bbox
-    if(x1>x0&&y1>y0)result.push({text,x:x0,y:y0,w:x1-x0,h:y1-y0})
+    if(!text||!word.bbox)continue
+    if(word.confidence!=null&&word.confidence<18)continue
+    if(!/[\p{L}\p{N}&@#+\-/]/u.test(text))continue
+    if(text.length===1&&word.confidence!=null&&word.confidence<20)continue
+    const {x0,y0,x1,y1}=word.bbox,w=x1-x0,h=y1-y0
+    if(w<2||h<4||w>h*24||h>w*14)continue
+    result.push({text,x:x0,y:y0,w,h})
    }
   }
  }

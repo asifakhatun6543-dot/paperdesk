@@ -1,6 +1,6 @@
-import {feedback} from './feedback.js?v=77aded76edc5'
-import {languages,language,setLanguage,translateUI} from './language.js?v=92f83e23c020'
-import {ic,toolIcon} from './icons.js?v=9d8429904203'
+import {feedback} from './feedback.js?v=1a33fddc9686'
+import {languages,language,setLanguage,translateUI} from './language.js?v=0993dd6754a1'
+import {ic,toolIcon} from './icons.js?v=3477749c31db'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
 const buckets=(items,key)=>{
@@ -96,9 +96,13 @@ export function guide(t,catalog,esc,links=false){
   pptx2pdf:'Create the PDF. Choose a slide in the preview and click outlined text to edit it in the PDF editor.',
   split:'Set the number of pages per file, then create a ZIP archive.',
   pdfedit:'Click text to edit it or choose Erase and select the text. On a scan, use Scan text or drag with Select area.',
+  pdfview:'Browse pages from the thumbnail rail, zoom to fit, search for text or copy page text.',
   docedit:'Click text, type and press Enter. For pictures, choose Scan text for English or use Select area to mark a word manually.',
+  docxview:'Scroll through the formatted document, search for words, copy text or switch to the Word editor.',
   sheetedit:'Choose a sheet and click a cell. Type a new value and press Enter. Formulas stay read-only.',
+  xlsxview:'Switch worksheets from the sheet selector, search cells, or copy table values.',
   pptedit:'Click slide text, type and press Enter. For a picture, use Scan text or drag around a word with Select area.',
+  pptview:'Jump between slides with thumbnails or Prev/Next, search slide text or copy notes.',
  }
  const steps=[
   [input?'Choose '+(t.many?'your files':'a file'):'Enter your details',input?'Select '+input+' '+(t.many?'files':'from your device')+' or drag '+(t.many?'them':'it')+' into the upload area.':t.fields.length?'Replace the sample values with your own information.':'This tool needs no file or additional settings.'],

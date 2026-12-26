@@ -546,7 +546,7 @@ function insertSQL(rows,name){
 const table=field('table','Table name','results')
 function csvTool(id,title,desc,fields,fn,out='csv'){
  add(id,title,desc,[input(id==='tsv-to-csv'?sampleCSV.replaceAll(',','\t'):sampleCSV,id==='tsv-to-csv'?'TSV':'CSV'),...fields],async o=>{
-  const {default:csv}=await import('./assets/papaparse.js?v=49883c311833')
+  const {default:csv}=await import('./assets/papaparse.js?v=b23df50ee868')
   const {data,errors}=csv.parse(o.source,{delimiter:id==='tsv-to-csv'?'\t':delimiter(o.from)||',',skipEmptyLines:true})
   check(!errors.length,errors[0]?.message)
   check(data.length&&data.every(row=>row.length===data[0].length),'Check the column count in each row.')
@@ -844,7 +844,7 @@ function audioTool(id,title,details,fields,fn,out='wav',many=false){
  },out,{accept:audioFiles,samples:many?['demo.webm','demo.webm']:['demo.webm'],action:out==='wav'?'Create WAV':'Inspect audio',many,symbol:'music'})
 }
 async function audioFile(a,sampleRate=44100){
- const {wav}=await import('./media.js?v=f295a811fa83')
+ const {wav}=await import('./media.js?v=81fe95e98627')
  const length=a[0].length
  return wav({sampleRate,length,numberOfChannels:a.length,duration:length/sampleRate,getChannelData:k=>a[k]},{},'towav')
 }
@@ -909,7 +909,7 @@ synth('binaural-beats','Stereo tone pair','Generate a stereo file with a frequen
 synth('metronome','Metronome track','Create an evenly spaced click track at a chosen tempo.',[number('bpm','Beats per minute',90,20,400)],(t,o)=>{const phase=t%(60/o.bpm);return sine(phase,880)*Math.exp(-phase*60)})
 synth('dtmf-generator','DTMF tone generator','Synthesize the two frequencies of one telephone keypad button.',[field('key','Key',points('123A456B789C*0#D'))],(t,o)=>{const i='123A456B789C*0#D'.indexOf(o.key);return (sine(t,[697,770,852,941][Math.floor(i/4)])+sine(t,[1209,1336,1477,1633][i%4]))/2})
 
-const formats=()=>import('./assets/local-formats.js?v=ba55571ca683')
+const formats=()=>import('./assets/local-formats.js?v=cdf19f0b0b37')
 group='Images'
 for(const [id,title,description,fields] of [
  ['batch-convert','Batch convert images','Export a folder of pictures as JPG, PNG or WebP in one ZIP.',[field('format','Output format',['png','jpg','webp'])]],
@@ -1178,7 +1178,7 @@ textTool('agents-md-generator','AGENTS.md generator','Make a repository guide wi
 textTool('llms-txt-validator','llms.txt outline check','Check for a main heading, overview, sections and Markdown links in an llms.txt file.',s=>[['Main title',/^# .+/],['Overview',/^> .+/m],['Sections',/^## .+/m],['Links',/^[-*] \[.+\]\(https?:\/\/.+\)/m]].map(([k,r])=>k+'   '+(r.test(s)?'Found':'Missing')).join('\n'), '# Demo\n\n> Overview\n\n## Pages\n- [Home](https://example.org/)')
 textTool('ai-token-counter','Token estimate','Estimate tokens using a character ratio you choose. Actual tokenizer counts vary by model and language.',(s,o)=>Math.ceil(points(s).length/o.ratio)+' estimated tokens',example,[number('ratio','Approximate characters per token',4,1,20)])
 calc('llm-context-budget','Context budget','Calculate space left for input after reserving output and system tokens.','Context size|Reserved output|System tokens|Input tokens',[8192,1024,512,3000],(n,r,s,i)=>{ints(n,r,s,i);check(Math.min(n,r,s,i)>=0);return {'Available input':n-r-s,'Tokens left':n-r-s-i}})
-const syntax=()=>import('./assets/syntax.js?v=0d629f31abd1')
+const syntax=()=>import('./assets/syntax.js?v=4121eedc8f7f')
 textTool('toml-to-json','TOML to JSON','Convert TOML settings and nested tables to indented JSON.',async s=>json((await syntax()).toml(s)),'[project]\nname = "Demo"\nversion = 3',[],'json')
 textTool('graphql-formatter','GraphQL formatter','Parse and format GraphQL operations and fragments without sending a query.',async s=>{const {parse,print}=await syntax();return print(parse(s))},'query Catalog { books { title author } }')
 textTool('sql-formatter','SQL formatter','Indent standard SQL and capitalize keywords without running any queries.',async s=>{const {sql,formatDialect}=await syntax();return formatDialect(s,{dialect:sql,keywordCase:'upper'})},'select id, name from books where published = 1 order by name;',[],'sql')
@@ -1304,7 +1304,7 @@ for(const [id,name] of [['regex-tester','Regex tester'],['regex-splitter','Regex
  const split=id==='regex-splitter'
  textTool(id,name,'Use the '+name.toLowerCase()+' on pasted text. Enter a JavaScript pattern without slash delimiters.',(source,o)=>new Promise((resolve,reject)=>{
   check(o.pattern.trim()&&source.length<=250000,'Use a pattern and up to 250000 characters.')
-  const worker=new Worker(new URL('./expression-worker.js?v=63c78362aea6',import.meta.url))
+  const worker=new Worker(new URL('./expression-worker.js?v=bd5d15c37327',import.meta.url))
   function done(error,value){clearTimeout(timeout);worker.terminate();if(error)reject(Error(error));else resolve(id==='regex-tester'?json(value):list(value))}
   const timeout=setTimeout(()=>done('This pattern took too long. Try a simpler expression.'),2000)
   worker.onmessage=e=>done(e.data.error,e.data.value)
@@ -1391,7 +1391,7 @@ for(const [id,title,details,fields] of [
  ['video-crop','Crop video','Keep a selected rectangle of the frame and export a WebM copy.',[number('left','Left (%)',10,0,99),number('top','Top (%)',10,0,99),number('width','Width (%)',80,1,100),number('cropHeight','Height (%)',80,1,100)]],
  ['video-compress','Compress video','Set an approximate video bitrate for a WebM export. File size depends on the original encoding.',[number('kbps','Bitrate (kbps)',800,100,20000)]],
  ['video-converter','Video to WebM','Convert a browser-playable video into WebM in real time, with audio when available.',[]]
-])add(id,title,details,fields,async(o,[file],h,{signal,progress})=>(await import('./media.js?v=f295a811fa83')).mediaOutput(id,{...o,signal,progress},file),'webm',videoFile)
+])add(id,title,details,fields,async(o,[file],h,{signal,progress})=>(await import('./media.js?v=81fe95e98627')).mediaOutput(id,{...o,signal,progress},file),'webm',videoFile)
 add('video-to-gif','Video to GIF','Create a looping GIF from up to five seconds of local video. Audio is omitted.',[number('start','Start (seconds)',0,0,86400),number('seconds','Duration (seconds)',2,1,5),number('width','Width (px)',240,24,640)],async(o,[file],h,{signal})=>{
  const {GIFEncoder,quantize,applyPalette}=await formats(),encoder=GIFEncoder(),v=document.createElement('video'),url=URL.createObjectURL(file)
  const until=event=>new Promise((resolve,reject)=>{
@@ -1626,3 +1626,139 @@ audioTool('audio-spectrogram','Audio spectrogram','Visualize frequency and time 
  }
  g.putImageData(frame,0,0);return h.encode(c)
 },'png')
+group='Calculators'
+add('bmi-calculator','BMI calculator','Calculate body mass index from height and weight, with healthy weight range.',[field('weight','Weight (kg)','70'),field('height','Height (cm)','172')],o=>{
+ const w=+o.weight,h=+o.height/100;check(w>0&&w<500&&h>0.3&&h<3,'Enter valid weight (kg) and height (cm).')
+ const bmi=w/(h*h),cat=bmi<18.5?'Underweight':bmi<25?'Normal weight':bmi<30?'Overweight':'Obesity'
+ const lo=(18.5*h*h).toFixed(1),hi=(24.9*h*h).toFixed(1)
+ return `BMI   ${bmi.toFixed(1)}\nCategory   ${cat}\nHealthy range for ${o.height} cm   ${lo} – ${hi} kg`
+},'txt',{action:'Calculate BMI'})
+add('calorie-calculator','Calorie calculator','Estimate basal metabolic rate and daily maintenance calories using Mifflin-St Jeor.',[number('age','Age',28,10,120),field('sex','Sex',['Male','Female']),field('weight','Weight (kg)','70'),field('height','Height (cm)','172'),field('activity','Activity level',['Moderate (3–5 days/wk)','Sedentary (little/no exercise)','Light (1–3 days/wk)','Active (6–7 days/wk)','Very active (physical job)'])],o=>{
+ const w=+o.weight,h=+o.height;check(w>0&&w<500&&h>50&&h<300,'Enter valid weight (kg) and height (cm).')
+ const bmr=10*w+6.25*h-5*o.age+(o.sex==='Male'?5:-161)
+ const mult={'Sedentary (little/no exercise)':1.2,'Light (1–3 days/wk)':1.375,'Moderate (3–5 days/wk)':1.55,'Active (6–7 days/wk)':1.725,'Very active (physical job)':1.9}[o.activity]||1.55
+ const tdee=Math.round(bmr*mult)
+ return `BMR   ${Math.round(bmr)} kcal/day\nMaintenance (TDEE)   ${tdee} kcal/day\nMild weight loss (-250)   ${tdee-250} kcal/day\nWeight loss (-500)   ${tdee-500} kcal/day\nMild weight gain (+250)   ${tdee+250} kcal/day`
+},'txt',{action:'Calculate calories'})
+add('dice-roller','Dice roller','Roll one or more dice using standard notation like 2d6+3 with cryptographic randomness.',[field('notation','Dice notation (e.g. 2d6+3)','2d6'),number('times','Repeat rolls',1,1,100)],o=>{
+ const m=o.notation.trim().match(/^(\d{1,3})d(\d{1,4})([+-]\d{1,5})?$/i)
+ check(m,'Use dice notation like 1d20, 2d6 or 3d8+2.')
+ const count=+m[1],sides=+m[2],mod=+(m[3]||0)
+ check(count>=1&&count<=100&&sides>=2&&sides<=10000,'Use 1–100 dice with 2–10000 sides.')
+ const out=[]
+ for(let r=0;r<o.times;r++){
+  const rolls=Array.from({length:count},()=>random(sides)+1)
+  const total=rolls.reduce((a,b)=>a+b,0)+mod
+  out.push(`Roll ${r+1}   [${rolls.join(', ')}]${mod?(mod>0?' + '+mod:' - '+Math.abs(mod)):''} = ${total}`)
+ }
+ return out.join('\n')
+},'txt',{action:'Roll dice'})
+group='Developer'
+add('curl-converter','cURL converter','Convert a pasted cURL command into JavaScript fetch and Python requests code.',[input('curl -X POST https://api.example.com/items -H "Content-Type: application/json" -d \'{"name":"paper"}\'','cURL command'),field('target','Output',['JavaScript fetch','Python requests','Parsed JSON'])],o=>{
+ const raw=o.source.trim().replace(/\\\r?\n/g,' ');check(raw.toLowerCase().startsWith('curl'),'Start with a curl command.')
+ const toks=[];let cur='',q=null,esc=false
+ for(const ch of raw){
+  if(esc){cur+=ch;esc=false}
+  else if(ch==='\\'&&q!=="'"){esc=true}
+  else if(q){if(ch===q)q=null;else cur+=ch}
+  else if(ch==='"'||ch==="'"){q=ch}
+  else if(/\s/.test(ch)){if(cur){toks.push(cur);cur=''}}
+  else cur+=ch
+ }
+ if(cur)toks.push(cur)
+ let method='GET',url='',body=null;const headers={}
+ for(let i=1;i<toks.length;i++){
+  const t=toks[i]
+  if(t==='-X'||t==='--request'){method=(toks[++i]||'GET').toUpperCase()}
+  else if(t==='-H'||t==='--header'){const h=toks[++i]||'',k=h.indexOf(':');if(k>0)headers[h.slice(0,k).trim()]=h.slice(k+1).trim()}
+  else if(['-d','--data','--data-raw','--data-binary'].includes(t)){body=toks[++i]??'';if(method==='GET')method='POST'}
+  else if(!t.startsWith('-')&&!url)url=t
+ }
+ check(url,'Include a URL in the cURL command.')
+ if(o.target==='Parsed JSON')return json({method,url,headers,body})
+ if(o.target==='Python requests')return `import requests\n\nresponse = requests.request(\n    ${JSON.stringify(method)},\n    ${JSON.stringify(url)},\n    headers=${JSON.stringify(headers,null,4)},\n    data=${JSON.stringify(body)}\n)\nprint(response.text)`
+ const opts={method,headers};if(body!==null)opts.body=body
+ return `const response = await fetch(${JSON.stringify(url)}, ${JSON.stringify(opts,null,2)});\nconst data = await response.text();`
+},'txt',{action:'Convert cURL'})
+add('jwt-generator','JWT generator','Create and sign an HS256, HS384 or HS512 JSON Web Token locally using Web Crypto.',[field('alg','Algorithm',['HS256','HS384','HS512']),field('payload','Payload JSON','{"sub":"1234567890","name":"Asha","iat":1700000000}','area'),field('secret','Signing secret','your-256-bit-secret')],async o=>{
+ check(o.secret,'Enter a signing secret.')
+ let obj;try{obj=JSON.parse(o.payload)}catch{fail('Enter valid JSON for the payload.')}
+ const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+ const enc=s=>b64u(new TextEncoder().encode(s))
+ const head=enc(JSON.stringify({alg:o.alg,typ:'JWT'})),body=enc(JSON.stringify(obj)),msg=head+'.'+body
+ const hash={HS256:'SHA-256',HS384:'SHA-384',HS512:'SHA-512'}[o.alg]
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(o.secret),{name:'HMAC',hash},false,['sign'])
+ const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(msg))
+ return msg+'.'+b64u(sig)
+},'txt',{action:'Generate JWT'})
+group='Security'
+add('totp-generator','TOTP generator','Generate a 6-digit or 8-digit time-based one-time password from a Base32 secret.',[field('secret','Base32 secret','JBSWY3DPEHPK3PXP'),field('digits','Digits',['6','8']),number('period','Period (seconds)',30,10,120)],async o=>{
+ const clean=o.secret.toUpperCase().replace(/[^A-Z2-7]/g,''),alpha='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+ check(clean.length>=8,'Enter a valid Base32 secret (at least 8 characters).')
+ let bits='';for(const ch of clean)bits+=alpha.indexOf(ch).toString(2).padStart(5,'0')
+ const bytes=new Uint8Array(Math.floor(bits.length/8))
+ for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(bits.slice(i*8,i*8+8),2)
+ const now=Math.floor(Date.now()/1000),counter=Math.floor(now/o.period),rem=o.period-(now%o.period)
+ const msg=new Uint8Array(8);let c=counter;for(let i=7;i>=0;i--){msg[i]=c&0xff;c=Math.floor(c/256)}
+ const key=await crypto.subtle.importKey('raw',bytes,{name:'HMAC',hash:'SHA-1'},false,['sign'])
+ const h=new Uint8Array(await crypto.subtle.sign('HMAC',key,msg)),off=h[h.length-1]&0xf
+ const bin=((h[off]&0x7f)<<24)|((h[off+1]&0xff)<<16)|((h[off+2]&0xff)<<8)|(h[off+3]&0xff)
+ const d=+o.digits,code=String(bin%(10**d)).padStart(d,'0')
+ return `TOTP Code   ${code}\nValid for   ${rem}s (period ${o.period}s)\nDigits   ${d}`
+},'txt',{action:'Generate TOTP'})
+const deriveAes=async(pass,salt,usage)=>{
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey'])
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,usage)
+}
+const toB64=u8=>btoa(Array.from(u8,b=>String.fromCharCode(b)).join(''))
+const fromB64=s=>Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0))
+add('encrypt-text','Encrypt text','Encrypt plain text on your device using AES-256-GCM and a PBKDF2 passphrase.',[input('Confidential note','Plain text'),field('pass','Passphrase','my-secret-passphrase')],async o=>{
+ check(o.source&&o.pass,'Enter both text and a passphrase.')
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
+ const key=await deriveAes(o.pass,salt,['encrypt'])
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(o.source)))
+ return json({v:1,alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',salt:toB64(salt),iv:toB64(iv),ct:toB64(ct)})
+},'json',{action:'Encrypt text'})
+add('decrypt-text','Decrypt text','Decrypt an AES-256-GCM JSON payload created by Encrypt text.',[input('{"v":1,"alg":"AES-256-GCM","kdf":"PBKDF2-SHA256","salt":"L+av+2VkYLa99eyuF7TNUg==","iv":"bZJimI4XMmguYDIQ","ct":"BC+9qo89oJaUBcK07O+S7jcNQLQOQR0ifdIJ52I/In/6"}','Encrypted JSON payload'),field('pass','Passphrase','my-secret-passphrase')],async o=>{
+ check(o.source.trim()&&o.pass,'Paste the encrypted JSON payload and enter the passphrase.')
+ let p;try{p=JSON.parse(o.source)}catch{fail('Paste valid encrypted JSON.')}
+ check(p.salt&&p.iv&&p.ct,'Missing salt, iv or ciphertext.')
+ try{
+  const key=await deriveAes(o.pass,fromB64(p.salt),['decrypt'])
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(p.iv)},key,fromB64(p.ct))
+  return new TextDecoder().decode(pt)
+ }catch{fail('Decryption failed. Check your passphrase or payload.')}
+},'txt',{action:'Decrypt text'})
+add('encrypt-file','Encrypt file','Encrypt any local file using AES-256-GCM with a passphrase before sharing or backing up.',[field('pass','Passphrase','my-secret-passphrase')],async(o,[f])=>{
+ check(o.pass,'Enter a passphrase.')
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
+ const key=await deriveAes(o.pass,salt,['encrypt'])
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await f.arrayBuffer()))
+ const out=new Uint8Array(4+16+12+ct.length)
+ out.set([80,87,76,1],0);out.set(salt,4);out.set(iv,20);out.set(ct,32)
+ return out
+},'enc',{accept:['*'],samples:[],action:'Encrypt file'})
+add('decrypt-file','Decrypt file','Decrypt a .enc file created with Encrypt file using the original passphrase.',[field('pass','Passphrase','my-secret-passphrase')],async(o,[f])=>{
+ check(o.pass,'Enter the passphrase.')
+ const buf=new Uint8Array(await f.arrayBuffer())
+ check(buf.length>32&&buf[0]===80&&buf[1]===87&&buf[2]===76&&buf[3]===1,'Choose a valid encrypted .enc file.')
+ try{
+  const key=await deriveAes(o.pass,buf.slice(4,20),['decrypt'])
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32)},key,buf.slice(32)))
+ }catch{fail('Decryption failed. Check your passphrase.')}
+},'bin',{accept:['enc'],samples:[],action:'Decrypt file'})
+const toPem=(label,buf)=>{
+ const b64=toB64(new Uint8Array(buf)).match(/.{1,64}/g).join('\n')
+ return `-----BEGIN ${label}-----\n${b64}\n-----END ${label}-----`
+}
+add('rsa-key-generator','RSA key generator','Generate a 2048-bit or 4096-bit RSA public and private key pair in PEM format on your device.',[field('bits','Key size',['2048','4096'])],async o=>{
+ const kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:+o.bits,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt'])
+ const pub=await crypto.subtle.exportKey('spki',kp.publicKey),priv=await crypto.subtle.exportKey('pkcs8',kp.privateKey)
+ return toPem('PUBLIC KEY',pub)+'\n\n'+toPem('PRIVATE KEY',priv)
+},'txt',{action:'Generate RSA keys'})
+add('key-pair-generator','Key pair generator','Generate an ECDSA (P-256/P-384) or RSA-2048 public and private key pair in PEM format locally.',[field('alg','Algorithm',['ECDSA P-256','ECDSA P-384','RSA-2048'])],async o=>{
+ const params=o.alg==='RSA-2048'?{name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'}:{name:'ECDSA',namedCurve:o.alg==='ECDSA P-384'?'P-384':'P-256'}
+ const kp=await crypto.subtle.generateKey(params,true,['sign','verify'])
+ const pub=await crypto.subtle.exportKey('spki',kp.publicKey),priv=await crypto.subtle.exportKey('pkcs8',kp.privateKey)
+ return toPem('PUBLIC KEY',pub)+'\n\n'+toPem('PRIVATE KEY',priv)
+},'txt',{action:'Generate key pair'})

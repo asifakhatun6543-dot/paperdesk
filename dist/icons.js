@@ -45,12 +45,12 @@ export const symbols={
 }
 const actions={
  merge:'merge',split:'split',extract:'extract',delete:'delete',order:'order',reverse:'undo',alternate:'swap',rotate:'rotate',blank:'add',crop:'crop',resize:'resize',nup:'sheet',cut:'side',evenodd:'rows',tabs:'bookmark',index:'list',compare:'search',
- pdfedit:'edit',addtext:'text',watermark:'drop',pagenum:'hash',header:'band',highlight:'high',underline:'underline',strike:'strike',sticky:'sticker',notes:'annotation',unannotate:'clean',fonts:'letters',metadata:'list',links:'link',stamp:'image',
+ pdfedit:'edit',pdfview:'search',addtext:'text',watermark:'drop',pagenum:'hash',header:'band',highlight:'high',underline:'underline',strike:'strike',sticky:'sticker',notes:'annotation',unannotate:'clean',fonts:'letters',metadata:'list',links:'link',stamp:'image',
  ocr:'ocr',searchpdf:'audit',pdfimgs:'image',docimgs:'image',compact:'compressFile',compress:'compress',flatten:'flatten',raster:'grid',graypdf:'contrast',repair:'undoFile',trimblank:'clean',officezip:'compress',jpgsmall:'compress',
  lock:'lock',unlock:'unlock',redact:'darken',wipe:'clean',unlink:'link',detach:'delete',audit:'audit',officeprops:'clean',strip:'shield',hash:'hash',verify:'check',
- docedit:'edit',newdoc:'add',docfind:'replace',docfont:'letters',dochead:'band',docmargin:'fit',docclean:'clean',doctables:'sheet',docoutline:'list',docappend:'pages2',docletter:'envelope',docpic:'image',
- pptedit:'edit',newppt:'add',pptfind:'replace',pptpick:'order',pptsplit:'split',pptpage:'hash',ppttag:'bookmark',pptnotes:'annotation',pptclear:'delete',pptword:'word',pptphoto:'image',pptbg:'drop',pptadd:'pages2',
- sheetedit:'edit',joinrows:'merge',dedup:'pages2',clean:'clean',sort:'order',filter:'filter',transpose:'swap',stats:'chart',group:'sheet',splitrows:'split',formulas:'formula',
+ docedit:'edit',docxview:'search',newdoc:'add',docfind:'replace',docfont:'letters',dochead:'band',docmargin:'fit',docclean:'clean',doctables:'sheet',docoutline:'list',docappend:'pages2',docletter:'envelope',docpic:'image',
+ pptedit:'edit',pptview:'search',newppt:'add',pptfind:'replace',pptpick:'order',pptsplit:'split',pptpage:'hash',ppttag:'bookmark',pptnotes:'annotation',pptclear:'delete',pptword:'word',pptphoto:'image',pptbg:'drop',pptadd:'pages2',
+ sheetedit:'edit',xlsxview:'search',joinrows:'merge',dedup:'pages2',clean:'clean',sort:'order',filter:'filter',transpose:'swap',stats:'chart',group:'sheet',splitrows:'split',formulas:'formula',
  imgsize:'resize',imgcrop:'crop',imgformat:'swap',imgturn:'rotate',mirror:'mirror',bg:'drop',imgpad:'rect',scan:'ocr',contrast:'sun',sharp:'sharp',imgdpi:'fit',imgmeta:'search',contact:'sheet',batch:'pages2',imgdiff:'side',
  count:'hash',freq:'chart',cards:'pages2',exam:'study',average:'formula',attendance:'calendar',plan:'calendar',minutes:'checkList',textclean:'clean',unique:'list',references:'order',checklist:'checkList'
 }
