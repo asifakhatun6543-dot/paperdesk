@@ -47,7 +47,7 @@ button.toTop{position:fixed;z-index:19;right:clamp(15px,2.5vw,34px);bottom:calc(
 button.toTop[hidden]{display:none}
 button.toTop .toTopRing{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
 button.toTop .ringTrack{fill:none;stroke:rgba(24,24,24,.12);stroke-width:3}
-button.toTop .ringFill{fill:none;stroke:#b91c1c;stroke-width:3;stroke-linecap:round;stroke-dasharray:131.95;stroke-dashoffset:calc(131.95 * (1 - var(--scroll-p,0)));transition:stroke-dashoffset .08s linear}
+button.toTop .ringFill{fill:none;stroke:#2563eb;stroke-width:3;stroke-linecap:round;stroke-dasharray:131.95;stroke-dashoffset:calc(131.95 * (1 - var(--scroll-p,0)));transition:stroke-dashoffset .08s linear}
 button.toTop .toTopArrow{width:20px;height:20px;position:relative;z-index:1}
 button.toTop:focus-visible{outline:3px solid #181818;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){

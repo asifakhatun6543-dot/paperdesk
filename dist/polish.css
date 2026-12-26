@@ -516,8 +516,7 @@ a[href*="/contact-us/"]{color:#2563eb}
 .findTools span{color:var(--muted);font-size:14px}
 .shelfGrid a[hidden],.shelf[hidden]{display:none!important}
 @media(max-width:570px){.findTools{gap:9px}.findTools input{order:3;flex-basis:100%}.findTools span{margin-left:auto}}
-#menu{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.68);border:1px solid rgba(15,23,42,.10);box-shadow:0 4px 14px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(18px) saturate(165%);-webkit-backdrop-filter:blur(18px) saturate(165%);color:var(--ink)}
-[data-theme=dark] #menu{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);box-shadow:0 4px 14px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.14);color:var(--ink)}
+#menu{width:40px;height:40px;border-radius:12px;color:var(--ink)}
 .bar.barStart .wbrand{display:flex!important;font-size:20px!important;gap:8px!important;margin:0 auto}
 @media(min-width:741px){
  header #searchlabel{display:flex}
