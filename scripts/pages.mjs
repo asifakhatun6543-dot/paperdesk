@@ -97,7 +97,7 @@ export const questions={
  'Editing documents':[
  ['How do I change existing text in Word or PowerPoint?','Open a DOCX or PPTX in its editor. Click a dotted text block, type and press Enter. To change just a word, use Select area and drag over it.'],
  ['How can I hide the dotted boxes?','Toggle Text boxes on the editor toolbar. The outlines are guides, so they do not appear in the downloaded document.'],
- ['Why can’t I click the words in a photo?','A photo contains pixels. Use Scan text for printed English or choose Select area and drag tightly around the text. Check the result before saving.'],
+ ['Why can’t I click the words in a photo?','The editor scans pictures for printed English automatically. For missed words, choose Select area and drag around the text. Check the result before saving.'],
  ['Can I change a single table cell?','Select the text inside the cell in Word or a supported slide table. Merged cells and complex layouts may look different. In Excel, formula cells are read-only.'],
  ['Can I undo an edit?','Use Undo on the toolbar. Redo brings a change back. Save the copy you want before leaving the tab.'],
  ['Does adding a signature create a digital certificate?','No. A signature mark is a visual element. For a certificate-based signature use the signing system required by the recipient.']

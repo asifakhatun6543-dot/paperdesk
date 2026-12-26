@@ -87,6 +87,8 @@ export function guide(t,catalog,esc,links=false){
  const input=t.folder?'folder':t.accept.includes('*')?'local files':t.accept.join(', ').toUpperCase(),out=t.editor?.toUpperCase()||({format:'image'}[t.out]||t.out||'original format').toUpperCase()
  const related=catalog.filter(x=>x.id!==t.id).map(x=>[x,5*(x.group===t.group)+3*x.accept.includes(t.out)+2*x.accept.some(a=>t.accept.includes(a))]).sort((a,b)=>b[1]-a[1]).slice(0,4)
  const tips={
+  ocr:'Scanning starts automatically. Check the recognized English text before downloading it.',
+  searchpdf:'Scanning starts automatically. Review the searchable PDF before saving.',
   merge:'Use the arrows to put the files in the right order. Choose Create PDF.',
   compress:'Choose a size or enter a custom KB, MB or GB limit. Check the actual result and the readability of small text.',
   compact:'Pick a target to check whether lossless PDF compression meets your file size limit.',
@@ -95,13 +97,13 @@ export function guide(t,catalog,esc,links=false){
   docx2pdf:'Create the PDF, then click a dashed text box in the preview to edit it in the PDF editor.',
   pptx2pdf:'Create the PDF. Choose a slide in the preview and click outlined text to edit it in the PDF editor.',
   split:'Set the number of pages per file, then create a ZIP archive.',
-  pdfedit:'Click text to edit it or choose Erase and select the text. On a scan, use Scan text or drag with Select area.',
+  pdfedit:'Click text to edit it or choose Erase and select the text. Scanned pages are recognized automatically. Use Select area for missed text.',
   pdfview:'Browse pages from the thumbnail rail, zoom to fit, search for text or copy page text.',
-  docedit:'Click text, type and press Enter. For pictures, choose Scan text for English or use Select area to mark a word manually.',
+  docedit:'Click text, type and press Enter. English text in pictures is scanned automatically. Use Select area for missed words.',
   docxview:'Scroll through the formatted document, search for words, copy text or switch to the Word editor.',
   sheetedit:'Choose a sheet and click a cell. Type a new value and press Enter. Formulas stay read-only.',
   xlsxview:'Switch worksheets from the sheet selector, search cells, or copy table values.',
-  pptedit:'Click slide text, type and press Enter. For a picture, use Scan text or drag around a word with Select area.',
+  pptedit:'Click slide text, type and press Enter. Pictures are scanned automatically. Drag with Select area for missed text.',
   pptview:'Jump between slides with thumbnails or Prev/Next, search slide text or copy notes.',
  }
  const steps=[

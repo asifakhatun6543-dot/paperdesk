@@ -32,7 +32,7 @@ update('dist/directory.js', ['feedback.js','language.js','icons.js','guide.js','
 update('dist/sign.html',['sign.js','polish.css'])
 update('dist/app.js', ['overview.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
 for (const path of ['index.html', 'dist/index.html']) {
-  update(path, ['overview.css','polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
+  update(path, ['editor.css','overview.css','polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
 }
 // Refresh static pages only after fingerprinting all their dependencies.
 await import('./generate-seo.mjs')

@@ -1,5 +1,5 @@
 import {mountRating} from './feedback.js?v=4fa442d87fc5'
-import {navigation,guide,badge} from './guide.js?v=f58db7998e34'
+import {navigation,guide,badge} from './guide.js?v=e58d4681fdfa'
 import {ic} from './icons.js?v=3477749c31db'
 import {translateUI} from './language.js?v=2070120c9ff1'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))

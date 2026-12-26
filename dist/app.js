@@ -10,9 +10,9 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=4fa442d87fc5'
-import {navigation,guide} from './guide.js?v=f58db7998e34'
+import {navigation,guide} from './guide.js?v=e58d4681fdfa'
 import {translateUI} from './language.js?v=2070120c9ff1'
-import {browserJob} from './engine.js?v=ead03f4e50b0'
+import {browserJob} from './engine.js?v=921342daa711'
 import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
 import {ic,toolIcon} from './icons.js?v=3477749c31db'
 const $=id=>document.getElementById(id);
@@ -52,7 +52,7 @@ const savedStars=storage.get()
 let stars=new Set(Array.isArray(savedStars)?savedStars:[]);
 let returnY=0
 const closeMenu=()=>document.body.classList.remove('menu-open');
-const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(2)+' MB':(n/1073741824).toFixed(2)+' GB';
 function chip(t){return toolIcon(t,groups.indexOf(t.group),ic)}
 
 const formatInfo=[['PDF','PDF editor','#ef6159','M8 17c4-7 6-16 4-14s-1 11 6 12-5-5-12 1 2 3 2 1Z'],['DOCX','Word editor','#4385ed','M4 6l4 13 4-11 4 11 4-13'],['PPTX','PowerPoint editor','#f38a42','M10 4a8 8 0 1 0 10 10H10ZM14 3v7h7q-1-6-7-7Z'],['XLSX','Excel editor','#22a576','M6 5l12 14M18 5 6 19']]
@@ -126,16 +126,18 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=58d63b000d67')
+  const {workshop}=await import('./workshop.js?v=13de21736b63')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
-let mediaRequest
+let mediaRequest,scanRequest
 function resetResult(){
  mediaRequest?.abort()
  mediaRequest=null
+ scanRequest?.abort()
+ scanRequest=null
  if(resultUrl)URL.revokeObjectURL(resultUrl);
  resultUrl=null;
  if($('out')){$('out').hidden=true;$('out').textContent=''}
@@ -239,7 +241,31 @@ function inputFiles(set,replace=false,action='input'){
  version++; files=incoming;edits={};editing=null;setStatus();resetResult();
  $('editor').hidden=true;
  $('filelist').innerHTML=files.map((f,i)=>`<div class="file"><span>${i+1}. ${esc(f.name)}</span><small>${fmt(f.size)}</small>${i>0?`<button class="iconbtn" data-up="${i}" aria-label="Move up">${ic('menu',16)}</button>`:''}<button class="iconbtn" data-remove="${i}" aria-label="Remove file">${ic('close',16)}</button></div>`).join('');
+ if(files.length&&isScanTool(t))execute()
+}
+function isScanTool(t){return t.id==='ocr'||t.id==='searchpdf'}
 
+// Draw a small local preview, reusing the rendered PDF page already sent to OCR.
+function scanPreview(file,opts){
+ const frame=document.createElement('div'),preview=document.createElement('canvas')
+ frame.className='ocrPreview'
+ frame.setAttribute('aria-busy','true')
+ frame.append(preview)
+ $('filelist').append(frame)
+ const draw=(source,page,total)=>{
+  if(!frame.isConnected||opts.signal.aborted)return
+  const scale=Math.min(1,1024/source.width,1250/source.height)
+  preview.width=Math.max(1,Math.round(source.width*scale))
+  preview.height=Math.max(1,Math.round(source.height*scale))
+  preview.getContext('2d').drawImage(source,0,0,preview.width,preview.height)
+  if(page)setStatus('Scanning page '+page+' of '+total+'…','busy')
+ }
+ opts.onScanPage=draw
+ if(!/\.pdf$/i.test(file.name)){
+  createImageBitmap(file).then(image=>{try{draw(image)}finally{image.close()}}).catch(()=>{})
+ }
+ frame.scrollIntoView({block:'nearest'})
+ return frame
 }
 async function work(action='run',options={},set=files){
  return browserJob(current,set,options,action)
@@ -249,7 +275,7 @@ function previewText(view,model,file){
  sheet.className='previewSheet'
  sheet.style.maxWidth=Math.min(1040,model.w*1.5)+'px'
  help.className='hint'
- help.textContent=model.items.length?'Click outlined text to edit it. Download the changed copy from the PDF editor.':'No selectable text here. For a picture, open the editor and try Scan text (English) or Select area.'
+ help.textContent=model.items.length?'Click outlined text to edit it. Download the changed copy from the PDF editor.':'Open the PDF editor to scan English text automatically or use Select area.'
  im.replaceWith(help,sheet)
  sheet.append(im)
  for(const item of model.items){
@@ -276,8 +302,15 @@ async function execute(){
   opts[f.name]=x.value
  }
  resetResult()
- const media=t.group==='Media'
- busy(true,'Processing on this device…')
+ const media=t.group==='Media',scanning=isScanTool(t)
+ busy(true,scanning?'Scanning English text on this device…':'Processing on this device…')
+ let frame
+ if(scanning){
+  scanRequest=new AbortController()
+  opts.signal=scanRequest.signal
+  $('filelist').querySelector('.ocrPreview')?.remove()
+  frame=scanPreview(files[0],opts)
+ }
  if(media){
   const controller=mediaRequest=new AbortController()
   opts.signal=controller.signal
@@ -295,7 +328,7 @@ async function execute(){
   const change=t.group==='Optimize'&&old?' · '+(old===f.size?'Size unchanged':Math.round(Math.abs(1-f.size/old)*100)+'% '+(old>f.size?'smaller':'larger')):'';
   const box=$('out');
   box.hidden=false;
-  box.innerHTML=`<div class="row"><div><h2>Ready to download</h2><small>${f.name} · ${fmt(f.size)}${change}</small></div><div class="actions">${t.accept.includes(ext)&&!t.many&&t.id!=='unlock'?'<button id="reuse" class="secondary">Use result</button>':''}<a class="primary" download="${f.name}" href="${resultUrl}"> Download ${ext.toUpperCase()}</a></div></div><div id="preview"></div>`;
+  box.innerHTML=`<div class="row"><div><h2>Ready to download</h2><small>${esc(f.name)} · ${fmt(f.size)}${change}</small></div><div class="actions">${t.accept.includes(ext)&&!t.many&&t.id!=='unlock'?'<button id="reuse" class="secondary">Use result</button>':''}<a class="primary" download="${esc(f.name)}" href="${resultUrl}"> Download ${ext.toUpperCase()}</a></div></div><div id="preview"></div>`;
   if(opts.targetBytes){
    const report=document.createElement('div'),met=f.size<opts.targetBytes
    report.className='notice'+(met?'':' warn')
@@ -303,7 +336,10 @@ async function execute(){
    report.textContent=(met?'Target met':'Target not met')+' · '+old.toLocaleString()+' → '+f.size.toLocaleString()+' bytes. Target under '+opts.targetBytes.toLocaleString()+' bytes.'+(old<opts.targetBytes&&old===f.size?' Original already fits.':!met?' Try a larger limit.':'')
    box.querySelector('.row').after(report)
   }
-  box.querySelector('a[download]').onclick=()=>record(t.id,'download')
+  box.querySelector('a[download]').onclick=()=>{
+   record(t.id,'download')
+   setStatus('Saving a local copy · '+fmt(f.size))
+  }
   if($('reuse'))$('reuse').onclick=()=>inputFiles([f],true,'reuse');
   if(['pdf','docx','pptx','xlsx'].includes(ext)&&t.id!=='lock'){
    const b=document.createElement('button');b.className='secondary';b.textContent='Open editor';b.onclick=()=>openAny(f);box.querySelector('.actions').prepend(b)
@@ -363,7 +399,9 @@ async function execute(){
   box.scrollIntoView({block:'start',behavior:'smooth'})
  }catch(e){if(v===version){record(t.id,'failed');err(media&&opts.signal.aborted?Error('Operation canceled or timed out.'):e)}}
  finally{
+  frame?.setAttribute('aria-busy','false')
   if(v===version){
+   if(scanning)scanRequest=null
    if(media)$('cancelVideo').hidden=true
    busy(false)
   }

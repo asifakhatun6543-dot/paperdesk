@@ -65,7 +65,7 @@ export async function browserJob(t,files,opts={},action='run'){
  else if(['txtdoc','newdoc','checklist'].includes(k))d=await word(k==='newdoc'?[{title:o.title},...o.body.split('\n')]:k==='checklist'?lines(o.lines).map(l=>'☐  '+l):(await f.text()).split(/\r?\n/))
  else if(['hash','verify'].includes(k)||g==='Study & office')d=await study(k,o,files)
  else if(g==='Images'||['imgpdf','pptphoto','docpic','jpgsmall','strip'].includes(k))d=await pictures(k,o,files)
- else if(k==='ocr')d=await recognize(f)
+ else if(k==='ocr')d=await recognize(f,o)
  else if(k==='txtpdf')d=await print((await f.text()).split(/\r?\n/).map(text=>({text})))
  else if(['txtppt','newppt'].includes(k))d=await slides(o.ratio,(o.body||await f.text()).trim().split(/\r?\n\s*\r?\n/))
  else if(g==='Spreadsheets'||k==='xlsx2pdf')d=await sheets(k,o,files,action)
@@ -728,11 +728,19 @@ async function slideTask(z,id,o,action){
  return pack(z)
 }
 
+// Reuse the PDF.js code across preview, thumbnails and downloads in this tab.
+// Each loading task still owns and destroys its own document.
+let pdfWorker
 export async function readPDF(f,fn,password){
  const lib=await import('./assets/pdf.min.mjs')
  lib.GlobalWorkerOptions.workerSrc=new URL('./assets/pdf.worker.min.mjs',import.meta.url).href
  const assets=new URL('./assets/',import.meta.url).href
- const task=lib.getDocument({password,data:await bytes(f),standardFontDataUrl:(assets.startsWith('file:')?new URL(assets).pathname:assets)+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false,enableXfa:false,maxImageSize:36000000})
+ if(!pdfWorker||pdfWorker.destroyed){
+  pdfWorker=new lib.PDFWorker()
+  const current=pdfWorker
+  current.promise.catch(()=>{if(pdfWorker===current)pdfWorker=null})
+ }
+ const task=lib.getDocument({worker:pdfWorker,password,data:await bytes(f),standardFontDataUrl:(assets.startsWith('file:')?new URL(assets).pathname:assets)+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false,enableXfa:false,maxImageSize:36000000})
  try{const d=await task.promise;check(d.numPages<=100,'Use a PDF of up to 100 pages.');return await fn(d)}
  finally{await task.destroy()}
 }
@@ -890,11 +898,22 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
+// Only public English recognition data is cached. No document is stored.
+let ocrLibrary
+async function startOCR(){
+ const root=new URL('./assets/',import.meta.url).href
+ if(!window.Tesseract){
+  ocrLibrary??=script(root+'tesseract.min.js').catch(err=>{ocrLibrary=null;throw err})
+  await ocrLibrary
+ }
+ return Tesseract.createWorker('eng',1,{
+  workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,
+  corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'write',cachePath:'pwl-eng-v1'
+ })
+}
 export async function detectWords(source,signal,region=false,wordWidth=0){
  signal?.throwIfAborted()
- if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
- const root=new URL('./assets/',import.meta.url).href
- const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+ const worker=await startOCR()
  const stop=()=>worker.terminate()
  signal?.addEventListener('abort',stop,{once:true})
  try{
@@ -1139,20 +1158,48 @@ async function patchPictures(z,path,doc,edits,page){
  save(z,relFile,rel);save(z,'[Content_Types].xml',types)
 }
 
-async function recognize(f){
- if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
- const root=new URL('./assets',import.meta.url).href
- const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'/worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'/tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+// Render each page once, before starting the language worker. The visible preview
+// and OCR use the same page, including on first use over a slow connection.
+async function scanInput(f,{onScanPage,signal},searchablePDF,visit){
+ let worker
+ async function processPage(source,scale,page,total){
+  signal?.throwIfAborted()
+  if(page)onScanPage?.(source,page,total)
+  if(!worker){
+   worker=await startOCR()
+   await worker.setParameters({tessedit_pageseg_mode:'3'})
+  }
+  signal?.throwIfAborted()
+  await visit(worker,source,scale)
+ }
  try{
-  await worker.setParameters({tessedit_pageseg_mode:'3'})
-  if(ext(f)!=='pdf')return (await worker.recognize(f)).data.text.trim()
-  return await readPDF(f,async doc=>{
+  if(ext(f)!=='pdf'){
+   if(!searchablePDF)return await processPage(f)
+   const image=await picture(f)
+   try{
+    const c=canvas(image.width,image.height,'white')
+    c.getContext('2d').drawImage(image,0,0)
+    await processPage(c,2)
+   }finally{image.close()}
+   return
+  }
+  await readPDF(f,async doc=>{
    check(doc.numPages<=15,'Read up to 15 PDF pages at a time.')
-   const text=[]
-   for(let i=1;i<=doc.numPages;i++){let c=await render(doc,i,175);text.push((await worker.recognize(c)).data.text);c.width=0}
-   return text.join('\n\n').trim()
+   for(let i=1;i<=doc.numPages;i++){
+    signal?.throwIfAborted()
+    const dpi=searchablePDF?180:175
+    const c=await render(doc,i,dpi)
+    try{await processPage(c,dpi/72,i,doc.numPages)}finally{c.width=0}
+   }
   })
- }finally{await worker.terminate()}
+ }finally{await worker?.terminate()}
+}
+async function recognize(f,options){
+ const text=[]
+ await scanInput(f,options,false,async(worker,source)=>{
+  text.push((await worker.recognize(source)).data.text)
+ })
+ return text.join('\n\n').trim()
 }
 
 // OpenDocument interchange. Only package parts are read, never external relationships.
@@ -1359,7 +1406,7 @@ async function extension(k,f,o,action){
  if(k==='pptadd'||k==='pptsplit')return alterSlides(f,o,k)
  if(k==='imgdpi')return pngDpi(f,o.dpi)
  if(k.includes('2'))return convertOffice(k,f)
- if(k==='searchpdf')return searchable(f)
+ if(k==='searchpdf')return searchable(f,o)
  if(k==='pdfedit')return action==='inspect'?readPDF(f,d=>pageModel(d,o.page||0)):editedPDF(f,o.edits||{})
  if(k==='pdfimgs')return extractPictures(f)
  if(k==='pdfxls')return pdfTables(f)
@@ -1547,13 +1594,10 @@ function searchLayer(p,font,items,H){
   if(width>0&&r.w>0)p.drawText(text,{font,x:r.x,y:H-r.baseline,size:r.w/width,opacity:0})
  }
 }
-async function searchable(f){
- if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
- const root=new URL('./assets',import.meta.url).href
- const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'/worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'/tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
+async function searchable(f,options){
  const pdf=await PDF.create(),font=await pdf.embedFont(StandardFonts.Helvetica)
  let count=0
- async function scan(c,scale){
+ await scanInput(f,options,true,async(worker,c,scale)=>{
   let p=await insertPage(pdf,c,c.width/scale,c.height/scale,.94)
   const {data}=await worker.recognize(c,{}, {text:true,blocks:true})
   const rows=[]
@@ -1561,17 +1605,9 @@ async function searchable(f){
    const {x0,x1,y1}=line.bbox
    rows.push({text:line.text.trim(),x:x0/scale,w:(x1-x0)/scale,baseline:y1/scale})
   }
-  searchLayer(p,font,rows,c.height/scale);count+=rows.length;c.width=0
- }
- try{
-  await worker.setParameters({tessedit_pageseg_mode:'3'})
-  if(ext(f)==='pdf')await readPDF(f,async doc=>{
-   check(doc.numPages<=15,'Choose up to 15 pages.')
-   for(let i=1;i<=doc.numPages;i++)await scan(await render(doc,i,180),2.5)
-  })
-  else{const im=await picture(f),c=canvas(im.width,im.height,'white');c.getContext('2d').drawImage(im,0,0);im.close();await scan(c,2)}
-  check(count,'No readable English text found.');return pdf.save()
- }finally{await worker.terminate()}
+  searchLayer(p,font,rows,c.height/scale);count+=rows.length
+ })
+ check(count,'No readable English text found.');return pdf.save()
 }
 
 export const fontCSS=r=>(r.italic?'italic ':'')+(r.bold?'bold ':'')+r.size+'px '+(r.font||'Arial')+',sans-serif'
@@ -1591,6 +1627,13 @@ export async function pageModel(doc,index){
    if(text)ops.push({text,n,...state})
   }
  }
+ // A photo scan can have a small native header or a page number.
+ const hasScanImage=list.fnArray.some((fn,i)=>{
+  const args=list.argsArray[i]
+  if(fn===OPS.paintImageXObject)return args[1]>=160&&args[2]>=48
+  if(fn===OPS.paintInlineImageXObject)return args[0]?.width>=160&&args[0]?.height>=48
+  return false
+ })
  const items=[]
  for(const t of content.items){
   if(!t.str?.trim()||!t.width)continue
@@ -1604,7 +1647,7 @@ export async function pageModel(doc,index){
   items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:'#202438',ops:[]})
  }
  linkTextOps(items,ops)
- return {items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
+ return {hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
 }
 export async function pdfSurface(doc,model,changes={},scale=1.6){
  const p=await doc.getPage(model.index+1),view=p.getViewport({scale}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')

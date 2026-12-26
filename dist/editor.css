@@ -1,0 +1,78 @@
+/* Keep tool selection independent of the user's ink colour. */
+.workbench {
+ --tool-hover:#f1f2f4;
+ --tool-active:#e4e6ea;
+ --tool-edge:#c9cdd3;
+ --tool-fg:#202226;
+}
+[data-theme=dark] .workbench {
+ --tool-hover:#343537;
+ --tool-active:#44464a;
+ --tool-edge:#66686c;
+ --tool-fg:#fafafa;
+}
+.workbench :is(.commands,.weights,.deskfoot,.propHead,.bar,.findbar) button:not(:where(#export)):hover,
+.workbench .reset:hover {background:var(--tool-hover);color:var(--tool-fg)}
+.workbench .commands button:is(.active,[aria-pressed=true]),
+.workbench .commands button.active:hover,
+.workbench .commands #boxes[aria-pressed=true],
+.workbench .weights button.active,
+.workbench .commands #shapePick:has(option:not([value=""]):checked) {
+ background:var(--tool-active);
+ color:var(--tool-fg);
+ box-shadow:inset 0 0 0 1px var(--tool-edge);
+ border-color:var(--tool-edge);
+}
+.workbench .commands button { -webkit-tap-highlight-color:transparent }
+.workbench .findbar button {color:var(--tool-fg)}
+.workbench .findbar input:focus {border-color:var(--tool-edge)}
+.workbench .bar #export,.workbench .bar #export:hover,
+.workbench .props #apply,.workbench .props #apply:hover {
+ color:var(--paper);background:var(--ink);border-color:transparent;box-shadow:none
+}
+.workbench .bar #export:hover,.workbench .props #apply:hover {opacity:.87}
+.ocrPreview {
+ position:relative;
+ width:fit-content;
+ max-width:100%;
+ margin:16px auto 0;
+ background:var(--tile);
+ border-radius:5px;
+ box-shadow:0 2px 12px #0001;
+ scroll-margin:88px 0 16px;
+}
+.ocrPreview canvas {display:block;max-width:100%;max-height:44vh;width:auto;height:auto}
+/* The two layers are CSS-only, so the page, text targets and export stay untouched. */
+:is(#paper,.ocrPreview)[aria-busy=true]::before,
+:is(#paper,.ocrPreview)[aria-busy=true]::after {
+ content:"";
+ position:absolute;
+ pointer-events:none;
+ z-index:12;
+}
+:is(#paper,.ocrPreview)[aria-busy=true]::before {
+ left:50%;
+ top:calc(23px * var(--scan-scale,1) - 13px);
+ box-sizing:content-box;width:22px;height:22px;
+ margin-left:-13px;
+ border:2px solid #bcbcbc;
+ border-top-color:#262626;
+ border-right-color:#464646;
+ border-radius:50%;
+ box-shadow:0 0 0 4px #ffffffdb,0 2px 10px #0002,inset 0 0 0 2px #ffffffdb;
+ transform-origin:center;
+ scale:var(--scan-scale,1);
+ z-index:13;
+ animation:ocrSpin 850ms linear infinite;
+}
+:is(#paper,.ocrPreview)[aria-busy=true]::after {
+ inset:0;
+ background:linear-gradient(transparent 0%,rgb(255 255 255 / .16) 44%,rgb(0 0 0 / .05) 49%,rgb(0 0 0 / .26) 50%,rgb(255 255 255 / .24) 51%,transparent 100%) no-repeat 0 0 / 100% 14%;
+ animation:ocrSweep 2.8s ease-in-out infinite alternate;
+}
+@keyframes ocrSpin {to{transform:rotate(360deg)}}
+@keyframes ocrSweep {from{background-position:0 -8%}to{background-position:0 108%}}
+@media(prefers-reduced-motion:reduce) {
+ :is(#paper,.ocrPreview)[aria-busy=true]::before {animation:none}
+ :is(#paper,.ocrPreview)[aria-busy=true]::after {display:none}
+}
