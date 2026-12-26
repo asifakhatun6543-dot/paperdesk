@@ -1,4 +1,4 @@
-import {overview} from './overview.js?v=4529f86c82dc'
+import {overview,mountWalkthrough} from './overview.js?v=d2119391f76f'
 import {controls,setupLimit,readLimit} from './targets.js?v=4699859b41ef'
 import {homepage,searchMeta,benefits} from './search-meta.js?v=0f00409b143d'
 function pageMeta(tool){
@@ -94,6 +94,7 @@ function draw(){
 `
  translateUI()
  if(home){
+  mountWalkthrough($('why-choose'))
   mountContact($('contact').querySelector('form'),catalog,new URLSearchParams(location.search).get('from'))
   $('openAny').onclick=()=>pickEditor()
   $('demo').onclick=()=>startWorkshop('pdfedit',null,true)
@@ -445,4 +446,5 @@ init().then(()=>{
   return
  }
  if(id&&Object.hasOwn(byId,id))return openTool(id)
+ if(location.hash==='#why-choose') $('why-choose')?.scrollIntoView({block:'start'})
 }).catch(()=>{$('main').textContent='Could not load the tools. Check your connection and reload.'}).finally(()=>document.documentElement.classList.remove('pwlLoading'));
