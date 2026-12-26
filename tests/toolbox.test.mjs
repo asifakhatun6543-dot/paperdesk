@@ -32,7 +32,7 @@ test('home comparison uses the current count and working tool links',()=>{
  assert.match(markup,/What is PDFWITHLOVE\?/)
  assert.match(markup,/Why choose PDFWITHLOVE\?/)
  assert.ok(markup.includes(String(tools.length)))
- assert.equal([...markup.matchAll(/<article>/g)].length,3)
+ assert.equal([...markup.matchAll(/<article\b/g)].length,4)
  for(const [,id] of markup.matchAll(/data-open="(.*?)"/g))assert.ok(tools.some(t=>t.id===id))
  const app=read('dist/app.js')
  assert.ok(app.indexOf('class="grid"')<app.indexOf('overview(catalog.length,ic)+contactPanel()'))
