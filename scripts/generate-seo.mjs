@@ -85,7 +85,7 @@ for(const t of tools){
  const guide=steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
  const body=`<main class="single" data-tool="${t.id}"><div class="crumbtrail"><a href="/tools/">All tools</a> / ${esc(t.group)}</div>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
-<p>${esc(summary)}</p><small class="benefits">${esc(promiseFor(t))}</small><a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
+<p>${esc(summary)}</p>${t.accept.length?`<small class="benefits">${esc(promiseFor(t))}</small>`:''}<a class="action primary" href="/?tool=${t.id}">Open ${esc(t.title)} →</a></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
 ${targets(t)}<div id="instructions"><p>${esc(t.details)}</p><div data-nosnippet><h2>How to use</h2><ol>${guide}</ol></div><h2>Related tools</h2><ul>${related.map(x=>'<li>'+link(x)+'</li>').join('')}</ul></div></main>`
  output('tools/'+t.id+'/index.html',shell(title,description,url(t),body))
 }

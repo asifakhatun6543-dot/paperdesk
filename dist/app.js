@@ -1,6 +1,6 @@
 import {overview} from './overview.js?v=509b895e0a95'
 import {controls,setupLimit,readLimit} from './targets.js?v=4699859b41ef'
-import {homepage,searchMeta,benefits,promiseFor} from './search-meta.js?v=0f00409b143d'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=0f00409b143d'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -12,7 +12,7 @@ function pageMeta(tool){
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=1a33fddc9686'
 import {navigation,guide} from './guide.js?v=98e8f43629fa'
 import {translateUI} from './language.js?v=2070120c9ff1'
-import {browserJob} from './engine.js?v=5426724c378d'
+import {browserJob} from './engine.js?v=ead03f4e50b0'
 import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
 import {ic,toolIcon} from './icons.js?v=3477749c31db'
 const $=id=>document.getElementById(id);
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=ed4f078a176f')
+  const {workshop}=await import('./workshop.js?v=bd9ebc5d3f70')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})

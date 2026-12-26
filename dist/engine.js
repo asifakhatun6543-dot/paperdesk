@@ -1,5 +1,6 @@
+import {wordScan} from './word-scan.js?v=5fac637bfbc7'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=4699859b41ef'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=ffbdf4e57fdd'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=6d98d2acf11c'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=ba1e27a49d54'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
@@ -889,7 +890,7 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
-export async function detectWords(source,signal,region=false){
+export async function detectWords(source,signal,region=false,wordWidth=0){
  signal?.throwIfAborted()
  if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets/',import.meta.url).href
@@ -898,6 +899,20 @@ export async function detectWords(source,signal,region=false){
  signal?.addEventListener('abort',stop,{once:true})
  try{
   signal?.throwIfAborted()
+  const safeInk=d=>{
+   let lightBg=0,n=d.length/4
+   for(let i=0;i<d.length;i+=4)if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>135)lightBg++
+   const sampled=renderedInk(d)
+   if(sampled){
+    const [r,gr,b]=sampled.slice(1).match(/../g).map(x=>parseInt(x,16))
+    const lum=.299*r+.587*gr+.114*b
+    if(lightBg>n*.45&&lum>110)return '#171922'
+    if(lightBg<=n*.45&&lum<140)return '#ffffff'
+    return sampled
+   }
+   return lightBg>n*.45?'#171922':'#ffffff'
+  }
+  if(wordWidth&&!region)return await wordScan(source,worker,signal,safeInk,wordWidth)
   const scale=Math.min(4,Math.sqrt(12000000/(source.width*source.height)),Math.max(1.5,2800/source.width))
   const c=canvas(source.width*scale,source.height*scale,'white')
   c.getContext('2d').drawImage(source,0,0,c.width,c.height)
@@ -1090,19 +1105,6 @@ export async function detectWords(source,signal,region=false){
    })
   }
   g.drawImage(source,0,0,c.width,c.height)
-  const safeInk=d=>{
-   let lightBg=0,n=d.length/4
-   for(let i=0;i<d.length;i+=4)if(.299*d[i]+.587*d[i+1]+.114*d[i+2]>135)lightBg++
-   const sampled=renderedInk(d)
-   if(sampled){
-    const [r,gr,b]=sampled.slice(1).match(/../g).map(x=>parseInt(x,16))
-    const lum=.299*r+.587*gr+.114*b
-    if(lightBg>n*.45&&lum>110)return '#171922'
-    if(lightBg<=n*.45&&lum<140)return '#ffffff'
-    return sampled
-   }
-   return lightBg>n*.45?'#171922':'#ffffff'
-  }
   return words.map(t=>({
    text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
    color:safeInk(g.getImageData(t.x,t.y,t.w,t.h).data)
