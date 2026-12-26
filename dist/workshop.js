@@ -1,8 +1,8 @@
-import {mountRating} from './feedback.js?v=4fa442d87fc5'
-import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=6d98d2acf11c'
-import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=ba1e27a49d54'
-import {picture,signature} from './sign.js?v=e6841ef369b5'
-import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=921342daa711'
+import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
+import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
+import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
+import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
+import {pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=70e37a316d7a'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -638,6 +638,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   s.scanning=index
   updateScanUI(s)
   info('Finding English text on this device…')
+  const scanner=pageScanner(s.ocr.signal)
   let count=0
   try{
    for(const part of parts){
@@ -645,7 +646,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     if(s!==state||index!==s.index||!source)return
     if(part&&hasText&&(source.width<96||source.height<28))continue
     const displayWidth=s.kind==='docx'?$('paper').querySelector('[data-slot="'+part.slot+'"]')?.offsetWidth||source.width:0
-    const words=await detectWords(source,s.ocr.signal,false,displayWidth)
+    const words=await scanner.read(source,displayWidth)
     if(s!==state||index!==s.index)return
     const slot=part?.slot??-1
     const rows=pageRows(s)
@@ -666,6 +667,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    info(count||pageRows(s).length?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select area and drag around the words in your picture.')
   }catch(e){if(s===state&&index===s.index)info('Scan unavailable. Use Select area to mark text manually.',true)}
   finally{
+   scanner.close()
    s.scanning=null
    if(s===state){updateScanUI(s);if(s.index!==index)scanPage()}
   }

@@ -162,6 +162,9 @@ function groupOutside(words,cells){
 // Stack text strips on a disposable canvas. Each strip has a known owner
 // before recognition, so even one OCR word spanning two columns cannot mix them.
 async function readStrips(lines,source,recognize){
+ // Similar widths use less blank canvas. Each item writes back to its
+ // original line so batching never changes reading order.
+ if(lines.length>24)lines.sort((a,b)=>a.l.w/a.l.h-b.l.w/b.l.h)
  let retries=16
  for(let start=0;start<lines.length;){
   const batch=[]
@@ -232,32 +235,23 @@ export async function wordScan(source,worker,signal,sampleInk,displayWidth=sourc
   const lines=cellLines(data,W,c)
   if(lines.length)regions.push({cell:c,lines})
  }
- if(cells.length){
-  for(let i=0;i<data.length;i+=4){
-   const v=Math.max(data[i],data[i+1],data[i+2])
-   data[i]=data[i+1]=data[i+2]=v
+ // Table rows and dark text can use one grayscale buffer and OCR batch.
+ // Only run the separate colored-ink pass when such lines actually exist.
+ const plain=regions.flatMap(({cell,lines})=>lines.map(l=>({cell,l})))
+ const colored=[]
+ for(const l of lines)(l.colored?colored:plain).push({cell:{x:0,y:l.y-1,w:W,h:l.h+2},l})
+ for(const strips of [plain,colored]){
+  if(!strips.length)continue
+  const pixels=strips===plain?image:g.getImageData(0,0,W,H),p=pixels.data
+  for(let i=0;i<p.length;i+=4){
+   const v=strips===plain?Math.max(p[i],p[i+1],p[i+2]):Math.min(255,Math.max(0,Math.min(p[i],p[i+1],p[i+2])*1.8-65))
+   p[i]=p[i+1]=p[i+2]=v
   }
-  g.putImageData(image,0,0)
-  await readStrips(regions.flatMap(({cell,lines})=>lines.map(l=>({cell,l}))),g.canvas,recognize)
+  g.putImageData(pixels,0,0)
+  await readStrips(strips,g.canvas,recognize)
+  g.drawImage(source,0,0,W,H)
  }
- // Build whole-line crops from source ink first. A missing OCR token must
- // never remove the rest of its line from the clickable rectangle.
  if(lines.length){
-  const readRows=async colored=>{
-   const strips=lines.filter(l=>l.colored===colored)
-   if(!strips.length)return
-   g.drawImage(source,0,0,W,H)
-   const image=g.getImageData(0,0,W,H),p=image.data
-   for(let i=0;i<p.length;i+=4){
-    const hi=Math.max(p[i],p[i+1],p[i+2]),lo=Math.min(p[i],p[i+1],p[i+2])
-    const v=colored?Math.min(255,Math.max(0,lo*1.8-65)):hi
-    p[i]=p[i+1]=p[i+2]=v
-   }
-   g.putImageData(image,0,0)
-   await readStrips(strips.map(l=>({cell:{x:0,y:l.y-1,w:W,h:l.h+2},l})),g.canvas,recognize)
-  }
-  await readRows(false)
-  await readRows(true)
   // Keep a visibly printed row clickable even if both OCR attempts fail.
   const readable=lines.filter(l=>/[\p{L}\p{N}&:/-]/u.test(l.text)||!l.colored&&l.w>=l.h*3)
   regions.push(...pairLines(readable,cells,displayWidth/W))

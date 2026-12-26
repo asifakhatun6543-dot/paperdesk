@@ -1,0 +1,25 @@
+main.howHub{max-width:960px;--guideLink:#184acb;--guideLine:#dce2ef;--guideSoft:#eef4ff;--guideCopy:#4d566b;color:#151b2c;padding:56px 24px 90px}
+[data-theme=dark] main.howHub{--guideLink:#a6c4ff;--guideLine:#373c4e;--guideSoft:#232e45;--guideCopy:#c2cadc;color:#fafaff}
+main.howHub a{color:var(--guideLink);font-weight:650;text-underline-offset:3px}
+.howHub a:hover{text-decoration:underline}
+.howIntro{font-size:14px;color:var(--guideCopy)}
+.howIntro h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.045em;margin:20px 0 12px;line-height:1.08;color:var(--ink,inherit)}
+.howIntro p{font-size:18px;max-width:640px;line-height:1.55}
+.howIntro nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+.howIntro nav a{background:var(--guideSoft);border-radius:24px;padding:10px 16px;text-decoration:none}
+.howIntro nav a:hover{box-shadow:inset 0 0 0 1px currentColor}
+.howHub section{scroll-margin-top:90px;margin-top:52px}
+.howHub h2{display:flex;align-items:center;gap:14px;margin:0 0 14px;letter-spacing:-.02em;font-size:clamp(21px,3vw,27px);line-height:1.2}
+.howHub h2 span{color:var(--guideLink);background:var(--guideSoft);border-radius:10px;font:600 15px/38px system-ui;min-width:38px;text-align:center}
+.howHub details{border-bottom:1px solid var(--guideLine)}
+.howHub summary{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;font-size:17px;font-weight:600;line-height:1.45;list-style:none;padding:19px 6px 19px 0}
+.howHub summary::-webkit-details-marker{display:none}
+.howHub summary:after{content:"";width:9px;height:9px;flex:none;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0}
+.howHub details[open] summary:after{transform:rotate(225deg)}
+.howHub details[open] summary,.howHub summary:hover{color:var(--guideLink)}
+.howHub details p,.howHub ul{max-width:80ch;margin:0 0 20px;line-height:1.7;color:var(--guideCopy);font-size:16px}
+.howHub ul{list-style:none;padding:0 0 0 18px;border-left:3px solid var(--guideLine);font-size:15px}
+.howHub li+li{margin-top:9px}
+.howHub li a{margin-right:6px}
+@media(prefers-reduced-motion:no-preference){.howHub summary:after{transition:transform .18s ease}}
+@media(max-width:600px){main.howHub{padding:32px 17px 56px}.howIntro nav a{padding:9px 12px;font-size:13px}.howHub section{margin-top:36px}}

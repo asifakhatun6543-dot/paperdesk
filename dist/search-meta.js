@@ -3,8 +3,8 @@ export const benefits='On-device · Free · No sign-up or login'
 export const quickLinks=[['compress','Compress PDF'],['pdfedit','Edit PDF'],['merge','Merge PDF'],['imgpdf','JPG to PDF'],['pdfdoc','PDF to Word'],['split','Split PDF']]
 export const quickNav='<nav class="popularLinks" aria-label="Popular PDF tools">'+quickLinks.map(([id,title])=>'<a href="/tools/'+id+'/">'+title+'</a>').join('')+'</nav>'
 export const homepage={
- title:'PDFWITHLOVE | Free PDF Editor, Compressor & Converter Online',
- description:'Edit, merge and compress PDFs or convert Word and PowerPoint to PDF. '+benefits,
+ title:'PDFWITHLOVE | Free PDF Editor, Converter & Image Tools',
+ description:'Edit, sign, merge and compress PDF files. Convert Word or JPG to PDF, resize images and scan photos to text with OCR. '+benefits,
  heading:'Free online PDF tools',
  intro:'Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.'
 }
@@ -31,7 +31,7 @@ const names={
  docx2pdf:'Word to PDF Free – Convert DOCX to Selectable PDF',pptx2pdf:'PowerPoint to PDF Free – Selectable Slide Text',
  xlsx2pdf:'Excel to PDF Free – Convert XLSX Online',pdfdoc:'PDF to Word Free – Convert PDF to Editable DOCX',
  pdfppt:'PDF to PowerPoint Free – Convert PDF to PPTX',pdfxls:'PDF to Excel Free – Extract Tables to XLSX',
- ocr:'Free OCR Online – Scan Images & PDFs to Text',searchpdf:'Free OCR – Make Scanned PDFs Searchable',
+ ocr:'Image to Text & Scanned PDF to Text – Free OCR',searchpdf:'Free OCR – Make Scanned PDFs Searchable',
  extract:'Extract PDF Pages Online Free',delete:'Delete PDF Pages Online Free',rotate:'Rotate PDF Pages Online Free',
  nup:'Print Multiple PDF Pages per Sheet Free',tabs:'Add PDF Bookmarks Online Free',index:'Free PDF Page Inventory',
  addtext:'Add Text to PDF Online Free',header:'Add PDF Headers and Footers Free',pagenum:'Add Page Numbers to PDF Free',
@@ -58,7 +58,7 @@ const summaries={
  tabs:'Create PDF bookmarks with a page number and a title for each destination.',
  index:'Check page sizes, rotation, word counts and links across a PDF.',
  compare:'Compare two text PDFs and download a line-by-line report of changes.',
- pdfedit:'Edit existing PDF text, add signatures, highlight words and draw on pages.',
+ pdfedit:'Edit PDF text online, sign forms, highlight words and draw on pages with the free PDF editor.',
  pdfview:'Read PDF pages locally with thumbnails, zoom, text search and copy.',
  addtext:'Place a new line of text at a chosen position on upright PDF pages.',
  watermark:'Add a translucent text watermark to the center of PDF pages.',
@@ -107,15 +107,15 @@ const summaries={
  pdftxt:'Extract selectable words from a PDF and download them as plain text.',
  pdfimgs:'Save embedded pictures from a PDF as individual PNG images.',
  pdfpics:'Convert complete PDF pages to JPG, PNG or WebP images.',
- imgpdf:'Combine images into a PDF with one picture per page in your chosen order.',
+ imgpdf:'Convert JPG and PNG images to PDF. Arrange photos in order and save one image per page.',
  txtpdf:'Format a UTF-8 text file as a printable PDF on A4 pages.',
  txtdoc:'Turn each line of a plain text file into an editable Word paragraph.',
  txtppt:'Convert a text outline into slides with titles and supporting points.',
  doctxt:'Extract Word paragraphs and table text in reading order.',
  ppttxt:'Copy PowerPoint text from slides, grouped text boxes and table cells.',
  docimgs:'Download embedded photos, MP3s and MP4s from Office documents as a ZIP.',
- ocr:'Recognize printed English from a photo or up to 15 scanned PDF pages.',
- searchpdf:'Add searchable English text to scans or photos using OCR.',
+ ocr:'Extract printed English text from images and scanned PDFs with OCR. Read up to 15 PDF pages at a time.',
+ searchpdf:'Convert a photo or scanned PDF to a searchable PDF with an English OCR text layer.',
  docedit:'Edit existing Word paragraphs and table cells. Change text size, font and color.',
  docxview:'Read Word DOCX files locally with formatted headings, tables, search and copy.',
  newdoc:'Create a DOCX file from a title and editable paragraphs.',

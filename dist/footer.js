@@ -1,4 +1,4 @@
-import {languages,language, setLanguage, tr} from './language.js?v=2070120c9ff1'
+import {languages,language, setLanguage, tr} from './language.js?v=940ed6be37f1'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'
@@ -9,6 +9,8 @@ const groups=[
  ['Convert to PDF','PDF बनाएँ',['docx2pdf','pptx2pdf','xlsx2pdf','imgpdf','txtpdf','htmlpdf','odt2pdf','odp2pdf','docx2odt','odt2docx']],
  ['Convert from PDF','PDF से बदलें',['pdfdoc','pdfppt','pdfpics','pdftxt','pdfhtml','pdfview','docxview','pptview','xlsxview','doctables']],
  ['Office & images','ऑफ़िस और चित्र',['docedit','pptedit','sheetedit','jpgsmall','imgsize','imgcrop','imgformat','imgturn','scan','bg']],
+ ['Scan & protect','स्कैन और सुरक्षा',['ocr','searchpdf','lock','unlock','redact','audit','wipe','unlink','detach','strip']],
+ ['Study & planning','पढ़ाई और योजना',['count','freq','cards','exam','average','attendance','plan','minutes','references','checklist']],
  ['Media & audio','मीडिया और ऑडियो',['frame','clip','mute','scalevideo','towav','cutwav','reversewav','gainwav','video-inspector','audio-inspector']],
  ['Developer & QR','डेवलपर और QR',['qrcode','qrwifi','qrcard','qrsvg','jsonformat','jsonmin','jsoncheck','base64','urlcode','jsformat']]
 ]
@@ -20,7 +22,30 @@ const ppt='M6 20V4h7a5 5 0 0 1 0 10H6'
 const sheet='M5 4l14 16M19 4L5 20'
 const shrink='M3 9h6V3M9 9L3 3m18 12h-6v6m0-6 6 6'
 const code='M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'
+const padlock='M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'
+const list='M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1'
+const calendar='M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M7 14h2M14 14h2M7 17h2'
 const tools={
+ ocr:['Image to text','चित्र से टेक्स्ट','blue','M3 8V3h5M16 3h5v5M3 16v5h5M16 21h5v-5M8 8h8M12 8v8'],
+ searchpdf:['Searchable PDF','खोजने योग्य PDF','violet','M20 20l-5-5M17 10A7 7 0 1 1 3 10a7 7 0 0 1 14 0Z'],
+ lock:['Protect PDF','PDF लॉक करें','green',padlock],
+ unlock:['Unlock PDF','PDF अनलॉक करें','blue','M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0M12 14v3'],
+ redact:['Redact PDF text','PDF टेक्स्ट छिपाएँ','rose','M4 5h16M4 10h16v4H4zM4 19h10'],
+ audit:['Inspect PDF','PDF जाँचें','gold','M12 3l8 3v6q0 5-8 9-8-4-8-9V6zM8 12l3 3 5-6'],
+ wipe:['Clear PDF metadata','PDF मेटाडेटा हटाएँ','orange','M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7M14 10v7'],
+ unlink:['Remove PDF links','PDF लिंक हटाएँ','violet','M10 6l2-2a5 5 0 0 1 7 7l-2 2M14 18l-2 2a5 5 0 0 1-7-7l2-2M3 3l18 18'],
+ detach:['Remove attachments','अटैचमेंट हटाएँ','blue','M19 11l-8 8a5 5 0 0 1-7-7l9-9a3 3 0 0 1 4 4l-9 9'],
+ strip:['Clear photo metadata','फ़ोटो मेटाडेटा हटाएँ','green',photo],
+ count:['Word counter','शब्द गिनें','blue',text],
+ freq:['Keyword frequency','शब्द आवृत्ति','orange','M5 20V9M12 20V4M19 20v-7'],
+ cards:['Make flashcards','फ़्लैशकार्ड बनाएँ','violet','M3 7h15v13H3zM6 4h15v13M7 11h7M7 15h4'],
+ exam:['Practice test','अभ्यास परीक्षा','green',pen],
+ average:['Weighted grades','भारित औसत','gold','M5 19L19 5M9 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0'],
+ attendance:['Attendance planner','उपस्थिति योजना','blue',calendar],
+ plan:['Revision schedule','पुनरावृत्ति योजना','violet',calendar],
+ minutes:['Meeting tracker','बैठक के कार्य','orange',list],
+ references:['Sort references','संदर्भ क्रम में लगाएँ','green',list],
+ checklist:['Printable checklist','चेकलिस्ट बनाएँ','rose','M3 6l2 2 4-5M12 6h9M3 16l2 2 4-5M12 16h9'],
  qrcode:['QR code generator','QR कोड बनाएँ','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
  qrwifi:['Wi-Fi QR code','Wi-Fi QR कोड','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
  qrcard:['Contact QR code','संपर्क QR कोड','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
@@ -90,6 +115,7 @@ function link(id){
  return `<a href="${local?root+'?tool='+id:new URL('tools/'+id+'/',root)}"><i class="pd-tile ${tone}">${icon(path)}</i>${tr(en,hi)}</a>`
 }
 const topics={
+ guides:['How-to guides','उपयोग गाइड'],
  'about-us':['About us','हमारे बारे में'],faq:['FAQ','अक्सर पूछे गए सवाल'],'contact-us':['Contact us','संपर्क करें'],
  students:['For students','विद्यार्थियों के लिए'],teachers:['For teachers','शिक्षकों के लिए'],business:['For business','व्यवसाय के लिए'],
  'office-teams':['For office teams','ऑफ़िस टीमों के लिए'],'non-profits':['For non-profits','गैर-लाभकारी संगठनों के लिए'],government:['For government','सरकार के लिए'],
@@ -130,7 +156,7 @@ function render(){
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>
  <div class="pd-links">${groups.map(([name,hindi,ids])=>`<section><h2>${tr(name,hindi)}</h2>${ids.map(link).join('')}</section>`).join('')}</div>
  <div class="pd-links pd-info">
- <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','faq','contact-us')}</section>
+ <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','guides','faq','contact-us')}</section>
  <section><h2>${tr('Solutions','समाधान')}</h2>${topicsFor('students','teachers','business','office-teams','non-profits','government')}</section>
  <section><h2>${tr('Legal','कानूनी जानकारी')}</h2>${topicsFor('security','privacy-policy','terms-and-conditions','storage-policy')}<a href="${new URL('assets/NOTICES.txt',assets)}">${tr('Open source licenses','ओपन सोर्स लाइसेंस')}</a></section>
  <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language">${Object.entries(languages).map(([code,name])=>`<option value="${code}" lang="${code}">${name}</option>`).join('')}</select></div></section>

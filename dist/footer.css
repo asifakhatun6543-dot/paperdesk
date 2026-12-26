@@ -9,8 +9,8 @@ footer.pd-footer{margin:54px 0 0;padding:0;background:linear-gradient(115deg,#21
 .pd-footer .pd-name{font-size:22px;letter-spacing:-.7px;color:white;font-weight:750}
 .pd-footer .pd-all{color:white;border:1px solid #ffffff40;border-radius:24px;padding:8px 16px;font-weight:600}
 .pd-footer .pd-all:hover{background:#5142bd;text-decoration:none}
-.pd-links{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 18px;margin:34px 0}
-.pd-links.pd-info{grid-template-columns:repeat(4,1fr)}
+.pd-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px;margin:34px 0}
+.pd-links section{min-width:0;overflow-wrap:anywhere}
 .pd-footer h2{font-size:15px;color:white;margin:0 0 12px;letter-spacing:0;line-height:1.4}
 .pd-footer svg{width:20px;height:20px;flex:none}
 .pd-base{border-top:1px solid #ffffff24;padding-top:18px;color:#b1b3cb;font-size:13px}

@@ -1,6 +1,6 @@
 import {overview,mountWalkthrough} from './overview.js?v=d2119391f76f'
-import {controls,setupLimit,readLimit} from './targets.js?v=4699859b41ef'
-import {homepage,searchMeta,benefits} from './search-meta.js?v=0f00409b143d'
+import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=951bd0ae8d4b'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -9,12 +9,12 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact,mountRating} from './feedback.js?v=4fa442d87fc5'
-import {navigation,guide} from './guide.js?v=e58d4681fdfa'
-import {translateUI} from './language.js?v=2070120c9ff1'
-import {browserJob} from './engine.js?v=921342daa711'
-import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
-import {ic,toolIcon} from './icons.js?v=3477749c31db'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=1cf9ec6e8d43'
+import {navigation,guide} from './guide.js?v=0e8c4a144792'
+import {translateUI} from './language.js?v=940ed6be37f1'
+import {browserJob} from './engine.js?v=70e37a316d7a'
+import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=380a38b527ca'
+import {ic,toolIcon} from './icons.js?v=e4f80ba995f5'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music'];
@@ -126,7 +126,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=13de21736b63')
+  const {workshop}=await import('./workshop.js?v=950e59636702')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -246,7 +246,7 @@ function inputFiles(set,replace=false,action='input'){
 function isScanTool(t){return t.id==='ocr'||t.id==='searchpdf'}
 
 // Draw a small local preview, reusing the rendered PDF page already sent to OCR.
-function scanPreview(file,opts){
+function scanPreview(opts){
  const frame=document.createElement('div'),preview=document.createElement('canvas')
  frame.className='ocrPreview'
  frame.setAttribute('aria-busy','true')
@@ -261,9 +261,6 @@ function scanPreview(file,opts){
   if(page)setStatus('Scanning page '+page+' of '+total+'…','busy')
  }
  opts.onScanPage=draw
- if(!/\.pdf$/i.test(file.name)){
-  createImageBitmap(file).then(image=>{try{draw(image)}finally{image.close()}}).catch(()=>{})
- }
  frame.scrollIntoView({block:'nearest'})
  return frame
 }
@@ -309,7 +306,7 @@ async function execute(){
   scanRequest=new AbortController()
   opts.signal=scanRequest.signal
   $('filelist').querySelector('.ocrPreview')?.remove()
-  frame=scanPreview(files[0],opts)
+  frame=scanPreview(opts)
  }
  if(media){
   const controller=mediaRequest=new AbortController()

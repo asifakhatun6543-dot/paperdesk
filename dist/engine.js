@@ -1,7 +1,7 @@
-import {wordScan} from './word-scan.js?v=5fac637bfbc7'
-import {compressors,fitTarget,lengthOf} from './targets.js?v=4699859b41ef'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=6d98d2acf11c'
-import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=ba1e27a49d54'
+import {wordScan} from './word-scan.js?v=5c50d6bad32f'
+import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=3a0b17b0ff42'
+import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -9,7 +9,7 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-import {htmlDocument,htmlBlocks} from './webfiles.js?v=51b6beab7362'
+import {htmlDocument,htmlBlocks} from './webfiles.js?v=78d724189af9'
 const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
@@ -19,8 +19,8 @@ export async function browserJob(t,files,opts={},action='run'){
   try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
   finally{c.width=0}
  })
- if(t.toolbox)return (await import('./toolbox.js?v=845cc0b6427c')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
- if(t.action)return (await import('./utilities.js?v=d7f052844e50')).utility(t,f,o)
+ if(t.toolbox)return (await import('./toolbox.js?v=c58b89f101be')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
+ if(t.action)return (await import('./utilities.js?v=e0e023f14880')).utility(t,f,o)
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value
   if(field.kind==='number'){v=Number(v);check(Number.isInteger(v)&&v>=field.low&&v<=field.high,'Check '+field.label+'.')}
@@ -911,11 +911,26 @@ async function startOCR(){
   corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'write',cachePath:'pwl-eng-v1'
  })
 }
-export async function detectWords(source,signal,region=false,wordWidth=0){
- signal?.throwIfAborted()
- const worker=await startOCR()
- const stop=()=>worker.terminate()
+// Page parts run sequentially. Share the model only for that page, then
+// release it, including when a user closes the editor mid-scan.
+export function pageScanner(signal){
+ let worker
+ const stop=()=>{worker?.terminate();worker=null}
  signal?.addEventListener('abort',stop,{once:true})
+ return {
+  async read(source,width){
+   signal?.throwIfAborted()
+   worker??=await startOCR()
+   return detectWords(source,signal,false,width,worker)
+  },
+  close(){signal?.removeEventListener('abort',stop);stop()}
+ }
+}
+export async function detectWords(source,signal,region=false,wordWidth=0,shared=null){
+ signal?.throwIfAborted()
+ const worker=shared||await startOCR()
+ const stop=()=>worker.terminate()
+ if(!shared)signal?.addEventListener('abort',stop,{once:true})
  try{
   signal?.throwIfAborted()
   const safeInk=d=>{
@@ -932,7 +947,10 @@ export async function detectWords(source,signal,region=false,wordWidth=0){
    return lightBg>n*.45?'#171922':'#ffffff'
   }
   if(wordWidth&&!region)return await wordScan(source,worker,signal,safeInk,wordWidth)
-  const scale=Math.min(4,Math.sqrt(12000000/(source.width*source.height)),Math.max(1.5,2800/source.width))
+  // Keep small crops sharp. A full page should not grow to 12 MP just
+  // because the input is already a high-resolution scan.
+  const budget=region?3200000:4500000
+  const scale=Math.min(4,Math.sqrt(budget/(source.width*source.height)),Math.max(1,(region?2400:1700)/source.width))
   const c=canvas(source.width*scale,source.height*scale,'white')
   c.getContext('2d').drawImage(source,0,0,c.width,c.height)
   const g=c.getContext('2d',{willReadFrequently:true})
@@ -971,8 +989,16 @@ export async function detectWords(source,signal,region=false,wordWidth=0){
   prepareScan(pixels.data,c.width,c.height)
   for(let p=0;p<cw*ch;p++)if(killRule[p]){const i=p*4;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=255}
   g.putImageData(pixels,0,0)
-  await worker.setParameters({tessedit_pageseg_mode:region?'7':'3'})
-  let words=scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data)
+  const grid=hRule.includes(1)&&vRule.includes(1)
+  const recognizePage=async mode=>{
+   signal?.throwIfAborted()
+   await worker.setParameters({tessedit_pageseg_mode:mode})
+   const {data}=await worker.recognize(c,{},{blocks:true,text:true})
+   signal?.throwIfAborted()
+   return data
+  }
+  const initial=await recognizePage(region?'7':grid?'6':'3')
+  let words=scanLines(initial)
   if(!region){
    const hasVRule=(x1,x2,y1,y2,strict=false)=>{
     const xs=Math.max(0,Math.floor(x1)),xe=Math.min(cw,Math.ceil(x2))
@@ -1011,23 +1037,20 @@ export async function detectWords(source,signal,region=false,wordWidth=0){
      return !hitH&&!hitV
     })}
    }
-   const first=cleanPass(words,0)
+   const rawCount=words.length,first=cleanPass(words,0)
    words=first.items
    const overlaps=(a,b)=>{
     const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))
     const iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))
     return ix*iy>0.45*b.w*b.h
    }
-   const addPass=async psm=>{
-    await worker.setParameters({tessedit_pageseg_mode:psm})
-    const extra=cleanPass(scanLines((await worker.recognize(c,{},{blocks:true,text:true})).data),first.medH).items
+   // Use sparse recognition only when the first layout missed content.
+   if(words.length<3||initial.confidence<65||words.length<rawCount*.85){
+    const extra=cleanPass(scanLines(await recognizePage('11')),first.medH).items
     for(const s of extra){
      if(!words.some(w=>overlaps(w,s)||overlaps(s,w)))words.push(s)
     }
    }
-   await addPass('11')
-   await addPass('6')
-   await addPass('4')
    // Merge horizontal words on the same visual line within a cell, searching recent lines so other columns don't split a line.
    words.sort((a,b)=>Math.abs(a.y-b.y)<Math.min(a.h,b.h)*.5?a.x-b.x:a.y-b.y)
    const merged=[]
@@ -1128,7 +1151,7 @@ export async function detectWords(source,signal,region=false,wordWidth=0){
    text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
    color:safeInk(g.getImageData(t.x,t.y,t.w,t.h).data)
   }))
- }finally{signal?.removeEventListener('abort',stop);stop()}
+ }finally{if(!shared){signal?.removeEventListener('abort',stop);stop()}}
 }
 // Relink only the edited picture. Other placements can share its media file.
 async function patchPictures(z,path,doc,edits,page){
@@ -1170,13 +1193,27 @@ async function scanInput(f,{onScanPage,signal},searchablePDF,visit){
    await worker.setParameters({tessedit_pageseg_mode:'3'})
   }
   signal?.throwIfAborted()
-  await visit(worker,source,scale)
+  // Only the OCR input is resized. Keep the full source for the PDF page.
+  const ratio=source.width?Math.min(1,Math.sqrt(5000000/(source.width*source.height))):1
+  let input=source
+  if(ratio<1){
+   input=canvas(source.width*ratio,source.height*ratio,'white')
+   const ctx=input.getContext('2d')
+   ctx.imageSmoothingQuality='high'
+   ctx.drawImage(source,0,0,input.width,input.height)
+  }
+  try{await visit(worker,input,scale,source)}finally{if(input!==source)input.width=0}
  }
  try{
   if(ext(f)!=='pdf'){
-   if(!searchablePDF)return await processPage(f)
-   const image=await picture(f)
+   const image=await createImageBitmap(f)
    try{
+    onScanPage?.(image)
+    if(!searchablePDF){
+     // Pass small encoded images directly. Large camera images are
+     // downsampled in processPage before being handed to Tesseract.
+     return await processPage(image.width*image.height>5000000?image:f)
+    }
     const c=canvas(image.width,image.height,'white')
     c.getContext('2d').drawImage(image,0,0)
     await processPage(c,2)
@@ -1597,13 +1634,14 @@ function searchLayer(p,font,items,H){
 async function searchable(f,options){
  const pdf=await PDF.create(),font=await pdf.embedFont(StandardFonts.Helvetica)
  let count=0
- await scanInput(f,options,true,async(worker,c,scale)=>{
+ await scanInput(f,options,true,async(worker,input,scale,c)=>{
+  const sx=c.width/input.width/scale,sy=c.height/input.height/scale
   let p=await insertPage(pdf,c,c.width/scale,c.height/scale,.94)
-  const {data}=await worker.recognize(c,{}, {text:true,blocks:true})
+  const {data}=await worker.recognize(input,{}, {text:true,blocks:true})
   const rows=[]
   for(const block of data.blocks||[])for(const para of block.paragraphs)for(const line of para.lines){
    const {x0,x1,y1}=line.bbox
-   rows.push({text:line.text.trim(),x:x0/scale,w:(x1-x0)/scale,baseline:y1/scale})
+   rows.push({text:line.text.trim(),x:x0*sx,w:(x1-x0)*sx,baseline:y1*sy})
   }
   searchLayer(p,font,rows,c.height/scale);count+=rows.length
  })
