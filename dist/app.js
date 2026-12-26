@@ -126,7 +126,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=950e59636702')
+  const {workshop}=await import('./workshop.js?v=fb908e761f54')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})

@@ -31,6 +31,43 @@
  color:var(--paper);background:var(--ink);border-color:transparent;box-shadow:none
 }
 .workbench .bar #export:hover,.workbench .props #apply:hover {opacity:.87}
+/* The download action stays red in both themes, including the compact icon. */
+.workbench .bar:not(:has(#openEditor)) #export {
+ color:#fff;background:#dc2626;border-color:#dc2626;opacity:1
+}
+.workbench .bar:not(:has(#openEditor)) #export:hover {background:#bf1d1d;border-color:#bf1d1d}
+.workbench .bar:not(:has(#openEditor)) #export:active {background:#a81818}
+.workbench .bar:not(:has(#openEditor)) #export:disabled {opacity:.65;cursor:wait}
+
+/* Keep the badge outside the zoomed paper and all canvas exports. A zero-height
+   sticky rail follows the visible page while scrolling without moving its text. */
+.workbench .loadingRail {
+ display:none;position:sticky;top:0;left:0;z-index:13;
+ height:0;justify-content:center;align-items:center;pointer-events:none;
+}
+.workbench #wDrop {position:relative}
+.workbench #wDrop .loadingRail {position:absolute;top:0;right:0}
+.workbench[data-opening] .loadingRail,
+.workbench .surface[data-turning] .loadingRail,
+.workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {display:flex}
+.workbench .loadingBadge {
+ display:inline-flex;align-items:center;gap:10px;padding:0 15px;
+ height:40px;flex:none;border-radius:999px;background:#404040;color:#fff;
+ font:650 15px/1.2 system-ui,sans-serif;letter-spacing:0;
+ box-shadow:0 3px 11px #0003;white-space:nowrap;user-select:none;
+}
+.loadingBadge::before {
+ content:"";width:19px;height:19px;border-radius:50%;
+ background:conic-gradient(from 270deg,transparent 12%,#fb9700 90%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+ animation:ocrSpin .85s linear infinite;
+}
+@media(max-width:800px){
+ .workbench .surface:has(.loadingRail){padding-top:24px}
+ .workbench .loadingBadge{height:34px;font-size:13px;gap:8px;padding:0 13px}
+ .loadingBadge::before{width:18px;height:18px}
+}
 .ocrPreview {
  position:relative;
  width:fit-content;
@@ -43,16 +80,16 @@
 }
 .ocrPreview canvas {display:block;max-width:100%;max-height:44vh;width:auto;height:auto}
 /* The two layers are CSS-only, so the page, text targets and export stay untouched. */
-:is(#paper,.ocrPreview)[aria-busy=true]::before,
+.ocrPreview[aria-busy=true]::before,
 :is(#paper,.ocrPreview)[aria-busy=true]::after {
  content:"";
  position:absolute;
  pointer-events:none;
  z-index:12;
 }
-:is(#paper,.ocrPreview)[aria-busy=true]::before {
+.ocrPreview[aria-busy=true]::before {
  left:50%;
- top:calc(23px * var(--scan-scale,1) - 13px);
+ top:10px;
  box-sizing:content-box;width:22px;height:22px;
  margin-left:-13px;
  border:2px solid #bcbcbc;
@@ -61,7 +98,6 @@
  border-radius:50%;
  box-shadow:0 0 0 4px #ffffffdb,0 2px 10px #0002,inset 0 0 0 2px #ffffffdb;
  transform-origin:center;
- scale:var(--scan-scale,1);
  z-index:13;
  animation:ocrSpin 850ms linear infinite;
 }
@@ -73,6 +109,6 @@
 @keyframes ocrSpin {to{transform:rotate(360deg)}}
 @keyframes ocrSweep {from{background-position:0 -8%}to{background-position:0 108%}}
 @media(prefers-reduced-motion:reduce) {
- :is(#paper,.ocrPreview)[aria-busy=true]::before {animation:none}
+ .loadingBadge::before,.ocrPreview[aria-busy=true]::before {animation:none}
  :is(#paper,.ocrPreview)[aria-busy=true]::after {display:none}
 }

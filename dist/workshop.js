@@ -13,6 +13,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#262626',viewToken=0,exportUrl=null,searchQuery='',searchOpen=false
  const isViewer=()=>['pdfview','docxview','pptview','xlsxview'].includes(tool.id)
+ const loader=()=>isViewer()?'':'<div class="loadingRail"><span class="loadingBadge" role="status">Loading…</span></div>'
  const editorMap={pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'}
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
  const mainBar=()=>state?`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename">${esc(state.file.name)}<small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`:`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div>`
@@ -24,6 +25,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  const editing=()=>mode==='select'||mode==='edit'
  function clear(){
   clearTimeout(renderTimer)
+  root.removeAttribute('data-opening')
   state?.ocr.abort()
   for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()
   viewToken++;seq++;revision++;state=null;draft=null;selected=null;mode='select';picked=null
@@ -37,7 +39,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   clear();tool=tools[id]
   if(logOpen)record(tool.id,'open')
   root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
-  <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
+  <div class="openpanel" id="wDrop">${loader()}${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
   <small>or drop here</small><small class="deviceLine">Processed on your device · Free · No login</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
@@ -58,6 +60,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  async function load(f){
   const example=!f,v=++seq;info('Opening document…')
+  root.setAttribute('data-opening','')
   try{
    if(!f){
     const path=tool.samples[0],res=await fetch('./samples/'+path);if(!res.ok)throw Error('Sample unavailable.')
@@ -81,6 +84,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    else scanPage()
    if(focus&&v===seq&&state?.index===focus.page&&currentItem(focus.key))await select(focus.key)
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
+  finally{if(v===seq)root.removeAttribute('data-opening')}
  }
  function board(){
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer(),word=state.kind==='docx'&&!viewer
@@ -106,7 +110,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   <div class="findbar" id="findBar" ${searchOpen?'':'hidden'}>${ic('search',16)}<input type="search" id="viewFind" value="${esc(searchQuery)}" placeholder="Find text in document…" aria-label="Find text"><span id="findCount"></span><button type="button" id="findPrev" title="Previous match" aria-label="Previous match">↑</button><button type="button" id="findNext" title="Next match" aria-label="Next match">↓</button><button type="button" id="findClose" title="Close search" aria-label="Close search">×</button></div>
   <div class="studio ${pdf||state.kind==='pptx'?'paged':''}">
   ${pdf||state.kind==='pptx'?`<section class="rail"><h3>${pdf?'Pages':'Slides'} <small>${state.count}</small></h3><div id="thumbs">${Array.from({length:state.count},(_,j)=>`<button aria-label="Go to ${pdf?'page':'slide'} ${j+1}" data-page="${j}"><span class="mini" id="mini${j}"></span>${j+1}</button>`).join('')}</div></section>`:''}
-  ${word?'<div class="wordStage">':''}<div class="surface" id="surface"><div id="paper"></div></div>
+  ${word?'<div class="wordStage">':''}<div class="surface" id="surface">${loader()}<div id="paper"></div></div>
   ${word?'<div id="scanDock"></div></div>':''}
   <section id="props" class="props"></section>
   </div>
@@ -121,7 +125,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    if(selected&&editing()&&!e.target.closest('.piece,.pdfHit,#inlineValue,.inPlace'))apply()
   })
   $('leave').onclick=()=>requestExit(close,true);$('switch').onclick=()=>requestExit(()=>choose())
-  if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true)}
+  if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true).then(scanPage)}
   $('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
   if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
@@ -269,7 +273,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  async function move(index){
   if(index<0||index>=state.count||!apply(false)){toolbar();return}
   selected=null;mode='select';picked=null
-  const s=state,v=++revision;info('Opening page…')
+  const s=state,v=++revision,surface=$('surface');info('Opening page…')
+  surface.dataset.turning=String(v)
   try{
    if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(tool,[s.file],{page:index},'inspect'))
    if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index)))
@@ -279,6 +284,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    scanPage()
    root.querySelector('[data-page="'+index+'"]')?.scrollIntoView({block:'nearest'})
   }catch(e){info(e.message,true)}
+  finally{if(surface.dataset.turning===String(v))delete surface.dataset.turning}
  }
  function commit(next){
   const s=state
@@ -373,7 +379,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    target.querySelectorAll('[data-hit]').forEach(b=>b.onclick=()=>select(b.dataset.hit))
    if($('unselect'))$('unselect').onclick=()=>{selected=null;inspector();paint()}
    if($('copySel'))$('copySel').onclick=async()=>{try{await navigator.clipboard.writeText(r.text||'');info('Copied selected text.')}catch{info('Copy unavailable.',true)}}
-   $('propEdit').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true)}
+   $('propEdit').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true).then(scanPage)}
    return
   }
   if(!r){
@@ -812,7 +818,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    paper.replaceChildren();paper.className='page-'+s.kind+(s.showText&&(editing()||mode==='region')?' showText':'');paper.removeAttribute('style')
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
    paper.dataset.zoom=String(az)
-   paper.style.setProperty('--scan-scale',String(1/az))
    if(reset){box.scrollTop=0;box.scrollLeft=0}
   }
   if(!pdf){
