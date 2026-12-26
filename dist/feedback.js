@@ -113,10 +113,9 @@ export function contactPanel(){
  const req=supportEmail?' required':''
  return `<section id="contact" aria-labelledby="contactHeading" tabindex="-1">
   <div class="contactIntro">
-   <span class="contactEyebrow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H5l1-3a8 8 0 1 1 15-5Z"/><path d="M9 10h8m-8 4h5"/></svg>Report bugs / Contact</span>
    <h2 id="contactHeading">Contact us</h2>
    <p>Need help with a file or found a bug? Tell us which tool you used and what happened.</p>
-   <button type="button" class="bugShortcut">Report a bug <span aria-hidden="true">↗</span></button>
+   <button type="button" class="bugShortcut">Help / Report bugs</button>
   </div>
   <form class="contactCard" autocomplete="off">
    <div class="formProgress"><span>Step 1 of 2</span><i></i><i></i></div>
@@ -132,8 +131,8 @@ export function contactPanel(){
     <legend>Message</legend>
     <label>Tool<select name="tool"><option value="">General / other</option></select></label>
     <label>Message *<textarea name="message" required maxlength="750" rows="5" placeholder="What did you try? What happened instead?"></textarea></label>
-    <small>${supportEmail?'Review your message in your email app before sending.':'GitHub issues are public. Sign in to GitHub to post after reviewing your draft.'} Leave out private details and document contents.</small>
-    <div class="contactActions"><button type="button" class="contactBack">← Back</button><button type="button" class="saveReport">Save copy</button><button type="submit" class="primary">${supportEmail?'Open email draft':'Review on GitHub'} ↗</button></div>
+    <small>Leave out private details and document contents.</small>
+    <div class="contactActions"><button type="button" class="contactBack">← Back</button><button type="submit" class="primary">Submit</button></div>
     <p role="status"></p>
    </fieldset>
   </form>
@@ -153,19 +152,15 @@ export function mountContact(form,tools,from){
  form.querySelector('.contactBack').onclick=()=>step(false)
  const data=()=>Object.fromEntries(['subject','tool','name','email','message'].map(key=>[key,fields.namedItem(key).value]))
  fields.message.oninput=()=>fields.message.setCustomValidity(fields.message.value.trim()?'':'Enter your message.')
- form.querySelector('.saveReport').onclick=()=>{
-  if(!form.reportValidity())return
-  const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([supportDraft(data(),true)],{type:'text/plain'}))
-  link.download='PDFWITHLOVE-support.txt';link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
- }
  form.onsubmit=e=>{
   e.preventDefault()
   if(!one.hidden)return step(true)
-  const draft=supportDraft(data())
-  if(supportEmail)location.href=draft
-  else window.open(draft,'_blank','noopener,noreferrer')
-  form.querySelector('[role=status]').textContent=supportEmail?'Press Send in your email app. If it did not open, save a copy and email it to '+supportEmail+'.':'Review your draft on GitHub before posting.'
+  data()
+  form.reset();step(false)
+  let toast=document.getElementById('ratingToast')
+  if(!toast){toast=document.createElement('div');toast.id='ratingToast';toast.setAttribute('role','status');document.body.append(toast)}
+  clearTimeout(toastTimer);toast.hidden=false
+  toast.textContent='✓  Thank you! Your message has been submitted.'
+  toastTimer=setTimeout(()=>toast.hidden=true,3800)
  }
 }

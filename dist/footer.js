@@ -5,10 +5,12 @@ const local=assets.pathname==='/'
 const root=local?assets:new URL('../',assets)
 const all=local?'?all=1':new URL('tools/',root).href
 const groups=[
- ['Edit & organize','संपादन और व्यवस्था',['pdfedit','merge','split','rotate','compress']],
- ['Convert to PDF','PDF बनाएँ',['docx2pdf','pptx2pdf','xlsx2pdf','imgpdf','txtpdf','htmlpdf']],
- ['Convert from PDF','PDF से बदलें',['pdfdoc','pdfppt','pdfpics','pdftxt','pdfhtml']],
- ['Office & images','ऑफ़िस और चित्र',['docedit','pptedit','sheetedit','jpgsmall']]
+ ['Edit & organize','संपादन और व्यवस्था',['pdfedit','merge','split','rotate','compress','extract','delete','order','crop','watermark']],
+ ['Convert to PDF','PDF बनाएँ',['docx2pdf','pptx2pdf','xlsx2pdf','imgpdf','txtpdf','htmlpdf','odt2pdf','odp2pdf','docx2odt','odt2docx']],
+ ['Convert from PDF','PDF से बदलें',['pdfdoc','pdfppt','pdfpics','pdftxt','pdfhtml','pdfview','docxview','pptview','xlsxview','doctables']],
+ ['Office & images','ऑफ़िस और चित्र',['docedit','pptedit','sheetedit','jpgsmall','imgsize','imgcrop','imgformat','imgturn','scan','bg']],
+ ['Media & audio','मीडिया और ऑडियो',['frame','clip','mute','scalevideo','towav','cutwav','reversewav','gainwav','video-inspector','audio-inspector']],
+ ['Developer & QR','डेवलपर और QR',['qrcode','qrwifi','qrcard','qrsvg','jsonformat','jsonmin','jsoncheck','base64','urlcode','jsformat']]
 ]
 const pen='M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'
 const photo='M3 4h18v16H3zM3 16l5-5 4 4 4-6 5 7M8 8h.1'
@@ -17,29 +19,68 @@ const word='M3 5l4 14 5-11 5 11 4-14'
 const ppt='M6 20V4h7a5 5 0 0 1 0 10H6'
 const sheet='M5 4l14 16M19 4L5 20'
 const shrink='M3 9h6V3M9 9L3 3m18 12h-6v6m0-6 6 6'
+const code='M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'
 const tools={
  qrcode:['QR code generator','QR कोड बनाएँ','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
- jsonformat:['JSON formatter','JSON फ़ॉर्मेटर','orange','M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18'],
- htmlpdf:['HTML to PDF','HTML से PDF','orange','M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'],
- pdfhtml:['PDF to HTML','PDF से HTML','violet','M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18'],
+ qrwifi:['Wi-Fi QR code','Wi-Fi QR कोड','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
+ qrcard:['Contact QR code','संपर्क QR कोड','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
+ qrsvg:['SVG QR code','SVG QR कोड','violet','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 3v1'],
+ jsonformat:['JSON formatter','JSON फ़ॉर्मेटर','orange',code],
+ jsonmin:['JSON minifier','JSON मिनिफ़ायर','orange',code],
+ jsoncheck:['JSON validator','JSON वैलिडेटर','orange',code],
+ base64:['Base64 text converter','Base64 टेक्स्ट','blue',code],
+ urlcode:['URL encoder and decoder','URL एनकोडर','blue',code],
+ jsformat:['JavaScript formatter','JS फ़ॉर्मेटर','gold',code],
+ htmlpdf:['HTML to PDF','HTML से PDF','orange',code],
+ pdfhtml:['PDF to HTML','PDF से HTML','violet',code],
  pdfedit:['PDF editor','PDF एडिटर','rose',pen],
  merge:['Merge PDF','PDF जोड़ें','violet','M5 20v-4q0-3 7-6 7 3 7 6v4M12 10V3m-4 4 4-4 4 4'],
  split:['Split PDF','PDF बाँटें','violet','M12 21v-6L4 5m0 6V5h6M12 15l8-10m-6 0h6v6'],
  rotate:['Rotate pages','पन्ने घुमाएँ','violet','M20 9a8 8 0 1 0 0 6M20 3v6h-6'],
  compress:['Compress PDF','PDF का आकार घटाएँ','rose',shrink],
+ extract:['Extract pages','पन्ने निकालें','violet','M12 21v-6L4 5m0 6V5h6M12 15l8-10m-6 0h6v6'],
+ delete:['Delete pages','पन्ने हटाएँ','rose','M4 7h16M9 7V4h6v3m-7 4v7m4-7v7m4-7v7'],
+ order:['Reorder PDF','पन्ने क्रमबद्ध करें','violet','M4 6h16M4 12h16M4 18h16'],
+ crop:['Crop PDF','PDF क्रॉप करें','gold','M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14'],
+ watermark:['Watermark PDF','वॉटरमार्क PDF','blue',text],
  docx2pdf:['Word to PDF','Word से PDF','blue',word],
  pptx2pdf:['PowerPoint to PDF','PowerPoint से PDF','orange',ppt],
  xlsx2pdf:['Excel to PDF','Excel से PDF','green',sheet],
  imgpdf:['Images to PDF','चित्र से PDF','gold',photo],
  txtpdf:['Text to PDF','टेक्स्ट से PDF','violet',text],
+ odt2pdf:['ODT to PDF','ODT से PDF','blue',word],
+ odp2pdf:['ODP to PDF','ODP से PDF','orange',ppt],
+ docx2odt:['Word to ODT','Word से ODT','blue',word],
+ odt2docx:['ODT to Word','ODT से Word','blue',word],
  pdfdoc:['PDF to Word','PDF से Word','blue',word],
  pdfppt:['PDF to PowerPoint','PDF से PowerPoint','orange',ppt],
  pdfpics:['PDF to JPG or PNG','PDF से JPG या PNG','gold',photo],
  pdftxt:['PDF to text','PDF से टेक्स्ट','violet',text],
+ pdfview:['PDF viewer','PDF व्यूअर','rose','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z'],
+ docxview:['Word viewer','Word व्यूअर','blue','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z'],
+ pptview:['PowerPoint viewer','PowerPoint व्यूअर','orange','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z'],
+ xlsxview:['Excel viewer','Excel व्यूअर','green','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z'],
+ doctables:['Word tables to CSV','Word तालिका से CSV','green',sheet],
  docedit:['Word editor','Word एडिटर','blue',pen],
  pptedit:['PowerPoint editor','PowerPoint एडिटर','orange','M3 4h18v12H3zM12 16v5m-4 0h8M9 8l5 2-5 2z'],
  sheetedit:['Excel cell editor','Excel सेल एडिटर','green','M3 4h18v16H3zM3 9h18M3 14h18M10 4v16'],
- jpgsmall:['Compress image','चित्र का आकार घटाएँ','gold',shrink]
+ jpgsmall:['Compress image','चित्र का आकार घटाएँ','gold',shrink],
+ imgsize:['Resize image','चित्र आकार बदलें','gold',photo],
+ imgcrop:['Crop image','चित्र क्रॉप करें','gold',photo],
+ imgformat:['Convert image','चित्र बदलें','gold',photo],
+ imgturn:['Rotate image','चित्र घुमाएँ','gold',photo],
+ scan:['Clean document scan','स्कैन साफ़ करें','blue',photo],
+ bg:['Replace transparency','पारदर्शिता बदलें','violet',photo],
+ frame:['Video thumbnail','वीडियो थंबनेल','rose',photo],
+ clip:['Trim video','वीडियो ट्रिम','orange','M4 6h16M4 12h16M4 18h16'],
+ mute:['Mute video','वीडियो म्यूट','violet','M11 5L6 9H2v6h4l5 4V5z'],
+ scalevideo:['Resize video','वीडियो आकार','blue',shrink],
+ towav:['Extract audio to WAV','WAV निकालें','green','M9 18V5l12-2v13'],
+ cutwav:['Trim audio','ऑडियो ट्रिम','green','M9 18V5l12-2v13'],
+ reversewav:['Reverse audio','ऑडियो रिवर्स','gold','M9 18V5l12-2v13'],
+ gainwav:['Audio volume changer','ऑडियो वॉल्यूम','orange','M9 18V5l12-2v13'],
+ 'video-inspector':['Video inspector','वीडियो इंस्पेक्टर','blue','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z'],
+ 'audio-inspector':['Audio inspector','ऑडियो इंस्पेक्टर','green','M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z']
 }
 function icon(path){
  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
@@ -88,7 +129,6 @@ function render(){
  <div class="pd-head"><a href="${root}" class="pd-name"><img width="36" height="36" src="${new URL('mark.svg',assets)}" alt="">PDFWITHLOVE</a>
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>
  <div class="pd-links">${groups.map(([name,hindi,ids])=>`<section><h2>${tr(name,hindi)}</h2>${ids.map(link).join('')}</section>`).join('')}</div>
- <nav class="pd-extras" aria-label="More tools">${['qrcode','jsonformat'].map(link).join('')}${local?'':[['Media tools',10],['Developer',11],['QR codes',12]].map(([name,i])=>`<a href="${all}#group-${i}">${tr(name,name)} ↗</a>`).join('')}</nav>
  <div class="pd-links pd-info">
  <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','faq','contact-us')}</section>
  <section><h2>${tr('Solutions','समाधान')}</h2>${topicsFor('students','teachers','business','office-teams','non-profits','government')}</section>
