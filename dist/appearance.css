@@ -1,5 +1,9 @@
 /* Navigation and tool illustrations */
-:root{--float:rgba(244,244,246,.82);--label:#404040;--tile:#e8e8ec;--lift:#dcdce0;--brand:#181818;--shade:#666666}
+:root{--float:rgba(255,255,255,.76);--label:#404040;--tile:rgba(232,232,238,.78);--lift:#dcdce0;--brand:#181818;--shade:#666666}
+:root:not([data-theme=dark]) body{background:linear-gradient(145deg,#eaeef6 0%,#f7f8fc 50%,#e8edf5 100%) fixed}
+:root:not([data-theme=dark]) :is(aside,header,.card,.editorlink,.panel,.output,.bar,.commands,.deskfoot,.props,.rail,.openpanel,.formats button,#theme,.bar .theme,.search){background-color:rgba(255,255,255,.68);border-color:rgba(15,23,42,.09);box-shadow:0 6px 24px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.92);backdrop-filter:blur(20px) saturate(165%);-webkit-backdrop-filter:blur(20px) saturate(165%)}
+:root:not([data-theme=dark]) :is(dialog,.stage .mainnav .fly,.signBox,.findbar,kbd,.pd-dialog){background-color:rgba(255,255,255,.86);border-color:rgba(15,23,42,.12);box-shadow:0 18px 44px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.95);backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%)}
+:root:not([data-theme=dark]) .card:hover{background-color:rgba(255,255,255,.88);box-shadow:0 12px 28px rgba(15,23,42,.10),inset 0 1px 0 #fff}
 header{position:sticky;top:0;z-index:3}
 #theme,.bar .theme{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--label);padding:0}
 #theme:hover,.bar .theme:hover{background:var(--tile);color:var(--green)}

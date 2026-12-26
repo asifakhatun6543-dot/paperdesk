@@ -43,10 +43,13 @@ footer.pd-footer{background:#0d0e14}
 .pd-base>div svg{width:1.1em;height:1.55em}
 .pd-base small{display:block;letter-spacing:.17em;font-size:clamp(11px,1.1vw,15px);margin-top:30px;color:#9394a6}
 .pd-base small b{color:#f9f9ff}
-button.toTop{position:fixed;z-index:19;right:clamp(15px,2.5vw,34px);bottom:calc(20px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff3b;color:white;background:linear-gradient(150deg,#4287ff,#1555df);box-shadow:0 7px 22px #124be252}
+button.toTop{position:fixed;z-index:19;right:clamp(15px,2.5vw,34px);bottom:calc(20px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;border:none;color:#181818;background:#ffffff;box-shadow:0 8px 24px rgba(15,23,42,.20)}
 button.toTop[hidden]{display:none}
-button.toTop svg{width:23px;height:23px}
-button.toTop:focus-visible{outline:3px solid #8bbfff;outline-offset:4px}
+button.toTop .toTopRing{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+button.toTop .ringTrack{fill:none;stroke:rgba(24,24,24,.12);stroke-width:3}
+button.toTop .ringFill{fill:none;stroke:#b91c1c;stroke-width:3;stroke-linecap:round;stroke-dasharray:131.95;stroke-dashoffset:calc(131.95 * (1 - var(--scroll-p,0)));transition:stroke-dashoffset .08s linear}
+button.toTop .toTopArrow{width:20px;height:20px;position:relative;z-index:1}
+button.toTop:focus-visible{outline:3px solid #181818;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
  button.toTop{transition:transform .2s}
  button.toTop:hover{transform:translateY(-4px)}
