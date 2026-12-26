@@ -1,4 +1,4 @@
-import {feedback} from './feedback.js?v=1a33fddc9686'
+import {feedback} from './feedback.js?v=2bd07c868527'
 import {languages,language,setLanguage,translateUI} from './language.js?v=2070120c9ff1'
 import {ic,toolIcon} from './icons.js?v=3477749c31db'
 

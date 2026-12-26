@@ -1,4 +1,4 @@
-import {mountRating} from './feedback.js?v=1a33fddc9686'
+import {mountRating} from './feedback.js?v=2bd07c868527'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=6d98d2acf11c'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=ba1e27a49d54'
 import {picture,signature} from './sign.js?v=e6841ef369b5'

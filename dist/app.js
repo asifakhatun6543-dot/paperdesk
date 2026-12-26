@@ -9,8 +9,8 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact,mountRating} from './feedback.js?v=1a33fddc9686'
-import {navigation,guide} from './guide.js?v=98e8f43629fa'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=2bd07c868527'
+import {navigation,guide} from './guide.js?v=1b6be292f35d'
 import {translateUI} from './language.js?v=2070120c9ff1'
 import {browserJob} from './engine.js?v=ead03f4e50b0'
 import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=9624554241e0')
+  const {workshop}=await import('./workshop.js?v=78ef325ecd7e')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})

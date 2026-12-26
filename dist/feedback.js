@@ -113,10 +113,9 @@ export function contactPanel(){
  const req=supportEmail?' required':''
  return `<section id="contact" aria-labelledby="contactHeading" tabindex="-1">
   <div class="contactIntro">
-   <span class="contactEyebrow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H5l1-3a8 8 0 1 1 15-5Z"/><path d="M9 10h8m-8 4h5"/></svg>PDFWITHLOVE SUPPORT</span>
+   <span class="contactEyebrow"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H5l1-3a8 8 0 1 1 15-5Z"/><path d="M9 10h8m-8 4h5"/></svg>Report bugs / Contact</span>
    <h2 id="contactHeading">Contact us</h2>
    <p>Need help with a file or found a bug? Tell us which tool you used and what happened.</p>
-   ${supportEmail?'<a class="mailAddress" href="mailto:'+supportEmail+'">'+supportEmail+'</a>':''}
    <button type="button" class="bugShortcut">Report a bug <span aria-hidden="true">↗</span></button>
   </div>
   <form class="contactCard" autocomplete="off">

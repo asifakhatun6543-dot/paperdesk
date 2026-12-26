@@ -61,7 +61,7 @@ function topicsFor(...ids){
 const topButton=document.createElement('button')
 topButton.type='button'
 topButton.className='toTop'
-topButton.innerHTML=`<svg class="toTopRing" viewBox="0 0 48 48" aria-hidden="true"><circle class="ringTrack" cx="24" cy="24" r="21"/><circle class="ringFill" cx="24" cy="24" r="21"/></svg><svg class="toTopArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v14"/></svg>`
+topButton.innerHTML=`<svg class="toTopRing" viewBox="0 0 40 40" aria-hidden="true"><circle class="ringTrack" cx="20" cy="20" r="17.5"/><circle class="ringFill" cx="20" cy="20" r="17.5"/></svg><svg class="toTopArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v14"/></svg>`
 document.body.append(topButton)
 function updateTop(){
  const pane=document.querySelector('.workbench .startdesk')
