@@ -45,11 +45,15 @@
  display:none;position:sticky;top:0;left:0;z-index:13;
  height:0;justify-content:center;align-items:center;pointer-events:none;
 }
-.workbench #wDrop {position:relative}
-.workbench #wDrop .loadingRail {position:absolute;top:0;right:0}
-.workbench[data-opening] .loadingRail,
-.workbench .surface[data-turning] .loadingRail,
-.workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {display:flex}
+/* Only an active OCR job can display the editor badge. Avoid flashing
+   on quick reads. The page sweep and status continue on longer jobs. */
+.workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {
+ display:flex;animation:ocrBadge 2.4s linear both;
+}
+@keyframes ocrBadge {
+ 0%,7%,100% {opacity:0;visibility:hidden}
+ 12%,93% {opacity:1;visibility:visible}
+}
 .workbench .loadingBadge {
  display:inline-flex;align-items:center;gap:10px;padding:0 15px;
  height:40px;flex:none;border-radius:999px;background:#404040;color:#fff;
@@ -109,6 +113,39 @@
 @keyframes ocrSpin {to{transform:rotate(360deg)}}
 @keyframes ocrSweep {from{background-position:0 -8%}to{background-position:0 108%}}
 @media(prefers-reduced-motion:reduce) {
+ .workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {animation-timing-function:step-end}
  .loadingBadge::before,.ocrPreview[aria-busy=true]::before {animation:none}
  :is(#paper,.ocrPreview)[aria-busy=true]::after {display:none}
+}
+
+/* Scan to PDF */
+.scanSource #openCamera{display:flex;width:100%;align-items:center;min-height:48px;margin:14px 0 12px}
+.scanSource #pick{padding:20px 12px;gap:7px;min-height:0}
+.scanSource .filelist{max-height:48vh;overflow:auto;scrollbar-width:thin}
+.scanRow{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.scanRow>div{flex:1;min-width:0}
+.scanRow strong{font-size:14px}
+.scanRow canvas{width:74px;height:92px;object-fit:contain;border-radius:6px;background:var(--soft);flex-shrink:0}
+.scanPageControls,.cameraControls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.scanPageControls button{width:38px;height:38px;background:var(--soft);border-radius:10px;color:var(--ink)}
+.scanPageControls button:hover{background:#326cf11c;color:#326cf1}
+.scanPageControls button[data-page-action=remove]{color:#dc3535}
+dialog#scanCamera{background:var(--panel);width:min(94vw,580px);margin:auto;padding:18px;border-radius:22px;color:var(--ink);max-height:94dvh;overflow:auto}
+#scanCamera::backdrop{background:#0a1024ad}
+#scanCamera .row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+#scanCamera h2{font-size:19px;margin:0}
+#scanCamera button{margin:0;width:auto;min-height:40px}
+#scanCamera #cameraClose{width:40px}
+#scanCamera [hidden]{display:none!important}
+#scanCamera .cameraFrame{overflow:hidden;position:relative;border-radius:13px;background:#0e1016}
+.cameraFrame video,.cameraFrame canvas{display:block;width:100%;height:auto;max-height:56dvh;object-fit:contain}
+#scanCamera .cameraFrame:has(video:not([hidden]))::after{content:"";position:absolute;inset:6%;border:1.5px dashed #ffffffad;border-radius:9px;pointer-events:none}
+#scanCamera .cameraControls{justify-content:center;gap:12px}
+#scanCamera .primary{display:inline-flex;align-items:center;justify-content:center;min-width:135px}
+#scanCamera p{font-size:14px;line-height:1.45;color:var(--muted);text-align:center}
+@media(max-width:450px){
+ .scanRow{gap:10px}
+ .scanPageControls{gap:4px}
+ .scanRow canvas{width:62px;height:80px}
+ .scanPageControls button{width:34px;height:36px}
 }

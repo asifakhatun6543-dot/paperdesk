@@ -33,6 +33,7 @@ export async function browserJob(t,files,opts={},action='run'){
  if(k==='docletter')check(ext(f)==='docx'&&ext(files[1])==='csv','Place a Word file first and a CSV second.')
  let d
  if(o.targetBytes&&compressors[k])d=await sizeJob(k,o,f)
+ else if(k==='scanpdf')d=await (await import('./scanner.js?v=06eacc9e61cf')).createScanPDF(files,o,await PDF.create(),insertPage)
  else if(k==='pdfhtml')d=await readPDF(f,async doc=>{
   const sections=[]
   for(const n of pageList(o.pages,doc.numPages)){

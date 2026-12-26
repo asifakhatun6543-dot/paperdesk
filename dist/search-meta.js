@@ -10,6 +10,7 @@ export const homepage={
 }
 export const promiseFor=()=>benefits
 const names={
+ scanpdf:'Scan to PDF Online – Free Camera Scanner',
  alternate:'Interleave Two PDF Files Online Free', blank:'Insert a Blank PDF Page Online Free',reverse:'Reverse PDF Page Order Free',
  cut:'Split Two-Page PDF Spreads Online Free',evenodd:'Separate Odd and Even PDF Pages Free',
  trimblank:'Remove Blank PDF Pages Online Free',repair:'Rewrite PDF Files Online Free',redact:'Redact Matching PDF Text Online Free',
@@ -41,6 +42,7 @@ const names={
  stats:'Free Column Statistics Calculator',average:'Free Weighted Grade Calculator',count:'Free Word Counter & Reading Time Calculator'
 }
 const summaries={
+ scanpdf:'Scan documents with your camera or gallery. Rotate, reorder and save photos as one color or black-and-white PDF.',
  merge:'Combine PDF files into one document. Reorder the files and download your merged PDF.',
  split:'Split a PDF into equal page groups and download the parts together as a ZIP.',
  extract:'Select page numbers or ranges to save just those pages as a new PDF.',

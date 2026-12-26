@@ -2,7 +2,7 @@ import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
-import {pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=70e37a316d7a'
+import {pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=21a2e08fe4c1'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -25,7 +25,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  const editing=()=>mode==='select'||mode==='edit'
  function clear(){
   clearTimeout(renderTimer)
-  root.removeAttribute('data-opening')
   state?.ocr.abort()
   for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()
   viewToken++;seq++;revision++;state=null;draft=null;selected=null;mode='select';picked=null
@@ -39,7 +38,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   clear();tool=tools[id]
   if(logOpen)record(tool.id,'open')
   root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
-  <div class="openpanel" id="wDrop">${loader()}${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
+  <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
   <small>or drop here</small><small class="deviceLine">Processed on your device · Free · No login</small>
   <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
@@ -60,7 +59,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  async function load(f){
   const example=!f,v=++seq;info('Opening document…')
-  root.setAttribute('data-opening','')
   try{
    if(!f){
     const path=tool.samples[0],res=await fetch('./samples/'+path);if(!res.ok)throw Error('Sample unavailable.')
@@ -73,7 +71,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    const data=await browserJob(tool,[f],{page:0},'inspect')
    if(v!==seq)return
    saved={}
-   state={showText:false,sources:new Map(),scanned:new Set(),scanning:null,ocr:new AbortController(),regions:0,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
+   state={showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
    const focus=focusText
    focusText=null
    board();await paint(true)
@@ -84,7 +82,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    else scanPage()
    if(focus&&v===seq&&state?.index===focus.page&&currentItem(focus.key))await select(focus.key)
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
-  finally{if(v===seq)root.removeAttribute('data-opening')}
  }
  function board(){
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer(),word=state.kind==='docx'&&!viewer
@@ -273,8 +270,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  async function move(index){
   if(index<0||index>=state.count||!apply(false)){toolbar();return}
   selected=null;mode='select';picked=null
-  const s=state,v=++revision,surface=$('surface');info('Opening page…')
-  surface.dataset.turning=String(v)
+  const s=state,v=++revision;info('Opening page…')
   try{
    if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(tool,[s.file],{page:index},'inspect'))
    if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index)))
@@ -284,7 +280,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    scanPage()
    root.querySelector('[data-page="'+index+'"]')?.scrollIntoView({block:'nearest'})
   }catch(e){info(e.message,true)}
-  finally{if(surface.dataset.turning===String(v))delete surface.dataset.turning}
  }
  function commit(next){
   const s=state
@@ -607,7 +602,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(state!==s)return
   const region=root.querySelector('[data-mode="region"]')
   if(region)region.hidden=s.kind!=='pdf'&&!pictures(s).length&&!pageRows(s).length
-  $('paper').setAttribute('aria-busy',String(s.scanning===s.index||s.regions>0))
+  $('paper').setAttribute('aria-busy',String(s.reading===s.index||s.regions>0))
  }
  async function scanSource(s,part){
   if(!part)return s.cache?.base
@@ -638,12 +633,10 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const hasText=pageRows(s).some(r=>!r.scan&&r.text?.trim())
   // Scan embedded pictures even when a Word document or slide also has native text.
   // Plain text PDFs don't need the OCR model.
-  if(s.kind==='pdf'&&hasText&&!s.data.hasScanImage)return
+  if(s.kind==='pdf'&&!s.data.hasScanImage)return
   const parts=s.kind==='pdf'?[null]:pictures(s)
   if(!parts.length)return
   s.scanning=index
-  updateScanUI(s)
-  info('Finding English text on this device…')
   const scanner=pageScanner(s.ocr.signal)
   let count=0
   try{
@@ -652,6 +645,11 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     if(s!==state||index!==s.index||!source)return
     if(part&&hasText&&(source.width<96||source.height<28))continue
     const displayWidth=s.kind==='docx'?$('paper').querySelector('[data-slot="'+part.slot+'"]')?.offsetWidth||source.width:0
+    if(s.reading!==index){
+     s.reading=index
+     updateScanUI(s)
+     info('Finding English text on this device…')
+    }
     const words=await scanner.read(source,displayWidth)
     if(s!==state||index!==s.index)return
     const slot=part?.slot??-1
@@ -674,6 +672,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }catch(e){if(s===state&&index===s.index)info('Scan unavailable. Use Select area to mark text manually.',true)}
   finally{
    scanner.close()
+   s.reading=null
    s.scanning=null
    if(s===state){updateScanUI(s);if(s.index!==index)scanPage()}
   }

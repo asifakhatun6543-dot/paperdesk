@@ -1,6 +1,6 @@
-import {feedback} from './feedback.js?v=4fa442d87fc5'
-import {languages,language,setLanguage,translateUI} from './language.js?v=2070120c9ff1'
-import {ic,toolIcon} from './icons.js?v=3477749c31db'
+import {feedback} from './feedback.js?v=1cf9ec6e8d43'
+import {languages,language,setLanguage,translateUI} from './language.js?v=940ed6be37f1'
+import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
 const buckets=(items,key)=>{
@@ -13,7 +13,7 @@ const buckets=(items,key)=>{
  return [...sets]
 }
 function conversion(t){
- if(t.id==='ocr'||t.id==='searchpdf')return 'Scan & OCR'
+ if(t.id==='ocr'||t.id==='searchpdf'||t.id==='scanpdf')return 'Scan & OCR'
  if(t.out==='pdf')return 'Convert to PDF'
  if(t.accept[0]==='pdf')return 'Convert from PDF'
  if(t.accept.includes('html')||t.out==='html')return 'Web & media'
@@ -106,10 +106,14 @@ export function guide(t,catalog,esc,links=false){
   pptedit:'Click slide text, type and press Enter. Pictures are scanned automatically. Drag with Select area for missed text.',
   pptview:'Jump between slides with thumbnails or Prev/Next, search slide text or copy notes.',
  }
- const steps=[
+ const steps=t.id==='scanpdf'?[
+  ['Photograph a page','Tap Open camera and allow camera access. Fit the whole page in the frame. Take a photo, check it, then choose Use photo or Retake. You can also choose existing photos.'],
+  ['Arrange your pages','Repeat for additional pages. Use the arrows to move pages and rotate sideways photos. Choose the paper size and color mode.'],
+  ['Create one PDF','Choose Create PDF to start the download. If your browser asks, confirm the save or use Download PDF below. For searchable text, open your saved copy in Scan to searchable PDF.']
+ ]:[
   [input?'Choose '+(t.many?'your files':'a file'):'Enter your details',input?'Select '+input+' '+(t.many?'files':'from your device')+' or drag '+(t.many?'them':'it')+' into the upload area.':t.fields.length?'Replace the sample values with your own information.':'This tool needs no file or additional settings.'],
   [t.editor?'Make your edits':t.fields.length?'Adjust the settings':'Create the result',tips[t.id]||(t.action?'Choose '+t.action+' after checking your input. '+(t.out==='webm'?'Keep this tab visible until recording finishes.':'Review the result below.'):t.fields.length?'Check '+t.fields.slice(0,3).map(f=>f.label).join(', ')+', then create the result.':t.details+' Choose Create '+(t.out?out:'file')+'.')],
-  ['Save a copy','Download the '+out+' '+(t.out==='zip'?'archive and extract it to view your files.':'file and review it before closing the tab.')]
+  ['Save a copy',t.group==='Convert'?'The download starts when the result is ready. You can also save it with the Download button.':'Download the '+out+' '+(t.out==='zip'?'archive and extract it to view your files.':'file and review it before closing the tab.')]
  ]
  const faq=[['What does '+t.title+' do?',t.details],['What can I use here?',input?input+'. '+(t.many?'Select multiple files as needed.':'Start with one file.'):t.fields.length?'Fill in '+t.fields.map(f=>f.label).join(', ')+'.':'Select '+t.action+' to start.'],['Can I work with large files?','There is no fixed upload size. Available memory, page count and document complexity affect what your browser can process.'],['How do I keep my result?',t.editor?'Download a new copy before leaving. Review scanned words and their reconstructed backgrounds. Original images may remain in Office files. Use a dedicated redaction tool for sensitive data.':'Save the '+out+' result before changing tools. Your original stays unchanged.']]
  const diagram=`<div class="demoArt" aria-hidden="true"><div class="mock"><div class="mockhead"><i></i><i></i><i></i><strong>${esc(t.title)}</strong></div><div class="mockbody"><div class="mockdoc">${badge(t,groups)}<b>${esc((t.accept[0]||'Input').toUpperCase())}</b><i></i><i></i></div><span>→</span><div class="mockdoc finished"><em>✓</em><b>${esc(out)}</b><i></i><i></i></div></div><div class="progress"></div></div></div>`

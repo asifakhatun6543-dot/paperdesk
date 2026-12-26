@@ -1,6 +1,6 @@
 import {overview,mountWalkthrough} from './overview.js?v=d2119391f76f'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits} from './search-meta.js?v=951bd0ae8d4b'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=efae74370a5b'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -10,11 +10,12 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=1cf9ec6e8d43'
-import {navigation,guide} from './guide.js?v=0e8c4a144792'
+import {navigation,guide} from './guide.js?v=4f245bcf1d4f'
 import {translateUI} from './language.js?v=940ed6be37f1'
-import {browserJob} from './engine.js?v=70e37a316d7a'
-import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=380a38b527ca'
-import {ic,toolIcon} from './icons.js?v=e4f80ba995f5'
+import {browserJob} from './engine.js?v=21a2e08fe4c1'
+import {mountScanner} from './scanner.js?v=06eacc9e61cf'
+import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=b9011ed9a1a7'
+import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music'];
@@ -126,13 +127,17 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=fb908e761f54')
+  const {workshop}=await import('./workshop.js?v=5e22467f6d59')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
-let mediaRequest,scanRequest
+let mediaRequest,scanRequest,scanner
+function closeScanner(){
+ scanner?.dispose()
+ scanner=null
+}
 function resetResult(){
  mediaRequest?.abort()
  mediaRequest=null
@@ -143,6 +148,7 @@ function resetResult(){
  if($('out')){$('out').hidden=true;$('out').textContent=''}
 }
 function home(g='Home',clear=true){
+ closeScanner()
  version++; resetResult(); working=false; current=null; files=[];edits={};editing=null;
  group=g;if(clear)$('search').value='';closeMenu();draw();window.scrollTo(0,0)
 }
@@ -156,6 +162,7 @@ function err(e){
 }
 function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
+ scanner?.busy(flag)
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
  for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
@@ -170,6 +177,7 @@ function field(f){
 }
 function openTool(id){
  if(features.includes(id)||viewers.includes(id))return startWorkshop(id);
+ closeScanner()
  returnY=window.scrollY;record(id,'open')
  version++;resetResult(); working=false;closeMenu();current=byId[id];files=[];edits={};editing=null;
  pageMeta(current)
@@ -184,6 +192,7 @@ function openTool(id){
  let notes=['docx2pdf','pptx2pdf','xlsx2pdf'].includes(id)?'<div class="notice">Check the preview for layout changes or missing objects. '+(id==='xlsx2pdf'?'Excel exports include a search layer for basic Latin text.':'Click a dashed box to edit converted text. Photos and unsupported scripts remain images.')+'</div>':'';
  if(t.group==='Spreadsheets'&&!edit)notes+='<div class="notice">Table exports use values from the first sheet. Recalculate formulas first. Keep the original for formulas and formatting.</div>';
  if(id==='redact')notes+='<div class="notice warn">Redaction covers the entire matching text run. Images, scans and text split between runs can be missed. Verify all pages before sharing.</div>'; if(id==='lock')notes+='<div class="notice">Page copies can omit bookmarks, metadata and embedded files. Store your password safely.</div>';
+ if(autoDownload(t))notes+='<p class="hint">Your download starts automatically when the result is ready. You can also save it from the preview.</p>'
  $('main').innerHTML=`<button class="back" id="back">${ic('back',17)} Back to ${group==='History'?'history':'tools'}</button><div class="worktitle">${chip(t)}<h1>${esc(t.title)}</h1>${star(t)}</div><p class="desc">${esc(t.details)}</p>
  <div class="workspace${t.action?' utility '+(t.group==='QR codes'?'qrWorkspace':''):''}">${src?input:''}
  <section class="panel">${`<h2>${t.fields.length?'Settings':edit?'Editing':t.interactive?'Start':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||(t.interactive?'<p class="hint">Start here or save an offline copy below.</p>':'')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
@@ -194,6 +203,12 @@ function openTool(id){
  if(src){
   $('sample').hidden=!t.samples.length&&!['gif-frames','epub-to-pdf'].includes(id)
   const zone=$('pick');
+  if(id==='scanpdf'){
+   scanner=mountScanner({zone,list:$('filelist'),icon:ic,
+    add:set=>{if(!working)inputFiles(set)},
+    replace:set=>{if(!working)inputFiles(set,true,null)}
+   })
+  }
   zone.onclick=()=>$('picker').click();
   $('picker').onchange=e=>{inputFiles([...e.target.files]);e.target.value=''};
   zone.ondragover=e=>{e.preventDefault();zone.classList.add('hover')};
@@ -225,7 +240,7 @@ function openTool(id){
   $('clear').onclick=()=>{if(!working)inputFiles([],true)};
  }
  setupLimit(id,$('form'))
- $('form').oninput=()=>{resetResult();setStatus()};
+ $('form').oninput=e=>{resetResult();setStatus();if(e.target.id==='f-tone')scanner?.render(files)};
  $('run').onclick=execute;
  busy(false);
  window.scrollTo(0,0)
@@ -240,6 +255,7 @@ function inputFiles(set,replace=false,action='input'){
  if(set.length&&action)record(t.id,action)
  version++; files=incoming;edits={};editing=null;setStatus();resetResult();
  $('editor').hidden=true;
+ if(scanner){scanner.render(files);return}
  $('filelist').innerHTML=files.map((f,i)=>`<div class="file"><span>${i+1}. ${esc(f.name)}</span><small>${fmt(f.size)}</small>${i>0?`<button class="iconbtn" data-up="${i}" aria-label="Move up">${ic('menu',16)}</button>`:''}<button class="iconbtn" data-remove="${i}" aria-label="Remove file">${ic('close',16)}</button></div>`).join('');
  if(files.length&&isScanTool(t))execute()
 }
@@ -302,6 +318,12 @@ async function execute(){
  const media=t.group==='Media',scanning=isScanTool(t)
  busy(true,scanning?'Scanning English text on this device…':'Processing on this device…')
  let frame
+ if(t.id==='scanpdf'){
+  opts.angles=scanner.angles()
+  scanRequest=new AbortController()
+  opts.signal=scanRequest.signal
+  opts.progress=(n,total)=>{if(v===version)setStatus('Creating PDF · Page '+n+' of '+total,'busy')}
+ }
  if(scanning){
   scanRequest=new AbortController()
   opts.signal=scanRequest.signal
@@ -336,6 +358,12 @@ async function execute(){
   box.querySelector('a[download]').onclick=()=>{
    record(t.id,'download')
    setStatus('Saving a local copy · '+fmt(f.size))
+  }
+  if(autoDownload(t)){
+   try{
+    box.querySelector('a[download]').click()
+    setStatus('Download requested. If it did not start, use the Download button below.')
+   }catch{setStatus('Use the Download button below to save your file.')}
   }
   if($('reuse'))$('reuse').onclick=()=>inputFiles([f],true,'reuse');
   if(['pdf','docx','pptx','xlsx'].includes(ext)&&t.id!=='lock'){
@@ -398,7 +426,7 @@ async function execute(){
  finally{
   frame?.setAttribute('aria-busy','false')
   if(v===version){
-   if(scanning)scanRequest=null
+   if(scanning||t.id==='scanpdf')scanRequest=null
    if(media)$('cancelVideo').hidden=true
    busy(false)
   }
@@ -414,7 +442,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=cdbc9c10b63a');
+ const res=await fetch('./catalog.json?v=b3768bea50d6');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();

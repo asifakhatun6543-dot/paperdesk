@@ -1,5 +1,5 @@
 // Catalog and browser preferences. History is an allowlist of event codes, never user files.
-const popular=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','pdfppt','pptx2pdf','lock','qrcode','jsonformat','ocr','pdfhtml','htmlpdf','rotate','pdfxls','xlsx2pdf','redact','imgsize','newdoc','newppt','count','plan','attendance','average','minutes']
+const popular=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','scanpdf','pdfppt','pptx2pdf','lock','qrcode','jsonformat','ocr','pdfhtml','htmlpdf','rotate','pdfxls','xlsx2pdf','redact','imgsize','newdoc','newppt','count','plan','attendance','average','minutes']
 export const features=['pdfedit','docedit','pptedit','sheetedit']
 export const viewers=['pdfview','docxview','pptview','xlsxview']
 
@@ -88,4 +88,19 @@ export function displayHistory(log,tools,chip,ic,esc){
  </section>
  ${saved?'':'<p role="status" class="notice warn">Browser storage is unavailable. Changes to history may not persist.</p>'}
  <section class="timeline">${rows||`<div class="zero">${ic('history',38)}<h2>No recent activity</h2><p>${paused?'Resume history to track your next action.':'Open a tool and your activity will appear here.'}</p><button class="primary" data-nav="All tools">Browse all tools</button></div>`}</section>`
+}
+
+// Format converters outside the two conversion categories (Office, media,
+// image and developer tools). Editing and inspection remain manual saves.
+const otherConverters=new Set([
+ 'doctables','pptnotes','pptword','csvxls','xlscsv','jsonxls','tojson','imgformat','towav',
+ 'jsoncsv','csvjson','jsonlines','base64','entities','timestamp','radix','colorcode','caseconvert',
+ 'hextext','filedata','fancy-to-plain-text','image-to-ascii','csv-to-tsv','tsv-to-csv',
+ 'csv-to-sql','json-to-typescript','json-to-sql','px-to-rem','stereo-to-mono','batch-convert',
+ 'image-to-ico','code-to-image','markdown-to-html','html-to-markdown','yaml-json','json-yaml',
+ 'toml-to-json','svg-to-png','ip-range-to-cidr','video-to-gif','svg-to-jsx','pptphoto','docpic',
+ 'salary-calculator','base32-encoder','photo-to-sketch'
+])
+export function autoDownload(t){
+ return t.group==='Convert'||t.group==='Conversions'||t.id.endsWith('-converter')||otherConverters.has(t.id)
 }

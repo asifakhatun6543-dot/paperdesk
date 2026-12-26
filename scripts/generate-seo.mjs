@@ -85,8 +85,8 @@ for(const t of tools){
  const formats=t.folder?'folder':t.accept.includes('*')?'local':t.accept.map(x=>x.toUpperCase()).join(', ')
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
  const {title,description,summary}=searchMeta(t)
- const steps=t.folder?'<li>Choose a folder on your device.</li>':t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
- const guide=steps+'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>'
+ const steps=t.id==='scanpdf'?'<li>Open your camera to capture a page or select pictures from your gallery.</li>':t.folder?'<li>Choose a folder on your device.</li>':t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
+ const guide=steps+(t.id==='scanpdf'?'<li>Review the page order, rotation, paper size and colors.</li><li>Choose Create PDF to download a single document.</li>':'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>')
  const chapter=chapterByTool.get(t.id)
  const more=chapter?` · <a href="/guides/#${chapter.slug}">${esc(chapter.label)} guides</a>`:''
  const trail={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
@@ -109,5 +109,5 @@ const shelves=groups.map((g,i)=>{
 const directory=`<main class="directory"><section class="collection"><div><div class="eyebrow">PDFWITHLOVE library</div><h1>All tools</h1><p>${tools.length} tools for documents, images, audio, video, design, data and more.</p><small class="benefits">${benefits}</small></div><div class="artstack" aria-hidden="true"><i>PDF</i><i>DOC</i><i>XLS</i></div></section><div class="findTools" hidden><label for="findTool">Find a tool</label><input id="findTool" type="search" autocomplete="off" placeholder="Try PDF, crop, QR or JSON"><span id="findCount" role="status"></span></div><div class="categoryBar" aria-label="Filter tools"><a data-filter="" href="#all" aria-current="true">All ${tools.length}</a>${filters}</div>${shelves}</main>`
 output('tools/index.html',shell('Free PDF, Media, QR & Developer Tools | PDFWITHLOVE','Browse '+tools.length+' tools for documents, images, audio, video, design, data and more. '+benefits,base+'/tools/',directory))
 // Each listed page received new search copy in this release. Keep dates tied to content changes.
-output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',base+'/guides/',...destinations.map(id=>base+'/'+id+'/'),...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>'+(u===base+'/'||u===base+'/guides/'||chapterByTool.has(u.split('/')[4])?'2026-12-26':'2026-12-21')+'</lastmod></url>').join('\n')+'\n</urlset>\n')
+output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[base+'/',base+'/tools/',base+'/guides/',...destinations.map(id=>base+'/'+id+'/'),...tools.map(url)].map(u=>'  <url><loc>'+u+'</loc><lastmod>'+([base+'/',base+'/tools/',base+'/guides/',base+'/tools/scanpdf/'].includes(u)?'2026-12-27':chapterByTool.has(u.split('/')[4])?'2026-12-26':'2026-12-21')+'</lastmod></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')
