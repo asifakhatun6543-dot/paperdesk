@@ -1,4 +1,3 @@
-import {scanReadOnly} from './scan-readonly.mjs'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=4699859b41ef'
 import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=ffbdf4e57fdd'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=ba1e27a49d54'
@@ -612,10 +611,8 @@ async function office(id,o,files,action){
   }
   return pack(out)
  }
- const lockedWord=Object.keys(z.files).some(p=>/^word\/media\//i.test(p)&&!z.files[p].dir)||all(doc,'w:drawing').length>0||all(doc,'w:pict').length>0
- if(id==='docedit'&&action!=='inspect'&&lockedWord)return f
  editRuns(doc,false,0,id,o,items)
- if(action==='inspect')return {items,layout:await wordLayout(doc,z),lockedWord}
+ if(action==='inspect')return {items,layout:await wordLayout(doc,z)}
  if(id==='docedit'){
   await patchPictures(z,path,doc,o.edits,0)
   await officeMarks(z,path,doc,o.edits)
@@ -891,13 +888,6 @@ async function pdfJob(id,o,files){
  }
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
-}
-export async function detectReadOnlyWords(source,signal){
- signal?.throwIfAborted()
- if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
- const root=new URL('./assets/',import.meta.url).href
- const worker=await Tesseract.createWorker('eng',1,{workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'none'})
- try{return await scanReadOnly(source,worker,signal)}finally{await worker.terminate()}
 }
 export async function detectWords(source,signal,region=false){
  signal?.throwIfAborted()

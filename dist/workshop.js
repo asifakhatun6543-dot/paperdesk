@@ -2,7 +2,7 @@ import {mountRating} from './feedback.js?v=1a33fddc9686'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=ffbdf4e57fdd'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=ba1e27a49d54'
 import {picture,signature} from './sign.js?v=e6841ef369b5'
-import {detectReadOnlyWords,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=0421697cb089'
+import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5426724c378d'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -12,10 +12,10 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  root.className='workbench'
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#dc2626',viewToken=0,exportUrl=null,searchQuery='',searchOpen=false
- const isViewer=()=>!!state?.lockedWord||['pdfview','docxview','pptview','xlsxview'].includes(tool.id)
+ const isViewer=()=>['pdfview','docxview','pptview','xlsxview'].includes(tool.id)
  const editorMap={pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'}
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+(isViewer()&&!state.lockedWord?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file'):''}</div>`
+ const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename">${esc(state?.file.name||tool.title)}<small id="fileStatus">${state?fmt(state.file.size):'Open a file'}</small></div><div class="grow"></div>${state?btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file'):''}</div>`
  const backButton=()=>btn('leave','back','Back','Back to previous screen')
  function requestExit(next,back=false){
   if(!isViewer()&&state&&(back||draft||saved!==changes()))editorDialog(root,'leave',next)
@@ -69,7 +69,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    const data=await browserJob(tool,[f],{page:0},'inspect')
    if(v!==seq)return
    saved={}
-   state={lockedWord:kind==='docx'&&!!data.lockedWord,showText:false,sources:new Map(),scanned:new Set(),scanning:false,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
+   state={showText:false,sources:new Map(),scanned:new Set(),scanning:false,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
    const focus=focusText
    focusText=null
    board();await paint(true)
@@ -87,7 +87,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   ${backButton()}<i></i>
   ${viewer?`
   ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select><i></i>':''}
-  ${state.lockedWord?'<button type="button" id="findWords">Scan text</button>':''}
   <button type="button" id="copyViewText" title="Copy visible text">${ic('list',17)}Copy text</button>
   <button type="button" id="printView" title="Print document">${ic('pages',17)}Print</button>
   `:`
@@ -164,10 +163,9 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   syncFindCount()
   if(viewer){
-   if($('findWords'))$('findWords').onclick=()=>scanPage();
    $('copyViewText').onclick=async()=>{
     const items=state.kind==='pptx'?state.data.items.filter(r=>+r.key.split('.')[0]===state.index):state.data.items
-    const text=state.lockedWord?[items.filter(r=>!r.scan).map(r=>r.text).filter(Boolean).join(state.kind==='xlsx'?'\t':' '),...Array.from(state.rawOcr?.values()||[])].filter(Boolean).join('\n'):items.map(r=>r.text).filter(Boolean).join(state.kind==='xlsx'?'\t':' ')
+    const text=items.map(r=>r.text).filter(Boolean).join(state.kind==='xlsx'?'\t':' ')
     if(!text)return info('No selectable text on this view.')
     try{await navigator.clipboard.writeText(text);info('Copied visible text to clipboard.')}catch{info('Copy unavailable in this browser.',true)}
    }
@@ -257,7 +255,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  function zoom(delta){if(!apply(false))return;state.zoom=delta?S(state.zoom+delta,.45,3):1;toolbar();paint()}
  let stamp,label
  function setMode(value){
-  if(state?.lockedWord)return
   if(!apply(false))return
   mode=value;selected=null;picked=null
   if(mode==='highlight')color='#ffcc24'
@@ -283,7 +280,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }catch(e){info(e.message,true)}
  }
  function commit(next){
-  if(state?.lockedWord)return
   const s=state
   s.history.splice(s.pos+1);s.history.push(next);s.pos++
   if(s.history.length>101){s.history.shift();s.pos--}
@@ -291,7 +287,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  function apply(redraw=true){
   if(!draft)return true
-  if(state.lockedWord){draft=null;return true}
   const e={...draft}
   if(state.kind==='pdf'&&!e.added&&!e.text.trim()){
    e.removed=true
@@ -367,15 +362,15 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    const q=searchQuery.trim().toLowerCase()
    const hits=q?items.filter(x=>(x.text||'').toLowerCase().includes(q)).slice(0,40):[]
    target.innerHTML=`<h3>Document viewer</h3>
-   <div class="helper${r||state.lockedWord||q?' keepProps':''}">${ic('search',24)}<strong>${esc(state.file.name)}</strong><p>${esc(state.kind.toUpperCase())} · ${esc(fmt(state.file.size))} · ${state.count} ${sheet?'sheets':pdf?'pages':state.kind==='pptx'?'slides':'document'}</p></div>
+   <div class="helper">${ic('search',24)}<strong>${esc(state.file.name)}</strong><p>${esc(state.kind.toUpperCase())} · ${esc(fmt(state.file.size))} · ${state.count} ${sheet?'sheets':pdf?'pages':state.kind==='pptx'?'slides':'document'}</p></div>
    ${q?`<h4>Matches (${hits.length})</h4><div style="display:grid;gap:6px;margin:8px 0 14px">${hits.length?hits.map(x=>`<button type="button" class="run" data-hit="${esc(x.key)}">${esc((x.text||'').slice(0,90))}</button>`).join(''):'<p class="note">No matches on this view.</p>'}</div>`:''}
-   ${r?`<div class="propHead"><h4>Selected text</h4>${btn('unselect','close','','Clear')}</div><pre style="white-space:pre-wrap;font-size:13px;background:var(--float);padding:10px;border-radius:8px;border:1px solid var(--line);max-height:180px;overflow:auto">${esc(r.text||'')}</pre>${r.ocrStatus==='unreadable'?'<p class="note">No text recognized in this cell. View the original image.</p>':r.ocrStatus==='review'?'<p class="note">OCR result needs verification against the original.</p>':r.ocrStatus==='recognized'?'<p class="note">Machine-recognized text; not independently verified.</p>':''}<button class="secondary" id="copySel" style="width:100%;margin-top:8px" ${r.ocrStatus==='unreadable'?'disabled':''}>Copy selected text</button>`:''}
-   ${state.lockedWord?'<p class="note">Image-containing Word documents are read-only. Copy recognized text separately.</p>':`<button class="primary" id="propEdit" style="width:100%;margin-top:14px">${ic('edit',17)} Open in Editor</button>`}
+   ${r?`<div class="propHead"><h4>Selected text</h4>${btn('unselect','close','','Clear')}</div><pre style="white-space:pre-wrap;font-size:13px;background:var(--float);padding:10px;border-radius:8px;border:1px solid var(--line);max-height:180px;overflow:auto">${esc(r.text)}</pre><button class="secondary" id="copySel" style="width:100%;margin-top:8px">Copy selected text</button>`:''}
+   <button class="primary" id="propEdit" style="width:100%;margin-top:14px">${ic('edit',17)} Open in Editor</button>
    <p class="note">100% on-device viewing. Nothing leaves your browser.</p>`
    target.querySelectorAll('[data-hit]').forEach(b=>b.onclick=()=>select(b.dataset.hit))
    if($('unselect'))$('unselect').onclick=()=>{selected=null;inspector();paint()}
    if($('copySel'))$('copySel').onclick=async()=>{try{await navigator.clipboard.writeText(r.text||'');info('Copied selected text.')}catch{info('Copy unavailable.',true)}}
-   if($('propEdit'))$('propEdit').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true)}
+   $('propEdit').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true)}
    return
   }
   if(!r){
@@ -411,7 +406,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  function styleText(node,r){
   if(r.font)node.style.fontFamily=r.font
-  if(r.size)node.style.fontSize=r.size+(state.kind==='docx'&&!r.scan?'pt':'px')
+  if(r.size)node.style.fontSize=r.size+'px'
   if(r.color)node.style.color=r.color
   if(r.bg&&r.bg!=='rgba(0, 0, 0, 0)'&&r.bg!=='transparent')node.style.backgroundColor=r.bg
   if(r.bold!=null)node.style.fontWeight=r.bold?'bold':'normal'
@@ -425,7 +420,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const sz=parseFloat(cs.fontSize),wt=parseInt(cs.fontWeight,10)
   return {
    font:r.font||cs.fontFamily.split(',')[0].replace(/['"]/g,'').trim(),
-   size:r.size||(Number.isFinite(sz)?+(state.kind==='docx'&&!r.scan?sz*0.75:sz).toFixed(1):undefined),
+   size:r.size||(Number.isFinite(sz)?+sz.toFixed(1):undefined),
    color:r.color||rgbToHex(cs.color)||'#171922',
    bg:r.bg||(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!=='transparent'?cs.backgroundColor:undefined),
    bold:r.bold!=null?r.bold:(Number.isFinite(wt)?wt>=600:cs.fontWeight==='bold'),
@@ -459,8 +454,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   b.textContent=r.text||' '
   const hit=searchQuery.trim()&&(r.text||'').toLowerCase().includes(searchQuery.trim().toLowerCase())
   b.className='piece'+(selected===key||hit?' selected':'')+(changes()[key]?' revised':'')
-  b.title=state.lockedWord?(r.ocrStatus==='unreadable'?'No text recognized':r.ocrStatus==='review'?'Read-only OCR — needs verification':'Read-only text'):r.readonly?'Read-only formula':'Edit text';styleText(b,r)
-  b.setAttribute('aria-label',(state.lockedWord?'Read-only text ':r.readonly?'Formula ':'Edit ')+(r.address?r.address+' ':'')+(r.text|| (r.ocrStatus==='unreadable'?'No text recognized':'empty text')).slice(0,80))
+  b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
+  b.setAttribute('aria-label',(r.readonly?'Formula ':'Edit ')+(r.address?r.address+' ':'')+(r.text||'empty text').slice(0,80))
   b.onclick=()=>{
    const sel=getSelection()
    const within=native&&sel&&!sel.isCollapsed&&sel.anchorNode===b.firstChild&&sel.focusNode===b.firstChild
@@ -479,7 +474,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   b.onclick=null
   b.oninput=()=>{
    const capNow=captureStyles(b,editRecord(selected)||r)
-   if(!draft)draft={...(state.kind==='docx'?{}:capNow),text:r.text,...changes()[selected]}
+   if(!draft)draft={...capNow,text:r.text,...changes()[selected]}
    update('text',b.textContent,true)
   }
   b.onbeforeinput=e=>{if(['insertParagraph','insertLineBreak'].includes(e.inputType)){e.preventDefault();apply()}}
@@ -500,7 +495,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  // support. Keep the original run in flow to preserve the surrounding layout.
  function inlineField(paper){
   const b=paper.querySelector('.piece.selected,.pdfHit.selected'),r=editRecord(selected)
-  if(!b||!r||r.readonly||isViewer()||!editing())return
+  if(!b||!r||r.readonly||!editing())return
   if(b.tagName==='SPAN'){placeSelectionRing(paper,b);return editOfficeRun(b,r)}
   const cap=captureStyles(b,r)
   const input=document.createElement('textarea')
@@ -579,7 +574,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   $('findWords').textContent=state.scanning?'Scanning…':'Scan text'
   const available=state.kind==='pdf'||pictures(state).length>0
   $('findWords').hidden=!available
-  const regionButton=root.querySelector('[data-mode="region"]');if(regionButton)regionButton.hidden=!available&&!state.data.items.length
+  root.querySelector('[data-mode="region"]').hidden=!available&&!state.data.items.length
  }
  async function scanSource(s,part){
   if(!part)return s.cache?.base
@@ -597,7 +592,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const lineCount=Math.max(1,(text||'').split('\n').length)
   const size=+Math.max(1,Math.min(300,(h/lineCount)*1.23)).toFixed(1)
   const key=s.index+'.scan.'+slot+'.'+s.data.items.length
-  const r={key,text,x,y,w,h,size,baseline:y+h,font:'Arial',color,ops:[],readonly:!!s.lockedWord,page:s.index,scan:{slot,box,size}}
+  const r={key,text,x,y,w,h,size,baseline:y+h,font:'Arial',color,ops:[],page:s.index,scan:{slot,box,size}}
   s.data.items.push(r);s.data.byKey?.set(key,r)
   return r
  }
@@ -607,7 +602,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   updateScanUI()
   if(s.scanning)return
   const index=s.index,parts=s.kind==='pdf'?[null]:pictures(s)
-  if(!parts.length||auto&&((!s.lockedWord&&pageRows(s).length)||s.scanned.has(index)))return
+  if(!parts.length||auto&&(pageRows(s).length||s.scanned.has(index)))return
   if(!auto&&selected){
    if(!apply(false))return
    selected=null;inspector();await paint()
@@ -615,7 +610,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   if(!auto){s.showText=true;if($('boxes'))$('boxes').setAttribute('aria-pressed','true')}
 
-  if(s.scanned.has(index)&&pageRows(s).length){if(s.lockedWord)return info('Read-only OCR: select text to copy.');setMode('edit');info('Select a detected word or drag with Select area.');return}
+  if(s.scanned.has(index)&&pageRows(s).length){setMode('edit');info('Select a detected word or drag with Select area.');return}
   s.scanning=true;updateScanUI()
   info('Finding English text on this device…')
   let count=0
@@ -623,20 +618,18 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    for(const part of parts){
     const source=await scanSource(s,part)
     if(s!==state||index!==s.index||!source)return
-    const result=s.lockedWord?await detectReadOnlyWords(source,controller.signal):null
-    const words=result?result.regions:await detectWords(source,controller.signal)
-    if(result){s.rawOcr??=new Map();s.rawOcr.set(part.slot,result.rawText)}
+    const words=await detectWords(source,controller.signal)
     if(s!==state||index!==s.index)return
     const slot=part?.slot??-1
     const rows=pageRows(s)
-    for(const {box,text,color,ocrStatus,confidence,cellId} of words){
+    for(const {box,text,color} of words){
      const cx=box.x+box.w/2,cy=box.y+box.h/2
      if(rows.some(r=>{
       if(!r.scan)return s.kind==='pdf'&&contains(r,cx*s.data.w,cy*s.data.h,2)
       const b=r.scan.box
       return r.scan.slot===slot&&cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h
      }))continue
-     const added=addRegion(s,slot,box,text,color);if(s.lockedWord)Object.assign(added,{ocrStatus,confidence,cellId});rows.push(added);count++
+     rows.push(addRegion(s,slot,box,text,color));count++
     }
    }
    s.scanned.add(index)
@@ -646,9 +639,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     await paint()
    }
    if(s!==state||index!==s.index)return
-   if(s.lockedWord)return info(count?'Read-only OCR: select a cell or word to copy.':'No OCR regions found. Copy visible text for raw results.')
    info(count||pageRows(s).length?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select area and drag around the words in your picture.')
-  }catch(e){if(s===state)info(s.lockedWord?'Read-only OCR unavailable. The original document is unchanged.':'Scan unavailable. Use Select area to mark text manually.',true)}
+  }catch(e){if(s===state)info('Scan unavailable. Use Select area to mark text manually.',true)}
   finally{
    s.scanning=false
    if(s===state){updateScanUI();if(s.index!==index)scanPage(true)}
@@ -667,15 +659,14 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   const edits=Object.values(changes()).filter(r=>r.scan&&r.scan.slot===part.slot&&r.page===s.index)
   const active=selected&&editRecord(selected)
-  if(s.lockedWord){const display=document.createElement('canvas');display.width=original.width;display.height=original.height;display.getContext('2d').drawImage(original,0,0);wrap.append(display)}
-  else if(active?.scan?.slot===part.slot){
+  if(active?.scan?.slot===part.slot){
    const others=edits.filter(e=>e.key!==selected)
    wrap.append(renderPicture(original,[...others,{...active,removed:true}]))
   }else wrap.append(edits.length?renderPicture(original,edits):original)
   for(const t of s.data.items){
    if(!t.scan||t.scan.slot!==part.slot||t.page!==s.index||changes()[t.key]?.removed)continue
    const b=textNode(t.key),box=t.scan.box
-   b.textContent='';b.classList.add('recognized');if(s.lockedWord&&t.ocrStatus)b.dataset.ocrStatus=t.ocrStatus
+   b.textContent='';b.classList.add('recognized')
    if(/^[☐☑☒]$/.test((t.text||'').trim())){
     b.classList.add('checkboxCell')
     b.setAttribute('role','checkbox')
@@ -798,7 +789,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(!pdf){
    redraw();officePaper(s,paper)
    if(selected)inlineField(paper)
-   if(s.lockedWord)return
    if(editing()&&!Object.values(changes()).some(m=>m.added&&m.page===s.index))return
    const w=paper.offsetWidth,h=paper.offsetHeight
    if(!w||!h||w*h>16000000||Math.max(w,h)>16000){info('Document too large for annotations.',true);return}
