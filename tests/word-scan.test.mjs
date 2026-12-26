@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {tableCells,cellLines,joinFragments} from '../dist/word-scan.js'
-import {wordLineStyle} from '../dist/scan.js'
+import {tableCells,cellLines,joinFragments,printedLines,pairLines} from '../dist/word-scan.js'
+import {wordLineStyle,unchangedScanLine} from '../dist/scan.js'
 
 function page(w=340,h=190){
  const data=new Uint8ClampedArray(w*h*4).fill(255)
@@ -72,4 +72,38 @@ test('An added line fits into the cell without moving the original metrics',()=>
  assert.ok(rows[0].baseline>20&&rows[1].baseline<36)
  assert.ok(rows[1].baseline-rows[0].baseline>=rows[1].px)
  assert.equal(line.baseline,31)
+})
+test('Sparse horizontal ink covers the whole row despite gaps and punctuation',()=>{
+ const p=page()
+ // A coloured background with a broken line, colon and a distant number.
+ for(let i=0;i<340;i++)p.data.set([250,125,136,255],(i+340*(12+i%11))*4)
+ for(const x of [12,18,24,48,54,77,83,91])p.fill(x,12,3,8)
+ p.fill(32,13,2,2);p.fill(32,17,2,2);p.fill(64,16,4,1)
+ p.fill(238,12,16,5);p.fill(258,12,4,8)
+ const rows=printedLines(p.data,340,190)
+ assert.equal(rows.length,2)
+ assert.deepEqual([rows[0].x,rows[0].w],[12,82])
+ assert.equal(rows[1].x,238)
+})
+test('Two aligned small lines share a selection, without swallowing another column or cell',()=>{
+ const lines=[10,23,36].map(y=>({x:8,y,w:95,h:9}))
+ const pair=pairLines(lines,[],1)
+ assert.deepEqual(pair.map(p=>p.lines.length),[2,1])
+ assert.deepEqual(pair[0].bounds,{x:8,y:10,w:95,h:22})
+ assert.equal(pairLines(lines,[],2).length,3)
+ assert.equal(pairLines(lines,[{x:10,y:20,w:80,h:2}],1)[0].lines.length,1)
+ const adjacent={x:120,y:10,w:80,h:9}
+ assert.equal(pairLines([lines[0],adjacent],[],1).length,2)
+})
+test('Special characters remain selectable with spaces or as part of numbers',()=>{
+ const row=['A','&','B',':','12','/','34','-','56'].map((text,i)=>({text,x:[0,8,16,21,29,35,41,47,53][i],w:5,h:10}))
+ assert.equal(joinFragments(row),'A & B: 12/34-56')
+})
+test('Changing only one line keeps the untouched image line as original pixels',()=>{
+ const r={size:9,color:'#222',font:'Arial',scan:{size:9,color:'#222',layout:{lines:[{text:'One'},{text:'Two'}]}}}
+ const text=['New','Two']
+ assert.equal(unchangedScanLine(r,0,text),false)
+ assert.equal(unchangedScanLine(r,1,text),true)
+ assert.equal(unchangedScanLine({...r,removed:true},1,text),false)
+ assert.equal(unchangedScanLine({...r,size:13},1,text),false)
 })

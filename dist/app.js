@@ -12,7 +12,7 @@ function pageMeta(tool){
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=77aded76edc5'
 import {navigation,guide} from './guide.js?v=d2f5a164ca06'
 import {translateUI} from './language.js?v=92f83e23c020'
-import {browserJob} from './engine.js?v=c3704908eadb'
+import {browserJob} from './engine.js?v=bbeca16c9908'
 import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=380a38b527ca'
 import {ic,toolIcon} from './icons.js?v=e4f80ba995f5'
 const $=id=>document.getElementById(id);
@@ -125,7 +125,7 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=e75f787d1d2b')
+  const {workshop}=await import('./workshop.js?v=a9091788c4b6')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})

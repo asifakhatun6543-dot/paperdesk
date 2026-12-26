@@ -112,7 +112,8 @@ export function joinFragments(words){
   if(last){
    const gap=t.x-last.x-last.w,h=Math.max(last.h,t.h)
    const number=/\d[.,:/-]?$/.test(text)&&/^[.,:/-]?\d/.test(t.text)
-   if(gap>h*(number ? .31 : .16)&&!/^[,.:;!?%)]/.test(t.text)&&!/[(/-]$/.test(text))text+=' '
+   const tight=/^[,.:;!?%)]/.test(t.text)||/[(]$/.test(text)
+   if(gap>h*(tight ? .45 : number ? .31 : .16))text+=' '
   }
   text+=t.text;last=t
  }
@@ -204,13 +205,14 @@ async function readStrips(lines,source,recognize){
  }
 }
 
-export async function wordScan(source,worker,signal,sampleInk){
+export async function wordScan(source,worker,signal,sampleInk,displayWidth=source.width){
  const factor=Math.min(1,Math.sqrt(10000000/(source.width*source.height)))
  const W=Math.max(1,Math.round(source.width*factor)),H=Math.max(1,Math.round(source.height*factor))
  const g=bitmap(W,H)
  g.drawImage(source,0,0,W,H)
  const image=g.getImageData(0,0,W,H),data=image.data
  const cells=tableCells(data,W,H)
+ const lines=printedLines(data,W,H,cells)
  const recognize=async(c,mode)=>{
   signal?.throwIfAborted()
   await worker.setParameters({tessedit_pageseg_mode:mode})
@@ -237,31 +239,153 @@ export async function wordScan(source,worker,signal,sampleInk){
   }
   g.putImageData(image,0,0)
   await readStrips(regions.flatMap(({cell,lines})=>lines.map(l=>({cell,l}))),g.canvas,recognize)
-  // Drop faint coloured strokes on the page copy, after line recognition.
-  g.drawImage(source,0,0,W,H)
-  const outside=g.getImageData(0,0,W,H),p=outside.data
-  for(let i=0;i<p.length;i+=4){
-   const hi=Math.max(p[i],p[i+1],p[i+2]),lo=Math.min(p[i],p[i+1],p[i+2])
-   if(hi>120&&lo>65&&hi-lo>30)p[i]=p[i+1]=p[i+2]=255
-  }
-  g.putImageData(outside,0,0)
-  for(const c of cells)g.fillRect(c.x-2,c.y-2,c.w+4,c.h+4)
  }
- const scale=Math.min(4,Math.sqrt(6000000/(W*H)),Math.max(1,1700/W))
- const page=bitmap(Math.max(1,Math.round(W*scale)),Math.max(1,Math.round(H*scale)))
- page.drawImage(g.canvas,0,0,page.canvas.width,page.canvas.height)
- const sx=W/page.canvas.width,sy=H/page.canvas.height
- const words=(await recognize(page.canvas,'11')).filter(t=>!/^\|+$/.test(t.text)).map(t=>({text:t.text,x:t.x*sx,y:t.y*sy,w:t.w*sx,h:t.h*sy}))
- for(const l of groupOutside(words,cells)){
-  if(/[\p{L}\p{N}]/u.test(l.text)&&!regions.some(r=>!r.cell&&intersects(r.lines[0],l)))regions.push({lines:[l]})
+ // Build whole-line crops from source ink first. A missing OCR token must
+ // never remove the rest of its line from the clickable rectangle.
+ if(lines.length){
+  const readRows=async colored=>{
+   const strips=lines.filter(l=>l.colored===colored)
+   if(!strips.length)return
+   g.drawImage(source,0,0,W,H)
+   const image=g.getImageData(0,0,W,H),p=image.data
+   for(let i=0;i<p.length;i+=4){
+    const hi=Math.max(p[i],p[i+1],p[i+2]),lo=Math.min(p[i],p[i+1],p[i+2])
+    const v=colored?Math.min(255,Math.max(0,lo*1.8-65)):hi
+    p[i]=p[i+1]=p[i+2]=v
+   }
+   g.putImageData(image,0,0)
+   await readStrips(strips.map(l=>({cell:{x:0,y:l.y-1,w:W,h:l.h+2},l})),g.canvas,recognize)
+  }
+  await readRows(false)
+  await readRows(true)
+  // Keep a visibly printed row clickable even if both OCR attempts fail.
+  const readable=lines.filter(l=>/[\p{L}\p{N}&:/-]/u.test(l.text)||!l.colored&&l.w>=l.h*3)
+  regions.push(...pairLines(readable,cells,displayWidth/W))
+ }
+ if(!regions.some(r=>!r.cell)){
+  g.drawImage(source,0,0,W,H)
+  for(const c of cells)g.fillRect(c.x-2,c.y-2,c.w+4,c.h+4)
+  const scale=Math.min(4,Math.sqrt(6000000/(W*H)),Math.max(1,1700/W))
+  const page=bitmap(Math.max(1,Math.round(W*scale)),Math.max(1,Math.round(H*scale)))
+  page.drawImage(g.canvas,0,0,page.canvas.width,page.canvas.height)
+  const sx=W/page.canvas.width,sy=H/page.canvas.height
+  const words=(await recognize(page.canvas,'11')).filter(t=>!/^\|+$/.test(t.text)).map(t=>({text:t.text,x:t.x*sx,y:t.y*sy,w:t.w*sx,h:t.h*sy}))
+  for(const l of groupOutside(words,cells)){
+   if(/[\p{L}\p{N}]/u.test(l.text)&&!regions.some(r=>!r.cell&&intersects(r.lines[0],l)))regions.push({lines:[l]})
+  }
  }
  g.drawImage(source,0,0,W,H)
  const norm=b=>({x:b.x/W,y:b.y/H,w:b.w/W,h:b.h/H})
- return regions.map(({cell,lines})=>{
-  const box=norm(cell||lines[0])
+ return regions.map(({cell,lines,bounds})=>{
+  const box=norm(cell||bounds||lines[0])
   const layout={width:W,height:H,lines:lines.map(l=>measure(g,l))}
   const l=lines[0]
   const color=sampleInk(g.getImageData(l.x,l.y,Math.max(1,l.w),Math.max(1,l.h)).data)
   return {color,text:lines.map(l=>l.text).join('\n'),box,cellId:cell?.id,layout}
  })
+}
+// Find line extents from ink, independently of which symbols OCR can read.
+// Work in two passes so tinted paper doesn't join the rows of dark print.
+export function printedLines(data,W,H,cells=[]){
+ const ink=new Uint8Array(W*H),result=[]
+ let dark=0
+ for(let p=0;p<ink.length;p++){
+  const i=p*4,r=data[i],g=data[i+1],b=data[i+2]
+  if(data[i+3]<128)continue
+  if(Math.max(r,g,b)<132||Math.max(r,g,b)<158&&Math.max(r,g,b)-Math.min(r,g,b)<48){ink[p]=1;dark++}
+  else if(Math.min(r,g,b)<105&&Math.max(r,g,b)-Math.min(r,g,b)>55)ink[p]=2
+ }
+ if(dark>ink.length*.4)return []
+ for(const c of cells){
+  for(let y=Math.max(0,c.y-3);y<Math.min(H,c.y+c.h+3);y++)
+   ink.fill(0,y*W+Math.max(0,c.x-3),y*W+Math.min(W,c.x+c.w+3))
+ }
+ // Vertical rules and scrollbars do not count as ink between baselines.
+ for(let x=0;x<W;x++){
+  let start=0
+  for(let y=0;y<=H;y++){
+   if(y<H&&ink[y*W+x]===1)continue
+   if(y-start>Math.max(18,H*.14))for(let k=start;k<y;k++)ink[k*W+x]=0
+   start=y+1
+  }
+ }
+ for(const type of [1,2]){
+  const count=new Uint32Array(H),first=new Int32Array(H).fill(W),lastX=new Int32Array(H).fill(-1)
+  for(let p=0;p<ink.length;p++)if(ink[p]===type){
+   const y=Math.floor(p/W),x=p%W
+   count[y]++;first[y]=Math.min(first[y],x);lastX[y]=x
+  }
+  const min=type===1?2:Math.max(10,Math.ceil(W*.09))
+  for(let y=0;y<H;y++){
+   if(count[y]<min)continue
+   const top=y
+   while(y+1<H&&count[y+1]>=min&&first[y+1]<=lastX[y]+3&&first[y]<=lastX[y+1]+3)y++
+   const height=y-top+1
+   if(height<3||height>Math.max(48,H*.18))continue
+   const columns=new Uint16Array(W)
+   for(let j=top;j<=y;j++)for(let x=0;x<W;x++)if(ink[j*W+x]===type)columns[x]++
+   let start=-1,last=0,pixels=0,bars=0
+   const gap=Math.max(7,height*3.1)
+   for(let x=0;x<=W;x++){
+    if(x<W&&columns[x]){
+     if(start<0)start=x
+     pixels+=columns[x];last=x
+     if(columns[x]===height)bars++
+    }else if(start>=0&&(x===W||x-last>gap)){
+     const w=last-start+1,density=pixels/(w*height)
+     // Ignore thin decorative strokes, blocks of solid ink and barcodes.
+     // A coloured pattern normally continues above and below the band.
+     let surrounding=0
+     if(type===2){
+      for(let j=Math.max(0,top-height);j<Math.min(H,y+height+1);j++){
+       if(j<top||j>y)for(let u=start;u<=last;u++)if(ink[j*W+u]===type)surrounding++
+      }
+     }
+     if(w>=height*(type===2?5:.55)&&!(height>24&&density>.42)&&density>.075&&density<.83&&!(height>=12&&bars>=12&&bars*height>=pixels*.84)&&surrounding<pixels*.38){
+      let a=top,b=y
+      const occupied=v=>{
+       for(let u=start;u<=last;u++)if(ink[v*W+u]===type)return true
+       return false
+      }
+      if(a>0&&count[a-1]&&count[a-1]<min&&occupied(a-1))a--
+      if(b+1<H&&count[b+1]&&count[b+1]<min&&occupied(b+1))b++
+      const l={x:start,y:a,w,h:b-a+1,colored:type===2}
+      if(!cells.some(c=>intersects(c,l))&&!result.some(r=>intersects(r,l)))result.push(l)
+      if(result.length>600)return []
+     }
+     start=-1;pixels=bars=0
+    }
+   }
+  }
+ }
+ return result.sort((a,b)=>a.y-b.y||a.x-b.x)
+}
+
+function union(a,b){
+ const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y)
+ return {x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}
+}
+
+// Group at most two close, aligned small rows. Preserve each original line
+// independently for the baseline, style and repaint. Never pair across cells.
+export function pairLines(lines,cells,displayScale){
+ const used=new Set(),regions=[]
+ for(const a of lines){
+  if(used.has(a))continue
+  const group=[a]
+  if(a.h*displayScale<14){
+   for(const b of lines){
+    const gap=b.y-a.y-a.h
+    if(a.colored!==b.colored||gap<0||used.has(b)||b.h*displayScale>=14||gap>1.35*Math.max(a.h,b.h))continue
+    const aligned=Math.min(...[0,.5,1].map(f=>Math.abs(a.x+f*a.w-b.x-f*b.w)))
+    if(aligned>Math.max(a.h,b.h)*2.6||Math.min(a.w,b.w)<.25*Math.max(a.w,b.w))continue
+    const box=union(a,b)
+    if(cells.some(c=>intersects(c,box))||lines.some(t=>t!==a&&t!==b&&intersects(t,box))||
+       regions.some(r=>intersects(r.bounds,box)))continue
+    group.push(b);used.add(b);break
+   }
+  }
+  regions.push({lines:group,bounds:union(a,group.at(-1))})
+ }
+ return regions
 }

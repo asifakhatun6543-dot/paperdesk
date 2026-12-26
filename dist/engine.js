@@ -1,6 +1,6 @@
-import {wordScan} from './word-scan.js?v=1f077de1f8f7'
+import {wordScan} from './word-scan.js?v=ce304500435a'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=a65d14df906f'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=3a0b17b0ff42'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
@@ -890,7 +890,7 @@ async function pdfJob(id,o,files){
  const data=await doc.save({useObjectStreams:true})
  return id==='compact'&&data.length>=f.size?f:data
 }
-export async function detectWords(source,signal,region=false,word=false){
+export async function detectWords(source,signal,region=false,wordWidth=0){
  signal?.throwIfAborted()
  if(!window.Tesseract)await script(new URL('./assets/tesseract.min.js',import.meta.url).href)
  const root=new URL('./assets/',import.meta.url).href
@@ -912,7 +912,7 @@ export async function detectWords(source,signal,region=false,word=false){
    }
    return lightBg>n*.45?'#171922':'#ffffff'
   }
-  if(word&&!region)return await wordScan(source,worker,signal,safeInk)
+  if(wordWidth&&!region)return await wordScan(source,worker,signal,safeInk,wordWidth)
   const scale=Math.min(4,Math.sqrt(12000000/(source.width*source.height)),Math.max(1.5,2800/source.width))
   const c=canvas(source.width*scale,source.height*scale,'white')
   c.getContext('2d').drawImage(source,0,0,c.width,c.height)

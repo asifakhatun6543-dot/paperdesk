@@ -129,12 +129,21 @@ export function drawFitted(g,text,x,y,w,h){
 }
 // The hit area may span the entire cell. Only clear the original printed
 // lines and never write across a rule, even when the image has been rescaled.
+// A paired selection is an editing convenience. Typing on one row must
+// not rasterize the other row using its (possibly imperfect) OCR text.
+export function unchangedScanLine(r,i,lines){
+ const {layout,size,color}=r.scan
+ return !r.removed&&lines.length===layout.lines.length&&lines[i]===layout.lines[i].text&&
+  r.size===size&&r.color===color&&r.font==='Arial'&&!r.bold&&!r.italic
+}
 function clearWordLines(c,r){
  const g=c.getContext('2d'),{layout,box}=r.scan
  const sx=c.width/layout.width,sy=c.height/layout.height
  const left=Math.round(box.x*c.width),right=Math.round((box.x+box.w)*c.width)
  const top=Math.round(box.y*c.height),bottom=Math.round((box.y+box.h)*c.height)
- for(const l of layout.lines){
+ const text=r.text.split('\n')
+ for(const [i,l] of layout.lines.entries()){
+  if(unchangedScanLine(r,i,text))continue
   const x=Math.max(left,Math.floor(l.x*sx)-1),y=Math.max(top,Math.floor(l.y*sy)-1)
   const w=Math.min(right,Math.ceil((l.x+l.w)*sx)+1)-x,h=Math.min(bottom,Math.ceil((l.y+l.h)*sy)+1)-y
   if(w<=0||h<=0)continue
@@ -169,7 +178,7 @@ function paintWordLines(g,r){
  g.textBaseline='alphabetic'
  const lines=r.text.split('\n')
  lines.forEach((line,i)=>{
-  if(!line)return
+  if(!line||unchangedScanLine(r,i,lines))return
   const {x,baseline,scale}=wordLineStyle(g,r,i,line,lines.length)
   g.save();g.translate(x,baseline);g.scale(scale,1);g.fillText(line,0,0);g.restore()
  })

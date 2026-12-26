@@ -1,8 +1,8 @@
 import {mountRating} from './feedback.js?v=77aded76edc5'
-import {sourceCanvas,renderPicture,rectPixels,wordLineStyle} from './scan.js?v=a65d14df906f'
+import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
-import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=c3704908eadb'
+import {detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=bbeca16c9908'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -82,7 +82,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
  function board(){
-  const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer()
+  const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer(),word=state.kind==='docx'&&!viewer
   root.innerHTML=mainBar()+`<div class="commands" aria-label="${viewer?'Viewer tools':'Editor tools'}">
   ${backButton()}<i></i>
   ${viewer?`
@@ -105,7 +105,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   <div class="findbar" id="findBar" ${searchOpen?'':'hidden'}>${ic('search',16)}<input type="search" id="viewFind" value="${esc(searchQuery)}" placeholder="Find text in document…" aria-label="Find text"><span id="findCount"></span><button type="button" id="findPrev" title="Previous match" aria-label="Previous match">↑</button><button type="button" id="findNext" title="Next match" aria-label="Next match">↓</button><button type="button" id="findClose" title="Close search" aria-label="Close search">×</button></div>
   <div class="studio ${pdf||state.kind==='pptx'?'paged':''}">
   ${pdf||state.kind==='pptx'?`<section class="rail"><h3>${pdf?'Pages':'Slides'} <small>${state.count}</small></h3><div id="thumbs">${Array.from({length:state.count},(_,j)=>`<button aria-label="Go to ${pdf?'page':'slide'} ${j+1}" data-page="${j}"><span class="mini" id="mini${j}"></span>${j+1}</button>`).join('')}</div></section>`:''}
-  <div class="surface" id="surface"><div id="paper"></div></div>
+  ${word?'<div class="wordStage">':''}<div class="surface" id="surface"><div id="paper"></div></div>
+  ${word?'<div id="scanDock"></div></div>':''}
   <section id="props" class="props"></section>
   </div>
   <div class="deskfoot"><div id="paging">${state.count>1?'<button id="earlier">Prev</button>':''}<span id="counter"></span>${state.count>1?'<button id="later">Next</button>':''}</div><div id="wStatus" role="status"></div><div class="grow"></div><span id="changed"></span></div>`
@@ -334,14 +335,15 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     sel.removeAllRanges();sel.addRange(range)
    }else input.select()
    if(input.id==='inlineValue')input.scrollIntoView({block:'nearest',inline:'nearest'})}
-  info(input?.readOnly?'Formula cells are read-only.':state.kind==='pdf'&&!$('inlineValue')?'Edit, then apply. Ctrl + Enter also works.':'Type directly. Press Enter or Apply changes to finish.')
+  info($('applyScan')?'Edit in the enlarged view. Check the scanned text before applying changes.':input?.readOnly?'Formula cells are read-only.':state.kind==='pdf'&&!$('inlineValue')?'Edit, then apply. Ctrl + Enter also works.':'Type directly. Press Enter or Apply changes to finish.')
  }
  function update(prop,value,inline=false){
   const r=editRecord(selected);if(!r)return
   draft={...(r.scan?r:{}),text:r.text,...changes()[selected],...draft,[prop]:value}
   if(state.kind==='xlsx'&&draft.numeric===undefined)draft.numeric=!!r.numeric
   if($('apply'))$('apply').disabled=false
-  const item=$('paper').querySelector('.selected')
+  if($('applyScan'))$('applyScan').disabled=false
+  const item=$('paper').querySelector('[data-item="'+CSS.escape(selected)+'"]')||$('paper').querySelector('.selected')
   if(inline&&prop==='text')$('content').value=value
   if(item&&!inline){
    const field=$('inlineValue')
@@ -349,7 +351,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    styleText(item,{...r,...draft})
    if(field){
     if(prop==='text'){if(field.isContentEditable)field.textContent=value;else field.value=value}
-    styleText(field,{...r,...draft});field.onfocus?.()
+    if(!r.scan?.layout)styleText(field,{...r,...draft})
+    field.onfocus?.()
    }
   }
   toolbar()
@@ -433,7 +436,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const z=+paper.dataset.zoom||1,rect=target.getBoundingClientRect(),box=paper.getBoundingClientRect()
   const ring=document.createElement('div')
   ring.id='selectionRing'
-  if(target.dataset.cell){
+  if(target.closest('.page-docx .scanPicture')){
    const frame=target.parentElement
    for(const k of ['left','top','width','height'])ring.style[k]=target.style[k]
    frame.append(ring);return
@@ -494,10 +497,35 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  // Use a native field with its own selection, clipboard and input-method
  // support. Keep the original run in flow to preserve the surrounding layout.
+ // An independent editing view keeps small scan text readable at any page zoom.
+ // Its CSS font is never copied to the Word document or the output bitmap.
+ function largeScanField(paper,b,r){
+  const dock=$('scanDock'),cell=r.scan.cellId
+  const count=r.scan.layout.lines.length
+  dock.innerHTML='<div class="scanCaption"><strong>'+(cell?'Table cell':'Scanned text')+'</strong><span>'+(count>1?count+' lines · ':'')+'Enlarged view</span></div>'+
+   '<textarea id="inlineValue" spellcheck="false" aria-label="Edit scanned text"></textarea>'+
+   '<div class="scanActions">'+btn('cancelScan','close','','Cancel edit')+btn('applyScan','check','','Apply changes')+'</div>'
+  const input=$('inlineValue')
+  input.value=r.text
+  input.placeholder='Type the text you see in the selection'
+  input.rows=Math.max(2,Math.min(4,count))
+  input.oninput=()=>update('text',input.value,true)
+  input.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&(e.ctrlKey||e.metaKey||!input.value.includes('\n'))){
+    e.preventDefault();e.stopPropagation();apply()
+   }
+  }
+  $('cancelScan').onclick=()=>{draft=null;selected=null;toolbar();inspector();paint()}
+  $('applyScan').disabled=!draft
+  $('applyScan').onclick=()=>apply()
+  placeSelectionRing(paper,b)
+  b.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
  function inlineField(paper){
   const b=paper.querySelector('[data-item="'+CSS.escape(selected)+'"]')||paper.querySelector('.pdfHit.selected'),r=editRecord(selected)
   if(!b||!r||r.readonly||!editing())return
   if(b.tagName==='SPAN'){placeSelectionRing(paper,b);return editOfficeRun(b,r)}
+  if(r.scan?.layout&&$('scanDock'))return largeScanField(paper,b,r)
   const cap=r.scan?null:captureStyles(b,r)
   const input=document.createElement('textarea')
   input.id='inlineValue';input.rows=1;input.value=r.text
@@ -517,27 +545,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   paper.append(input)
   placeSelectionRing(paper,b)
   const fit=()=>{
-   if(r.scan?.layout){
-    const curr=editRecord(selected),{layout,box}=r.scan
-    const ctx=document.createElement('canvas').getContext('2d')
-    const lines=input.value.split('\n')
-    const sx=rw/(box.w*layout.width),sy=rh/(box.h*layout.height)
-    const styles=Array.from({length:Math.max(lines.length,layout.lines.length)},(_,i)=>wordLineStyle(ctx,curr,i,lines[i]||'',lines.length))
-    const {px,baseline,x:origin}=styles[0]
-    const step=styles.length>1?(styles.at(-1).baseline-baseline)/(styles.length-1):px*1.2
-    const scale=Math.min(...styles.map(t=>t.scale))*sx/sy
-    const dx=(origin-box.x*layout.width)*sx
-    const dy=(baseline-box.y*layout.height)*sy
-    ctx.font=fontCSS({...curr,size:100})
-    const m=ctx.measureText('Hg')
-    const offset=((m.fontBoundingBoxAscent??90)-(m.fontBoundingBoxDescent??24))*px/200
-    const top=dy-(step/2+offset)*sy
-    const height=step*sy*styles.length
-    Object.assign(input.style,{fontSize:px*sy+'px',lineHeight:step*sy+'px',height:height+'px',
-     left:x+dx+'px',top:y+top+'px',width:(rw-dx)/scale+'px',transformOrigin:'left top',
-     transform:'scaleX('+scale+')',clipPath:'inset('+Math.max(0,-top)+'px 0 '+Math.max(0,top+height-rh)+'px 0)'})
-    return
-   }
    if(exact){
     const curr=editRecord(selected),w=rw,h=rh
     const lines=(input.value||'').split('\n')
@@ -614,7 +621,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const lineCount=Math.max(1,(text||'').split('\n').length)
   const size=+Math.max(1,Math.min(300,layout?layout.lines[0].size*H/layout.height:(h/lineCount)*1.23)).toFixed(1)
   const key=s.index+'.scan.'+slot+'.'+s.data.items.length
-  const r={key,text,x,y,w,h,size,baseline:layout?layout.lines[0].baseline*H/layout.height:y+h,font:'Arial',color,ops:[],page:s.index,scan:{slot,box,size,cellId,layout}}
+  const r={key,text,x,y,w,h,size,baseline:layout?layout.lines[0].baseline*H/layout.height:y+h,font:'Arial',color,ops:[],page:s.index,scan:{slot,box,size,cellId,layout,color}}
   s.data.items.push(r);s.data.byKey?.set(key,r)
   return r
  }
@@ -640,7 +647,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    for(const part of parts){
     const source=await scanSource(s,part)
     if(s!==state||index!==s.index||!source)return
-    const words=await detectWords(source,controller.signal,false,s.kind==='docx')
+    const displayWidth=s.kind==='docx'?$('paper').querySelector('[data-slot="'+part.slot+'"]')?.offsetWidth||source.width:0
+    const words=await detectWords(source,controller.signal,false,displayWidth)
     if(s!==state||index!==s.index)return
     const slot=part?.slot??-1
     const rows=pageRows(s)
@@ -681,7 +689,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   const edits=Object.values(changes()).filter(r=>r.scan&&r.scan.slot===part.slot&&r.page===s.index)
   const active=selected&&editRecord(selected)
-  if(active?.scan?.slot===part.slot){
+  if(active?.scan?.slot===part.slot&&!active.scan.layout){
    const others=edits.filter(e=>e.key!==selected)
    wrap.append(renderPicture(original,[...others,{...active,removed:true}]))
   }else wrap.append(edits.length?renderPicture(original,edits):original)
@@ -804,6 +812,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const scale=s.zoom*(sheet?1:Math.min(2.4,(box.clientWidth-(window.innerWidth<650?26:65))/W,ppt?(box.clientHeight-72)/H:Infinity))
   const az=Math.max(.12,scale)
   const redraw=()=>{
+   $('scanDock')?.replaceChildren()
    paper.replaceChildren();paper.className='page-'+s.kind+(s.showText&&(editing()||mode==='region')?' showText':'');paper.removeAttribute('style')
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
    paper.dataset.zoom=String(az)
