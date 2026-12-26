@@ -10,8 +10,8 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=1a33fddc9686'
-import {navigation,guide} from './guide.js?v=3d6079b02573'
-import {translateUI} from './language.js?v=0993dd6754a1'
+import {navigation,guide} from './guide.js?v=98e8f43629fa'
+import {translateUI} from './language.js?v=2070120c9ff1'
 import {browserJob} from './engine.js?v=5426724c378d'
 import {features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=af6791dbdc5b'
 import {ic,toolIcon} from './icons.js?v=3477749c31db'
@@ -398,6 +398,9 @@ async function init(){
  })
  $('menu').innerHTML=ic('menu',22);$('menu').onclick=()=>document.body.classList.add('menu-open');
  $('scrim').onclick=closeMenu;$('glass').innerHTML=ic('search',18);
+ const openSearch=(focus=true)=>{$('searchlabel').classList.add('open');if(focus)requestAnimationFrame(()=>$('search').focus())}
+ $('searchlabel').onclick=e=>{if(!$('searchlabel').classList.contains('open')){e.preventDefault();openSearch(true)}}
+ $('search').onblur=()=>{if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
  $('search').oninput=()=>home(group,false);
  document.addEventListener('click',e=>{
   const contact=e.target.closest('a[href$="#contact"]')
@@ -421,8 +424,8 @@ async function init(){
 
  });
  document.addEventListener('keydown',e=>{
-  if(document.body.classList.contains('working'))return; if(e.key==='Escape')closeMenu();
-  if(e.key==='/'&&$('search').offsetWidth&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&!$('dialog').open){e.preventDefault();$('search').focus()}
+  if(document.body.classList.contains('working'))return; if(e.key==='Escape'){closeMenu();if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
+  if(e.key==='/'&&$('searchlabel').offsetWidth&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&!$('dialog').open){e.preventDefault();openSearch(true)}
  });
  draw()
 }
@@ -437,6 +440,7 @@ init().then(()=>{
  if(['Favorites','History'].includes(params.get('view')))return home(params.get('view'))
  if(params.has('q')||params.has('all')){
   $('search').value=(params.get('q')||'').trim().slice(0,90)
+  if($('search').value)$('searchlabel').classList.add('open')
   home('All tools',false)
   return
  }

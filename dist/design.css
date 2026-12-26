@@ -38,11 +38,11 @@ main{padding:30px clamp(22px,3.1vw,72px) 54px;max-width:1550px}
 .hero img{z-index:-1;position:absolute;right:1.4%;top:0;width:48%;height:100%;object-fit:contain}
 .heroactions,.editorlink,.editorlinks{display:flex;align-items:center;gap:12px}
 .heroactions button{font-size:15px;min-height:45px;padding:10px 19px;gap:9px}
-.primary{background:#dc2626;color:#fff;box-shadow:0 2px 8px rgba(220,38,38,.22)}
-.primary:hover:not(:disabled){background:#b91c1c}
-.secondary{color:#dc2626;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border:1px solid rgba(220,38,38,.24)}
-.secondary:hover,.soft:hover{background:#fef2f2;color:#b91c1c}
-.hero .secondary{border-color:rgba(220,38,38,.24)}
+.primary{background:#b91c1c;color:#fff;box-shadow:0 2px 8px rgba(185,28,28,.24)}
+.primary:hover:not(:disabled){background:#991b1b}
+.secondary{color:#181818;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border:1px solid rgba(0,0,0,.16)}
+.secondary:hover,.soft:hover{background:#ededf0;color:#181818}
+.hero .secondary{border-color:rgba(0,0,0,.16)}
 .sec{margin:30px 0 15px;gap:12px}
 .sec h2{font-size:22px}
 .editorlinks,.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
@@ -97,20 +97,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .grow{flex:1}
 .bar button:not(.wbrand),.commands button,.deskfoot button,.propHead button,.weights button,.reset{font-size:14px;font-weight:600;border-radius:8px;padding:10px 13px;gap:7px;justify-content:center;color:#434560}
 .bar button:not(.wbrand){border:var(--border)}
-#export{color:white;background:#dc2626;border-color:#dc2626;padding-inline:18px}
-#export:hover{background:#b91c1c}
+#export{color:white;background:#b91c1c;border-color:#b91c1c;padding-inline:18px}
+#export:hover{background:#991b1b}
 .commands{gap:5px;padding:8px 18px;min-height:55px;overflow-x:auto;scrollbar-width:thin}
 .commands button,.propHead button{padding:9px;white-space:nowrap}
 .commands button,.modes,.scale{flex:none}
-.commands button:hover,.bar button:not(.wbrand):hover,.propHead button:hover,.deskfoot button:hover,.reset:hover,.weights button:hover{background:#fef2f2;color:#dc2626}
-.commands .active,.weights .active{background:#fee2e2;color:#b91c1c}
+.commands button:hover,.bar button:not(.wbrand):hover,.propHead button:hover,.deskfoot button:hover,.reset:hover,.weights button:hover{background:#fef2f2;color:#b91c1c}
+.commands .active,.weights .active{background:#fee2e2;color:#991b1b}
 .findbar{display:flex;align-items:center;gap:8px;padding:8px 18px;background:rgba(216,216,222,.92);backdrop-filter:blur(20px);border-bottom:var(--border);flex:none}
 dialog,.signBox,kbd{background:rgba(216,216,222,.94);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-color:rgba(0,0,0,.18)}
 .findbar svg{color:var(--muted);flex:none}
 .findbar input{flex:1;max-width:340px;min-width:140px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:14px}
-.findbar input:focus{outline:none;border-color:#dc2626}
+.findbar input:focus{outline:none;border-color:#b91c1c}
 .findbar span{font-size:13px;color:var(--muted);white-space:nowrap;margin-right:4px}
-.findbar button{min-width:30px;height:30px;padding:0 8px;border-radius:7px;border:var(--border);font-size:14px;font-weight:600;color:#dc2626;background:rgba(255,255,255,.7)}
+.findbar button{min-width:30px;height:30px;padding:0 8px;border-radius:7px;border:var(--border);font-size:14px;font-weight:600;color:#b91c1c;background:rgba(255,255,255,.7)}
 .findbar button:hover:not(:disabled){background:#fef2f2}
 #ink{width:32px;height:32px;padding:2px;border-color:#e8e9f2;flex:none}
 .modes{gap:3px}

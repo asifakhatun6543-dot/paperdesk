@@ -1,5 +1,5 @@
 import {feedback} from './feedback.js?v=1a33fddc9686'
-import {languages,language,setLanguage,translateUI} from './language.js?v=0993dd6754a1'
+import {languages,language,setLanguage,translateUI} from './language.js?v=2070120c9ff1'
 import {ic,toolIcon} from './icons.js?v=3477749c31db'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)

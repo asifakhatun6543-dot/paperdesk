@@ -86,11 +86,11 @@ main{max-width:1590px;margin:0 auto;padding:38px clamp(20px,3.3vw,64px) 64px}
 .drop strong{font-size:18px}
 .drop small{overflow-wrap:anywhere}
 .primary,.secondary,.soft{font-weight:600;font-size:14px;justify-content:center;border-radius:10px;padding:11px 17px;gap:9px}
-.primary{background:#dc2626;color:#fff}
-.primary:hover:not(:disabled){background:#b91c1c}
-.secondary{color:#dc2626;background:rgba(255,255,255,.85);border:1px solid rgba(220,38,38,.25)}
-.secondary:hover,.soft:hover{background:#fef2f2;color:#b91c1c}
-.soft{color:#dc2626;padding:8px 11px}
+.primary{background:#b91c1c;color:#fff}
+.primary:hover:not(:disabled){background:#991b1b}
+.secondary{color:#181818;background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.16)}
+.secondary:hover,.soft:hover{background:#ededf0;color:#181818}
+.soft{color:#b91c1c;padding:8px 11px}
 .row{justify-content:space-between;flex-wrap:wrap}
 .file{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);font-size:14px;padding:11px 0}
 .file span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -183,7 +183,7 @@ body{font-size:16px}
 .kicker,.local small{font-size:12px}
 .local,.segment button{font-size:14px}
 .intro p,.desc{font-size:16px}
-select,.form select,.inspector select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23e25544' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 15px center/15px no-repeat;padding-right:40px}
+select,.form select,.inspector select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23404040' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 15px center/15px no-repeat;padding-right:40px}
 #oprev,#onext{font-size:14px;padding:5px 9px;background:var(--soft)}
 #info a{color:var(--green);text-decoration:underline}
 #info p{line-height:1.55}

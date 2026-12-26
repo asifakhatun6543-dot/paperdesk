@@ -97,7 +97,7 @@ dialog.signBox{width:min(96vw,570px);max-height:92dvh;padding:22px}
 .categoryBar{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 32px}
 .categoryBar a{display:inline-flex;align-items:center;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:40px;padding:8px 15px;font-weight:600;font-size:14px;white-space:nowrap}
 .categoryBar a:hover{color:var(--green);border-color:var(--green)}
-.categoryBar a[aria-current=true]{background:#dc2626;color:white;border-color:#dc2626}
+.categoryBar a[aria-current=true]{background:#b91c1c;color:white;border-color:#b91c1c}
 .shelf{margin-top:34px}
 .shelf h2{display:flex;align-items:center;gap:10px;font-size:23px;letter-spacing:-.7px;margin-bottom:16px}
 .shelf h2 small{font-size:12px;padding:3px 8px;color:var(--green);background:var(--tile);border-radius:8px;letter-spacing:0}
@@ -517,3 +517,9 @@ a[href*="/contact-us/"]{color:#2563eb}
 .findTools span{color:var(--muted);font-size:14px}
 .shelfGrid a[hidden],.shelf[hidden]{display:none!important}
 @media(max-width:570px){.findTools{gap:9px}.findTools input{order:3;flex-basis:100%}.findTools span{margin-left:auto}}
+@media(min-width:741px){
+ header #searchlabel{display:flex}
+ header .search{width:40px;min-width:40px;height:40px;padding:0;justify-content:center;gap:0;cursor:pointer;overflow:hidden;transition:width .22s ease,padding .22s ease,background .15s}
+ header .search:not(.open) input,header .search:not(.open) kbd{display:none}
+ header .search.open{width:min(345px,40vw);min-width:220px;padding:0 12px;justify-content:flex-start;gap:9px;cursor:text}
+}
