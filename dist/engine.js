@@ -148,19 +148,27 @@ function xlsx(rows){
  z.file('xl/worksheets/sheet1.xml',head+`<worksheet xmlns="${main}"><cols><col min="1" max="${max}" width="22" customWidth="1"/></cols><sheetData>${sheet}</sheetData><autoFilter ref="A1:${column(max-1)}${rows.length}"/></worksheet>`)
  return pack(z)
 }
+// Print all visible worksheets in workbook order, with the edited cell
+// values and drawing layers from the same local file used for download.
+export function printSheets(file){
+ return table(file,'sheetedit',{},'print')
+}
 async function table(f,k,o,action){
  if(ext(f)==='csv')return readCSV(await f.text())
  const z=await archive(f),w=await read(z,'xl/workbook.xml'),links=await rels(z,'xl/workbook.xml')
  const strings=z.file('xl/sharedStrings.xml')?all(await read(z,'xl/sharedStrings.xml'),'si').map(si=>all(si,'t').map(val).join('')):[]
- const formulas=[]
+ const formulas=[],printable=[]
  const sheets=all(w,'sheet'),sheetNames=sheets.map(sheet=>at(sheet,'name'))
  for(const [page,sheet] of sheets.entries()){
-  if(k==='sheetedit'){
+  if(action==='print'){
+   if(['hidden','veryHidden'].includes(at(sheet,'state')))continue
+  }else if(k==='sheetedit'){
    if(action==='inspect'&&page!==(o.page||0))continue
    if(action!=='inspect'&&!Object.keys(o.edits||{}).some(key=>page?key.startsWith(page+'.'):key.startsWith('0.')||/^[A-Z]/.test(key)))continue
   }
   const path=links[at(sheet,'r:id')],xml=await read(z,path),items=[],rows=[]
   for(let row of all(xml,'row')){
+   if(action==='print'&&['1','true'].includes(at(row,'hidden')))continue
    let arr=[]
    for(const c of row.elements.filter(x=>x.name==='c')){
     const address=at(c,'r'),type=at(c,'t'),formula=child(c,'f')
@@ -174,7 +182,7 @@ async function table(f,k,o,action){
     if(formula)formulas.push({sheet:at(sheet,'name'),address,formula:'='+val(formula)})
     const key=page?page+'.'+address:address
     items.push({key,address,text:formula?'='+val(formula):String(v),numeric:typeof v==='number',readonly:!!formula})
-    arr[idx]=v
+    arr[idx]=action==='print'&&formula&&!v&&v!==0?'='+val(formula):v
     let edit=o.edits?.[key]
     if(k==='sheetedit'&&edit&&!formula){
      const numeric=edit.numeric??typeof v==='number'
@@ -186,7 +194,7 @@ async function table(f,k,o,action){
    rows.push(arr)
   }
   if(k==='formulas')continue
-  if(action==='inspect'){
+  if(action==='inspect'||action==='print'){
    const overlays=[],drawing=first(xml,'drawing')
    if(drawing){
     const part=(await rels(z,path))[at(drawing,'r:id')]
@@ -199,11 +207,20 @@ async function table(f,k,o,action){
      }
     }
    }
+   if(action==='print'){
+    const hidden=all(xml,'col').filter(c=>['1','true'].includes(at(c,'hidden')))
+    const width=rows.reduce((max,r)=>Math.max(max,r.length),0)
+    const columns=Array.from({length:width},(_,i)=>i).filter(i=>!hidden.some(c=>i+1>=+at(c,'min')&&i+1<=+at(c,'max')))
+    check(width*rows.length<=200000,'Worksheet too large to print.')
+    if((columns.length&&rows.length)||overlays.length)printable.push({rows,columns,overlays})
+    continue
+   }
    return {items,overlays,count:sheets.length,sheetNames}
   }
   if(k==='sheetedit'){await officeMarks(z,path,xml,o.edits,page);save(z,path,xml);continue}
   return rows
  }
+ if(action==='print')return printable
  if(k==='sheetedit'&&action!=='inspect')return pack(z)
  if(k==='formulas')return json(formulas)
  throw Error('No worksheet found.')

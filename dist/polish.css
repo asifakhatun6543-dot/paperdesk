@@ -591,3 +591,11 @@ a[href*="/contact-us/"]{color:#2563eb}
  .scanActions button{width:36px;height:34px}
  .studio:has(#applyScan) .props{max-height:24dvh}
 }
+
+/* Preserve touch, keyboard and wheel scrolling on both axes, including
+   nested scrollers such as the editor toolbar and document surface. */
+@media screen {
+ * { scrollbar-width:none !important; -ms-overflow-style:none }
+ *::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important }
+ *::-webkit-scrollbar-corner { background:transparent }
+}

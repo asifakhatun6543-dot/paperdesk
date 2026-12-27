@@ -187,3 +187,14 @@ dialog#scanCamera{background:var(--panel);width:min(94vw,580px);margin:auto;padd
  .repairControls button{padding:8px 11px}
  .repairBottom button{width:100%}
 }
+
+/* Leave the full file name in the DOM and its tooltip on compact screens. */
+.workbench .bar .filename>span {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workbench .bar #printDocument {flex:none;padding:9px;align-items:center;justify-content:center;display:inline-flex}
+.workbench .bar #printDocument[aria-busy=true] {cursor:progress;opacity:.6}
+@media(max-width:680px){
+ .workbench .bar .filename>span {max-width:8ch}
+ .workbench .bar .filename small {overflow:hidden;text-overflow:ellipsis}
+ .workbench .bar #printDocument {padding:8px}
+ .workbench .bar #openEditor span {display:none}
+}

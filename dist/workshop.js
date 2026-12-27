@@ -2,7 +2,7 @@ import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
-import {pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=0a2fbb792f6d'
+import {pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5f375a2d925d'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -16,7 +16,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  const loader=()=>isViewer()?'':'<div class="loadingRail"><span class="loadingBadge" role="status"><svg class="loadingRing" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="3"><circle cx="12" cy="12" r="9" stroke="#ffffff38"/><path d="M12 3a9 9 0 1 1-8.46 12.08" stroke="#ffa51b" stroke-linecap="round"/></svg>Loading…</span></div>'
  const editorMap={pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'}
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
- const mainBar=()=>state?`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename">${esc(state.file.name)}<small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`:`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div>`
+ const printButton=`<button type="button" id="printDocument" aria-label="Print document" title="Print document"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 11h1"/></svg></button>`
+ const mainBar=()=>state?`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename" title="${esc(state.file.name)}"><span>${esc(state.file.name)}</span><small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${printButton}${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`:`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div>`
  const backButton=()=>btn('leave','back','Back','Back to previous screen')
  function requestExit(next,back=false){
   if(!isViewer()&&state&&(back||draft||saved!==changes()))editorDialog(root,'leave',next)
@@ -26,6 +27,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  function clear(){
   clearTimeout(renderTimer)
   state?.ocr.abort()
+  state?.releasePrint?.()
   for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()
   viewToken++;seq++;revision++;state=null;draft=null;selected=null;mode='select';picked=null
   if(exportUrl)URL.revokeObjectURL(exportUrl)
@@ -90,7 +92,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   ${viewer?`
   ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select><i></i>':''}
   <button type="button" id="copyViewText" title="Copy visible text">${ic('list',17)}Copy text</button>
-  <button type="button" id="printView" title="Print document">${ic('pages',17)}Print</button>
   `:`
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
   ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select>':''}
@@ -123,6 +124,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   })
   $('leave').onclick=()=>requestExit(close,true);$('switch').onclick=()=>requestExit(()=>choose())
   if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true).then(scanPage)}
+  $('printDocument').onclick=printDocument
   $('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
   if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
@@ -172,7 +174,6 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     if(!text)return info('No selectable text on this view.')
     try{await navigator.clipboard.writeText(text);info('Copied visible text to clipboard.')}catch{info('Copy unavailable in this browser.',true)}
    }
-   $('printView').onclick=()=>window.print()
   }else{
    $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1)
    $('ink').oninput=e=>{
@@ -1216,6 +1217,34 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    }
   }
  }
+ async function printDocument(){
+  if(!state||state.busy||!apply())return
+  const s=state,edits=changes(),source=tool
+  const printButton=$('printDocument')
+  s.busy=true
+  printButton.disabled=true
+  printButton.setAttribute('aria-busy','true')
+  $('export').disabled=true
+  info('Preparing document for printing…')
+  try{
+   s.releasePrint?.()
+   const {preparePrint}=await import('./print.js?v=e1c2bfa047f7')
+   const job=await preparePrint(s,source,edits,tools,message=>{if(s===state)info(message)})
+   if(s!==state){job.release();return}
+   s.releasePrint=job.release
+   job.print()
+   info('Print dialog requested.')
+  }catch(e){
+   if(s===state)info(e.message||'Could not prepare this document for printing.',true)
+  }finally{
+   if(s===state){
+    s.busy=false
+    $('printDocument').disabled=false
+    $('printDocument').removeAttribute('aria-busy')
+    $('export').disabled=false
+   }
+  }
+ }
  async function download(){
   if(state.busy||!apply())return
   const s=state,at=changes(),viewer=isViewer()
@@ -1241,6 +1270,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const ctrl=e.metaKey||e.ctrlKey
   if(ctrl&&e.key.toLowerCase()==='f'){e.preventDefault();if($('toggleSearch')){$('toggleSearch').click();if(!$('findBar').hidden)$('viewFind').focus()}}
   if(ctrl&&e.key==='Enter'){e.preventDefault();apply()}
+  if(ctrl&&e.key.toLowerCase()==='p'){e.preventDefault();if(!e.repeat)printDocument()}
   if(ctrl&&e.key.toLowerCase()==='s'){e.preventDefault();download()}
   if((e.key==='Delete'||e.key==='Backspace')&&picked&&!e.target.isContentEditable&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
    e.preventDefault();removeMark(picked);return
