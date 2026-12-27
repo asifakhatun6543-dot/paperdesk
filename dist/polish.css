@@ -17,7 +17,7 @@
  .stage .wide .fly button,.wide .fly a{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink);text-align:left;line-height:1.25;padding:5px 6px;min-height:36px;font-weight:550;break-inside:avoid;border-radius:8px;text-decoration:none}
  .wide .fly button:hover,.wide .fly a:hover{background:var(--tile);color:var(--green)}
  .wide .fly .docicon{zoom:.55;flex:none}
- .wide .editmenu .fly .docicon{zoom:.9}.wide .editmenu .fly button{font-size:15px}
+ .wide .editmenu .fly .docicon{zoom:.9}.wide .editmenu .fly :is(a,button){font-size:15px}
  .wide h3{font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:1.1px;margin:2px 0 9px 5px;break-after:avoid}
  .wide .fly section{margin:0 0 18px}
  .stage .apps .fly{top:calc(100% + 16px)}
@@ -98,7 +98,7 @@ dialog.signBox{width:min(96vw,570px);max-height:92dvh;padding:22px}
 .categoryBar a{display:inline-flex;align-items:center;background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:40px;padding:8px 15px;font-weight:600;font-size:14px;white-space:nowrap}
 .categoryBar a:hover{color:var(--green);border-color:var(--green)}
 .categoryBar a[aria-current=true]{background:#b91c1c;color:white;border-color:#b91c1c}
-.shelf{margin-top:34px}
+.shelf{margin-top:34px;scroll-margin-top:86px}.shelf h2 a:hover{text-decoration:underline}
 .shelf h2{display:flex;align-items:center;gap:10px;font-size:23px;letter-spacing:-.7px;margin-bottom:16px}
 .shelf h2 small{font-size:12px;padding:3px 8px;color:var(--green);background:var(--tile);border-radius:8px;letter-spacing:0}
 .shelfGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
@@ -405,7 +405,7 @@ a[href*="/contact-us/"]{color:#2563eb}
 @media(min-width:961px){
  .stage .mainnav{gap:clamp(13px,1.65vw,32px)}
  .stage .mainnav .mediaMenu[open]:not(.editmenu) .fly{grid-template-columns:repeat(3,minmax(0,1fr));width:min(870px,95vw);padding:18px;gap:5px 10px}
- .stage .mediaMenu .fly button{min-height:48px;font-size:14px}
+ .stage .mediaMenu .fly :is(a,button){min-height:48px;font-size:14px}
  .stage .mediaMenu .docicon{zoom:.8}
 }
 @media(min-width:961px) and (max-width:1180px){

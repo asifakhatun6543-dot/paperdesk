@@ -22,8 +22,8 @@ test('Guides have working topic links, tool destinations and a sitemap entry',()
   const page=read('tools/'+id+'/index.html')
   const data=JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
   assert.equal(data['@type'],'BreadcrumbList')
-  assert.equal(data.itemListElement[1].item,'https://pdfwithlove.in/tools/'+id+'/')
-  assert.equal(data.itemListElement[1].name,title)
+  assert.equal(data.itemListElement.at(-1).item,'https://pdfwithlove.in/tools/'+id+'/')
+  assert.equal(data.itemListElement.at(-1).name,title)
  }
 })
 

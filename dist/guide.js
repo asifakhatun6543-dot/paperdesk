@@ -1,5 +1,6 @@
+import {categoryPath} from './categories.js?v=c65050d1437d'
 import {feedback} from './feedback.js?v=1cf9ec6e8d43'
-import {languages,language,setLanguage,translateUI} from './language.js?v=940ed6be37f1'
+import {languages,language,setLanguage,translateUI} from './language.js?v=a5a361d312e7'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
@@ -22,7 +23,7 @@ function conversion(t){
 export function navigation(catalog,features,groups,esc){
  const header=document.querySelector('.stage header')
  const menu=(name,html,kind)=>`<details class="${kind}"><summary>${name}</summary><div class="fly">${html}</div></details>`
- const buttons=items=>items.map(t=>`<button data-open="${t.id}">${badge(t,groups)}<span>${esc(t.title)}</span></button>`).join('')
+ const buttons=items=>items.map(t=>`<a href="/tools/${t.id}/" data-open="${t.id}">${badge(t,groups)}<span>${esc(t.title)}</span></a>`).join('')
  const block=([name,list])=>`<section><h3>${esc(name)}</h3>${buttons(list)}</section>`
  const all=buckets(catalog,t=>t.group==='Convert'?conversion(t):t.group)
  const convert=buckets(catalog.filter(t=>t.group==='Convert'||/2pdf$/.test(t.id)),conversion)
@@ -39,11 +40,17 @@ export function navigation(catalog,features,groups,esc){
  const editors=catalog.filter(t=>features.includes(t.id))
  const quick=['Home','Favorites','History'].map(g=>`<button data-nav="${g}">${g}</button>`).join('')
  const directory=new URL('../tools/',import.meta.url).pathname
- header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><button class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">PDFWITHLOVE</button><button data-open="compress">Compress</button>
+ header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><a href="/" class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">PDFWITHLOVE</a><a href="/tools/compress/" data-open="compress" aria-label="Compress PDF">Compress</a>
  ${menu('Editor',buttons(editors),'editmenu')}
  ${menu('Convert tools',columns(convert),'convertmenu')}
  ${menu('Media tools',buttons(catalog.filter(t=>t.group==='Media')),'mediaMenu')}
- ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span>${['Developer','QR codes'].map(name=>`<a href="${directory}#group-${groups.indexOf(name)}">${name} ↗</a>`).join('')}</div>`+columns(all),'allmenu')}</nav>`)
+ ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span>${['Developer','QR codes'].map(name=>`<a href="${categoryPath(name)}">${name} ↗</a>`).join('')}</div>`+'<template></template>','allmenu')}</nav>`)
+ // Keep the full directory on /tools/. Expand the large interactive menu on demand.
+ const allMenu=header.querySelector('.allmenu')
+ allMenu.addEventListener('toggle',()=>{
+  const slot=allMenu.querySelector('template')
+  if(allMenu.open&&slot){slot.outerHTML=columns(all);translateUI()}
+ })
  const menuLang=`<details class="locale" id="langTop"><summary aria-label="Language">${ic('globe',17)}<span></span><i></i></summary><div class="localePanel" role="group" aria-label="Language">${Object.entries(languages).map(([code,name])=>`<button lang="${code}" data-locale="${code}"><i>✓</i><bdi>${name}</bdi></button>`).join('')}</div></details>`
  header.insertAdjacentHTML('beforeend',menuLang+`<nav class="wide apps">${menu('<span class="dots" aria-label="Quick links"></span>',quick+'<a href="'+directory+'">All tools ↗</a>'+buttons(catalog.filter(t=>['qrcode','jsonformat'].includes(t.id)))+buttons(editors),'quickmenu')}</nav>`)
  const lang=document.getElementById('langTop')

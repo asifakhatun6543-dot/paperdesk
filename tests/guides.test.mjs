@@ -25,7 +25,7 @@ test('Directory and individual public pages cover every tool with icons and work
   assert.ok(directory.includes('href="/tools/'+t.id+'/"'))
   const page=read('tools/'+t.id+'/index.html')
   assert.ok(page.includes('data-tool="'+t.id+'"'))
-  assert.ok(page.includes('href="/?tool='+t.id+'"'))
+  assert.ok(page.includes('<form action="/" method="get"><input type="hidden" name="tool" value="'+t.id+'"><button class="action primary">'))
   assert.ok(page.includes('data-icon="'+t.id+'"'))
   assert.ok(guide(t,tools,String,true).includes('href="/tools/'))
  }

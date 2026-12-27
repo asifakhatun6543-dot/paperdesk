@@ -1,4 +1,4 @@
-import {languages,language, setLanguage, tr} from './language.js?v=940ed6be37f1'
+import {languages,language, setLanguage, tr} from './language.js?v=a5a361d312e7'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'
@@ -9,7 +9,7 @@ const groups=[
  ['Convert to PDF','PDF बनाएँ',['docx2pdf','pptx2pdf','xlsx2pdf','imgpdf','txtpdf','htmlpdf','odt2pdf','odp2pdf','docx2odt','odt2docx']],
  ['Convert from PDF','PDF से बदलें',['pdfdoc','pdfppt','pdfpics','pdftxt','pdfhtml','pdfview','docxview','pptview','xlsxview','doctables']],
  ['Office & images','ऑफ़िस और चित्र',['docedit','pptedit','sheetedit','jpgsmall','imgsize','imgcrop','imgformat','imgturn','scan','bg']],
- ['Scan & protect','स्कैन और सुरक्षा',['ocr','searchpdf','lock','unlock','redact','audit','wipe','unlink','detach','strip']],
+ ['Scan & protect','स्कैन और सुरक्षा',['scanpdf','ocr','searchpdf','lock','unlock','redact','audit','wipe','unlink','strip']],
  ['Study & planning','पढ़ाई और योजना',['count','freq','cards','exam','average','attendance','plan','minutes','references','checklist']],
  ['Media & audio','मीडिया और ऑडियो',['frame','clip','mute','scalevideo','towav','cutwav','reversewav','gainwav','video-inspector','audio-inspector']],
  ['Developer & QR','डेवलपर और QR',['qrcode','qrwifi','qrcard','qrsvg','jsonformat','jsonmin','jsoncheck','base64','urlcode','jsformat']]
@@ -26,6 +26,7 @@ const padlock='M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'
 const list='M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1'
 const calendar='M3 5h18v16H3zM7 3v4M17 3v4M3 10h18M7 14h2M14 14h2M7 17h2'
 const tools={
+ scanpdf:['Scan to PDF','स्कैन से PDF','blue',photo],
  ocr:['Image to text','चित्र से टेक्स्ट','blue','M3 8V3h5M16 3h5v5M3 16v5h5M16 21h5v-5M8 8h8M12 8v8'],
  searchpdf:['Searchable PDF','खोजने योग्य PDF','violet','M20 20l-5-5M17 10A7 7 0 1 1 3 10a7 7 0 0 1 14 0Z'],
  lock:['Protect PDF','PDF लॉक करें','green',padlock],

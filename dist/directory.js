@@ -1,7 +1,7 @@
 import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
-import {navigation,guide,badge} from './guide.js?v=4f245bcf1d4f'
+import {navigation,guide,badge} from './guide.js?v=a932a37c420a'
 import {ic} from './icons.js?v=a99a0a72a796'
-import {translateUI} from './language.js?v=940ed6be37f1'
+import {translateUI} from './language.js?v=a5a361d312e7'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -22,7 +22,7 @@ if(directory){
  const sections=directory.querySelectorAll('.shelf')
  const input=directory.querySelector('#findTool')
  const shelves=[...sections].map(node=>{
-  const category=node.querySelector('h2').firstChild.textContent
+  const category=node.querySelector('h2 a').textContent
   const cards=[...node.querySelectorAll('.shelfGrid a')].map(card=>({
    card,terms:[category,card.querySelector('[data-icon]').dataset.icon,card.querySelector('strong').textContent,card.querySelector('small').textContent].join(' ').toLowerCase().replaceAll('-',' ')
   }))
@@ -45,6 +45,13 @@ if(directory){
   }
   directory.querySelector('#findCount').textContent=total?total+(total===1?' result':' results'):'No matches. Try another category or search.'
  }
+ // Keep the controls in view on filter clicks. Fragment links still work without JS.
+ for(const button of filters)button.addEventListener('click',event=>{
+  if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+  event.preventDefault()
+  if(location.hash!==button.hash)history.pushState(null,'',button.hash)
+  filter()
+ })
  input.parentElement.hidden=false
  input.addEventListener('input',filter)
  filter()
@@ -55,7 +62,11 @@ async function load(){
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{
-  const b=e.target.closest('button')
+  const b=e.target.closest('button,a[data-open]')
+  if(b?.tagName==='A'){
+   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return
+   e.preventDefault()
+  }
   if(b?.dataset.open)location.href='/?tool='+b.dataset.open
   if(b?.dataset.nav)location.href=b.dataset.nav==='Home'?'/':'/?view='+b.dataset.nav
  })

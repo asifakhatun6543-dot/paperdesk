@@ -86,7 +86,7 @@ const original=new WeakMap()
 // Only translate known interface text. Leave files, user inputs and editable content alone.
 export function translateUI(){
  document.documentElement.lang=current
- const selector='.pd-footer a,#boxes,.benefits,.openpanel small,#contactHeading,.askLine a,.bugShortcut,.contactActions .primary,.wide button,.wide button>span,.wide h3,.wide summary,.learn h2,.learn h2 span,.startdesk h1,.startdesk button,.worktitle h1,.panel h2,.panel button,.drop .deviceLine,.drop strong,.modes button,.bar button span,#nav .navitem,#nav .kicker,#local span,#local small,#crumb,#crumb b,.hero h1,.hero p,.heroactions button,.sec h2,.editorlink strong,.editorlink small,.launch strong,.intro h1,.segment button,.empty button,.seeall,.art ~ h1,.art ~ p,.art ~ a,.art ~ form button'
+ const selector='.pd-footer a,#boxes,.benefits,.openpanel small,#contactHeading,.askLine a,.bugShortcut,.contactActions .primary,.wide button,.wide button>span,.wide a[data-open],.wide a[data-open]>span,.wide h3,.wide summary,.learn h2,.learn h2 span,.startdesk h1,.startdesk button,.worktitle h1,.panel h2,.panel button,.drop .deviceLine,.drop strong,.modes button,.bar button span,#nav .navitem,#nav .kicker,#local span,#local small,#crumb,#crumb b,.hero h1,.hero p,.heroactions button,.sec h2,.editorlink strong,.editorlink small,.launch strong,.intro h1,.segment button,.empty button,.seeall,.art ~ h1,.art ~ p,.art ~ a,.art ~ form button'
  for(const el of document.querySelectorAll(selector)){
   for(const node of el.childNodes){
    if(node.nodeType!==3)continue

@@ -27,7 +27,8 @@ test('Public compressor links and workspace presets agree',()=>{
  for(const id of Object.keys(compressors)){
   const html=read('tools/'+id+'/index.html')
   for(const s of [...presets,'custom']){
-   assert.ok(html.includes('/?tool='+id+'&amp;target='+s+'"'))
+   assert.ok(html.includes('class="sizeList"><input type="hidden" name="tool" value="'+id+'"'))
+   assert.ok(html.includes('<button name="target" value="'+s+'">'))
    assert.ok(controls(id).includes('data-limit="'+s+'"'))
   }
  }

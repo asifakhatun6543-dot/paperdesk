@@ -8,6 +8,6 @@ test('HTML output is self-contained with a restrictive policy and all new pages 
  const sitemap=read('sitemap.xml')
  for(const id of ['pdfhtml','htmlpdf','htmltext','htmlword','texthtml']){
   assert.ok(sitemap.includes('/tools/'+id+'/'))
-  assert.ok(read('tools/'+id+'/index.html').includes('?tool='+id))
+  assert.ok(read('tools/'+id+'/index.html').includes('name="tool" value="'+id+'"'))
  }
 })

@@ -1,6 +1,7 @@
 import {overview,mountWalkthrough} from './overview.js?v=d2119391f76f'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {homepage,searchMeta,benefits} from './search-meta.js?v=efae74370a5b'
+import {categoryPath} from './categories.js?v=c65050d1437d'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=a915f4974838'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -10,8 +11,8 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=1cf9ec6e8d43'
-import {navigation,guide} from './guide.js?v=4f245bcf1d4f'
-import {translateUI} from './language.js?v=940ed6be37f1'
+import {navigation,guide} from './guide.js?v=a932a37c420a'
+import {translateUI} from './language.js?v=a5a361d312e7'
 import {browserJob} from './engine.js?v=21a2e08fe4c1'
 import {mountScanner} from './scanner.js?v=06eacc9e61cf'
 import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=b9011ed9a1a7'
@@ -68,7 +69,9 @@ function nav(){
  $('nav').innerHTML=links.map((g,i)=>{
   const selected=g===group&&!$('search').value.trim()
   const count=counts[i]??catalog.filter(t=>t.group===g).length
-  return (i===4?'<div class="kicker">Categories</div>':'')+`<button class="navitem ${selected?'selected':''}" ${selected?'aria-current="page"':''} data-nav="${esc(g)}">${ic(marks[i])}${esc(g)}<span class="num">${count}</span></button>`
+  const path=i===0?'/':i===1?'/tools/':i>=4?categoryPath(g):null
+  const tag=path?'a':'button'
+  return (i===4?'<div class="kicker">Categories</div>':'')+`<${tag}${path?' href="'+path+'"':''} class="navitem ${selected?'selected':''}" ${selected?'aria-current="page"':''} data-nav="${esc(g)}">${ic(marks[i])}${esc(g)}<span class="num">${count}</span></${tag}>`
  }).join('')
  translateUI()
 }
@@ -81,15 +84,15 @@ function draw(){
  $('crumb').innerHTML='Workspace <span>/</span> <b>'+esc(query?'Search':group)+'</b>';
 
  if(!query&&group==='History')return activityScreen()
- const feat=features.map((id,i)=>`<button data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></button>`).join('')
+ const feat=features.map((id,i)=>`<a href="/tools/${id}/" data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></a>`).join('')
  const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
- const cards=items.map(t=>`<article class="card"><button class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></button>${star(t)}</article>`).join('');
+ const cards=items.map(t=>`<article class="card"><a href="/tools/${t.id}/" class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></a>${star(t)}</article>`).join('');
  const title=query?'Search results':group;
 
  $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${title==='All tools'?'<span class="librarymark">'+ic('grid',26)+'</span>':''}${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
- <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<button class="seeall" data-nav="All tools">View all ${catalog.length} tools</button>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
+ <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<a href="/tools/" class="seeall" data-nav="All tools">View all ${catalog.length} tools</a>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
  <section class="grid">${cards||'<div class="empty">No matching tools found. <button class="soft" data-nav="All tools">Show all tools</button></div>'}</section>
  ${home?overview(catalog.length,ic)+contactPanel():''}
 `
@@ -471,7 +474,11 @@ async function init(){
   if(contact&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&contact.href===location.href&&(!current&&group!=='Home'||current||document.body.classList.contains('working')||!$('contact'))){
    e.preventDefault();location.reload();return
   }
-  const b=e.target.closest('button');if(!b||b.disabled||document.body.classList.contains('working'))return;
+  const b=e.target.closest('button,a[data-nav],a[data-open]');if(!b||b.disabled||document.body.classList.contains('working'))return
+  if(b.tagName==='A'){
+   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return
+   e.preventDefault()
+  }
   const a=b.dataset;
   if(a.forget!==undefined){log.remove(Number(a.forget));draw();return}
   if(a.nav){home(a.nav);return}

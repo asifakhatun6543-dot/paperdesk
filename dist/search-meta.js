@@ -1,10 +1,10 @@
 // Share the same copy between static landing pages and the running app.
 export const benefits='On-device · Free · No sign-up or login'
-export const quickLinks=[['compress','Compress PDF'],['pdfedit','Edit PDF'],['merge','Merge PDF'],['imgpdf','JPG to PDF'],['pdfdoc','PDF to Word'],['split','Split PDF']]
-export const quickNav='<nav class="popularLinks" aria-label="Popular PDF tools">'+quickLinks.map(([id,title])=>'<a href="/tools/'+id+'/">'+title+'</a>').join('')+'</nav>'
+export const quickLinks=[['pdfedit','PDF Editor'],['docedit','Word Editor'],['compress','Compress PDF'],['pdfdoc','PDF to Word'],['scanpdf','Scan to PDF'],['merge','Merge PDF']]
+export const quickNav='<nav class="popularLinks" aria-label="Popular tools">'+quickLinks.map(([id,title])=>'<a href="/tools/'+id+'/">'+title+'</a>').join('')+'<a href="/tools/">All Tools</a></nav>'
 export const homepage={
- title:'PDFWITHLOVE | Free PDF Editor, Converter & Image Tools',
- description:'Edit, sign, merge and compress PDF files. Convert Word or JPG to PDF, resize images and scan photos to text with OCR. '+benefits,
+ title:'PDFWITHLOVE – Free Online PDF Tools',
+ description:'Edit PDF and Word files, compress PDFs, convert PDF to Word or scan photos to PDF in your browser. '+benefits,
  heading:'Free online PDF tools',
  intro:'Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.'
 }
@@ -23,7 +23,7 @@ const names={
  imgpad:'Add a Border to an Image Free',imgmeta:'Free Image Size and Format Checker',strip:'Remove Photo Metadata Free',
  imgdpi:'Change PNG Print DPI Free',hash:'Free SHA-256 File Checksum Calculator',unique:'Remove Duplicate Lines Online Free',
  merge:'Merge PDF Files Online – Free PDF Combiner',split:'Split PDF Online – Free PDF Splitter',
- compress:'Compress PDF Under 100 KB, 200 KB or 1 MB Free',compact:'Optimize PDF Online – Free Lossless Compression',
+ compress:'Compress PDF Online – Reduce PDF File Size Free',compact:'Optimize PDF Online – Free Lossless Compression',
  officezip:'Compress Word, PowerPoint & Excel Files Free',jpgsmall:'Compress Images to 100 KB, 200 KB or 1 MB Free',
  pdfedit:'Free PDF Editor Online – Edit Text & Sign PDFs',docedit:'Free Word Editor Online – Edit DOCX Files',
  pdfview:'Free PDF Viewer Online – Read & Search PDFs',docxview:'Free Word Viewer Online – Read DOCX Files',
@@ -77,7 +77,7 @@ const summaries={
  links:'List web links and internal PDF destinations for review in a spreadsheet.',
  stamp:'Place a PNG or JPG in the bottom right corner of your PDF pages.',
  compact:'Reduce PDF size without flattening text. Check a 100 KB, 500 KB or custom limit.',
- compress:'Target a PDF under 100 KB, 200 KB, 300 KB, 400 KB, 500 KB or 1 MB. Set a custom size.',
+ compress:'Reduce PDF size for email or upload limits. Aim for 100 KB, 200 KB, 500 KB, 1 MB or a custom file size.',
  flatten:'Turn visible PDF annotations and page content into fixed images at 120 DPI.',
  raster:'Convert PDF pages to images inside a new PDF with no selectable text.',
  graypdf:'Make a grayscale image PDF for black-and-white printing.',
