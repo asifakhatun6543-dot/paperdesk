@@ -1,0 +1,420 @@
+import {changePages,pageRange} from './page-actions.js?v=e24ab006e353'
+import {cropPanel,finishPanel} from './editor-panels.js?v=eea711a27757'
+
+export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
+ const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper'),rail=root.querySelector('.rail')
+ const controller=new AbortController(),{signal}=controller,alive=()=>!signal.aborted
+ const nodes=[]
+ function make(tag,cls,html=''){
+  const node=document.createElement(tag);node.className=cls;node.innerHTML=html;nodes.push(node);return node
+ }
+ const button=(id,title,icon)=>`<button type="button" id="${id}" title="${title}" aria-label="${title}">${icon}</button>`
+ const dots='<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="3" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>'
+ const chevron='<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ root.classList.add('wideEdit')
+ const frame=make('div','canvasFrame')
+ surface.before(frame);frame.append(surface)
+ const done=make('button','doneButton','Done')
+ done.id='finishEdit';$('export').after(done)
+ const pages=make('button','manageButton',ic('pages',17)+'Pages')
+ pages.id='managePages';$('undo').before(pages)
+ const dock=make('div','pageDock',button('pageUp','Previous page',chevron)+
+  '<input id="pageJump" aria-label="Page number" inputmode="numeric" size="2"><span>/ '+s.count+'</span>'+
+  button('pageDown','Next page',chevron)+'<i></i>')
+ const scaleBox=root.querySelector('.scale')
+ dock.append(scaleBox);frame.append(dock)
+ $('fit').insertAdjacentHTML('beforeend','<span>Fit</span>')
+ const commands=root.querySelector('.commands')
+ const note=make('div','deskWarning');note.setAttribute('role','alert');note.hidden=true;frame.append(note)
+ let warningTimer
+ function warn(message){
+  note.textContent=message;note.hidden=false
+  clearTimeout(warningTimer);warningTimer=setTimeout(()=>note.hidden=true,5500)
+ }
+ function dialog(cls,title){
+  const d=document.createElement('dialog')
+  d.className='editorDesk '+cls;d.setAttribute('aria-label',title)
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()}
+  d.onclose=()=>d.remove()
+  root.append(d);d.showModal()
+  return d
+ }
+ function busy(text='Working on it…'){
+  const d=dialog('waitDesk',text)
+  d.onclick=null;d.oncancel=e=>e.preventDefault()
+  d.innerHTML='<span aria-hidden="true"></span><strong>'+text+'</strong><small>Please wait</small>'
+  return d
+ }
+ async function task(fn,output,wait=false){
+  if(!alive()||s.busy||!apply())return
+  const d=busy()
+  s.busy=true
+  try{
+   // Paint a feedback frame even when serialization runs on the main thread.
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   if(!alive())return
+   const [result]=await Promise.all([fn(),wait?new Promise(resolve=>setTimeout(resolve,360)):null])
+   if(!alive())return
+   d.close();s.busy=false
+   if(output)await output(result)
+  }catch(e){if(alive())warn(e.message||'Could not process the document.')}
+  finally{s.busy=false;if(d.open)d.close()}
+ }
+ async function asPdf(file){
+  const ext=file.name.split('.').pop().toLowerCase()
+  if(ext==='pdf')return file
+  const name=file.name.replace(/\.[^.]+$/,'.pdf')
+  if(ext!=='xlsx')return new File([await browserJob(tools[ext+'2pdf'],[file])],name,{type:'application/pdf'})
+  // The single-table converter reads just the first sheet. Use the print
+  // selection so hidden data stays out of a shared copy of a workbook.
+  const {PDFDocument}=window.PDFLib
+  const pdf=await PDFDocument.create()
+  for(const {rows,columns,overlays} of await printSheets(file)){
+   const first=pdf.getPageCount()
+   for(let col=0;col<columns.length;col+=12){
+    const band=columns.slice(col,col+12)
+    const csv=rows.map(row=>band.map(i=>'"'+String(row[i]??'').replaceAll('"','""')+'"').join(',')).join('\n')
+    const result=await browserJob(tools.xlsx2pdf,[new File([csv],'sheet.csv')])
+    const source=await PDFDocument.load(await result.arrayBuffer())
+    for(const page of await pdf.copyPages(source,source.getPageIndices()))pdf.addPage(page)
+   }
+   if(overlays.length&&first===pdf.getPageCount())pdf.addPage()
+   for(const overlay of overlays){
+    const page=pdf.getPage(first),image=await pdf.embedPng(await overlay.arrayBuffer())
+    const {width,height}=image.scaleToFit(page.getWidth()-96,page.getHeight()-96)
+    page.drawImage(image,{x:48,y:page.getHeight()-48-height,width,height})
+   }
+  }
+  if(!pdf.getPageCount())throw Error('No visible worksheets to export.')
+  return new File([await pdf.save()],name,{type:'application/pdf'})
+ }
+ async function convert(id,pdf){
+  if(id==='pdf')return pdf
+  const tool=tools[({docx:'pdfdoc',xlsx:'pdfxls',pptx:'pdfppt',image:'pdfpics',compress:'compress'})[id]]
+  try{return await browserJob(tool,[pdf],id==='docx'?{mode:'Page images'}:{})}
+  catch(err){
+   if(id!=='xlsx'||!err.message.includes('No aligned table'))throw err
+   const rows=[]
+   await readPDF(pdf,async doc=>{
+    for(let i=1;i<=doc.numPages;i++){
+     const page=await doc.getPage(i),content=await page.getTextContent()
+     let line=''
+     for(const item of content.items){
+      if(!item.str)continue
+      line+=item.str
+      if(item.hasEOL&&line.trim()){rows.push({Page:i,Text:line.trim()});line=''}
+     }
+     if(line.trim())rows.push({Page:i,Text:line.trim()})
+    }
+   })
+   if(!rows.length)throw Error('No selectable text. Run OCR before exporting this file to Excel.')
+   return browserJob(tools.jsonxls,[new File([JSON.stringify(rows)],'pages.json')])
+  }
+ }
+ function download(file,name,native){
+  const a=document.createElement('a'),url=URL.createObjectURL(file)
+  a.href=url;a.download=name;root.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  if(native){s.exportSize=file.size;save()}else exported()
+ }
+ done.onclick=()=>task(currentFile,file=>finishPanel({dialog,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}),true)
+ const fileButton=$('switch'),originalOpen=fileButton.onclick
+ const upload=make('input','uploadInput')
+ upload.type='file';upload.accept='.'+s.kind;upload.hidden=true;root.append(upload)
+ upload.onchange=async()=>{
+  const file=upload.files[0]
+  upload.value=''
+  if(!file)return
+  if(!file.name.toLowerCase().endsWith('.'+s.kind))return warn('Choose a '+s.kind.toUpperCase()+' document.')
+  // Cancelling or choosing an unreadable document must retain the current edit.
+  const tool=tools[({pdf:'pdfedit',docx:'docedit',xlsx:'sheetedit',pptx:'pptedit'})[s.kind]]
+  await task(()=>browserJob(tool,[file],{page:0},'inspect'),()=>open(file))
+ }
+ const input=make('input','mergeInput')
+ input.type='file';input.multiple=true;input.accept='.pdf,.docx,.pptx,.xlsx';input.hidden=true;root.append(input)
+ input.onchange=()=>{
+  const files=[...input.files]
+  input.value=''
+  if(files.length)action('merge',s.index,files)
+ }
+ function confirmCopy(fn){
+  const d=dialog('confirmCopy','Continue as PDF?')
+  d.innerHTML='<h2>Continue as PDF?</h2><p>Page tools work on a PDF copy of your edits. Office layouts may change. Your original stays on this device. Use Undo to return to the original format.</p><div><button data-close>Cancel</button><button class="accent">Create PDF copy</button></div>'
+  d.querySelector('.accent').onclick=()=>{d.close();fn()}
+ }
+ async function action(id,index=s.index,data){
+  if(!alive()||s.busy)return
+  if(id==='merge'&&!data)return input.click()
+  if(id==='arrange'&&rail){
+   toggleRail(true)
+   if(index!==s.index)await move(index)
+   $('mini'+index)?.parentElement.scrollIntoView({block:'nearest'})
+   return
+  }
+  if(s.kind!=='pdf'){
+   return confirmCopy(()=>task(async()=>{
+    const pdf=await asPdf(await currentFile())
+    if(id==='crop'||id==='arrange'){
+     const target=await readPDF(pdf,d=>Math.min(index,d.numPages-1))
+     await replaceFile(pdf,target)
+     if(id==='crop')$('pageCrop'+target)?.click()
+     else if(!root.classList.contains('showPages'))$('managePages')?.click()
+     return
+    }
+    const total=await readPDF(pdf,d=>d.numPages)
+    await transform(pdf,Math.min(index,total-1),id,data)
+   }))
+  }
+  if(id==='crop'){
+   if(index!==s.index)await move(index)
+   if(s.index!==index||!apply())return
+   await paint()
+   if(alive())cropPanel({dialog,ic,s,pageRange,submit:options=>action('resize',index,options)})
+   return
+  }
+  return task(async()=>transform(await currentFile(),index,id,data))
+ }
+ async function transform(pdf,index,id,data){
+  if(id==='merge'){
+   const list=[]
+   for(const file of data){
+    const ext=file.name.split('.').pop().toLowerCase()
+    if(!['pdf','docx','pptx','xlsx'].includes(ext))throw Error('Choose a PDF, Word, Excel or PowerPoint file.')
+    list.push(await asPdf(file))
+   }
+   data=list
+  }
+  const next=await changePages(pdf,index,id==='resize'?'crop':id,data)
+  if(alive())await replaceFile(next.file,next.index)
+ }
+ let menu,trigger
+ function dismiss(){
+  menu?.remove();menu=null
+  trigger?.setAttribute('aria-expanded','false');trigger=null
+ }
+ function pop(anchor,items,callback){
+  if(trigger===anchor)return dismiss()
+  dismiss();trigger=anchor
+  menu=document.createElement('div');menu.className='deskMenu'
+  anchor.setAttribute('aria-expanded','true')
+  for(const [id,title,icon,disabled] of items){
+   const b=document.createElement('button')
+   b.innerHTML=ic(icon,17)+title;b.dataset.item=id;b.disabled=!!disabled
+   b.onclick=()=>{dismiss();callback(id)}
+   menu.append(b)
+  }
+  root.append(menu)
+  const a=anchor.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight
+  menu.style.left=Math.max(8,Math.min(innerWidth-w-8,a.left<240?a.left:a.right-w))+'px'
+  menu.style.top=Math.max(8,a.bottom+h+10>innerHeight?a.top-h-5:a.bottom+5)+'px'
+  menu.querySelector('button:enabled')?.focus({preventScroll:true})
+ }
+ document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target)&&!trigger.contains(e.target))dismiss()},{signal})
+ document.addEventListener('keydown',e=>{
+  if(!menu)return
+  if(e.key==='Escape'){e.preventDefault();trigger.focus({preventScroll:true});dismiss()}
+  if(['ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault()
+   const choices=[...menu.querySelectorAll('button:enabled')]
+   choices[(choices.indexOf(document.activeElement)+(e.key==='ArrowUp'?-1:1)+choices.length)%choices.length].focus()
+  }
+ },{signal})
+ root.addEventListener('scroll',dismiss,{capture:true,signal})
+ window.addEventListener('resize',dismiss,{signal})
+ fileButton.onclick=()=>pop(fileButton,[['open','Upload new document','extract'],['merge','Merge with current','pages2']],id=>id==='open'?upload.click():action(id))
+ const pageMenu=(anchor,i)=>pop(anchor,[
+  ['rotate','Rotate','redo'],['duplicate','Duplicate','pages2'],['delete','Delete','delete',s.count===1&&s.kind==='pdf'],
+  ['arrange','Rearrange pages','order'],['crop','Crop and resize','resize']
+ ],id=>action(id,i))
+ function toggleRail(value){
+  if(!rail)return action('arrange')
+  root.classList.toggle('showPages',value)
+  root.dataset.pages=value?'open':'closed'
+  pages.classList.toggle('active',value)
+  pages.setAttribute('aria-pressed',String(value))
+  paint()
+ }
+ pages.onclick=()=>toggleRail(!root.classList.contains('showPages'))
+ if(rail){
+  rail.querySelectorAll('[data-page]').forEach(b=>b.dataset.number=+b.dataset.page+1)
+  const initial=root.dataset.pages==='open'
+  root.classList.toggle('showPages',initial)
+  pages.classList.toggle('active',initial);pages.setAttribute('aria-pressed',String(initial))
+  const caption=make('div','railCaption','Manage pages'+button('hidePages','Close pages',ic('close',16)))
+  rail.prepend(caption);$('hidePages').onclick=()=>toggleRail(false)
+  const controls=make('div','pageActions',button('moveUp','Move up',chevron)+button('moveDown','Move down',chevron)+button('dropPage','Delete page',ic('delete',14))+button('miniMenu','Page actions',dots))
+  rail.append(controls)
+  $('moveUp').onclick=()=>action('up');$('moveDown').onclick=()=>action('down')
+  $('dropPage').onclick=()=>action('delete');$('miniMenu').onclick=e=>pageMenu(e.currentTarget,s.index)
+ }
+ const jump=$('pageJump')
+ $('pageUp').onclick=()=>move(s.index-1);$('pageDown').onclick=()=>move(s.index+1)
+ jump.onfocus=()=>jump.select()
+ jump.onchange=()=>{const n=Number(jump.value);jump.value=s.index+1;if(Number.isInteger(n)&&n>=1&&n<=s.count)move(n-1)}
+ jump.onkeydown=e=>{if(e.key==='Enter')jump.blur()}
+ const oldZoom=$('zoom').onclick
+ $('fit').onclick=()=>{
+  const bounds=paper.getBoundingClientRect()
+  const ratio=Math.min((surface.clientWidth-65)/bounds.width,(surface.clientHeight-110)/bounds.height)
+  if(ratio>0)scale(s.zoom*ratio)
+ }
+ $('zoom').onclick=()=>{
+  const input=document.createElement('input')
+  input.setAttribute('aria-label','Zoom percentage')
+  input.value=Math.round(s.zoom*100)
+  $('zoom').hidden=true;$('zoom').after(input);input.select()
+  input.onblur=()=>{const n=+input.value;input.remove();if(alive()){$('zoom').hidden=false;if(n>0)scale(n/100)}}
+  input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){e.preventDefault();input.value='';input.blur()}}
+ }
+ function sync(){
+  jump.value=s.index+1
+  $('pageUp').disabled=s.index===0;$('pageDown').disabled=s.index===s.count-1
+  if(rail){
+   $('moveUp').disabled=s.index===0;$('moveDown').disabled=s.index===s.count-1;$('dropPage').disabled=s.count===1
+   const target=$('mini'+s.index)?.parentElement
+   if(target&&target.nextElementSibling!==rail.querySelector('.pageActions')){
+    target.after(rail.querySelector('.pageActions'))
+    if(root.classList.contains('showPages'))target.scrollIntoView({block:'nearest'})
+   }
+  }
+ }
+ // Only the current page owns editing handles. Other pages are read-only
+ // canvases until scrolled into view or activated from the page rail.
+ const stack=make('div','deskStack')
+ surface.append(stack)
+ const slots=[],previews=[],pdf=s.kind==='pdf'
+ let current=-1,zoomValue,scrollTimer,ignoreScroll=false
+ const pending=new Set()
+ let rendering=false
+ async function previewQueue(){
+  if(rendering||!alive()||!pending.size)return
+  rendering=true
+  try{
+   await readPDF(s.file,async doc=>{
+    for(const b of pending){
+     pending.delete(b)
+     if(!alive())return
+     const token=b._job,i=+b.dataset.preview
+     if(!token||i===s.index||b.hidden||b.dataset.changed)continue
+     const v=(await doc.getPage(i+1)).getViewport({scale:1})
+     const dpi=Math.min(160,72*Math.sqrt(2200000/(v.width*v.height)),72*Math.max(200,b.clientWidth*1.25)/v.width)
+     const canvas=await render(doc,i+1,dpi)
+     if(alive()&&b._job===token&&i!==s.index&&!b.dataset.changed)b.replaceChildren(canvas)
+    }
+   })
+  }catch{pending.clear()}finally{rendering=false;if(pending.size)previewQueue()}
+ }
+ const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   const b=entry.target,i=+b.dataset.preview
+   if(!entry.isIntersecting){
+    b._job=null;pending.delete(b)
+    if(b.firstChild?.width>180)thumbnail(i,true)
+    continue
+   }
+   if(b.hidden||i===s.index||b._job||!pdf||b.dataset.changed)continue
+   b._job={};pending.add(b)
+  }
+  previewQueue()
+ },{root:surface,rootMargin:'220px 0px'})
+ function makePage(i){
+  const slot=document.createElement('div')
+  slot.className='pageSlot'
+  slot.innerHTML='<div class="pageStrip"><strong>#'+(i+1)+'</strong>'+
+   button('pageAdd'+i,'Add a blank page below page '+(i+1),ic('add',18))+
+   '<div>'+button('pageCrop'+i,'Crop and resize page '+(i+1),ic('resize',16))+button('pageMore'+i,'More actions for page '+(i+1),dots)+'</div></div>'
+  stack.append(slot)
+  $('pageAdd'+i).onclick=()=>action('blank',i)
+  $('pageCrop'+i).onclick=()=>action('crop',i)
+  $('pageMore'+i).onclick=e=>pageMenu(e.currentTarget,i)
+  slots[i]=slot
+  if(pdf){
+   const preview=document.createElement('button')
+   preview.className='deskPreview';preview.dataset.preview=i
+   preview.setAttribute('aria-label','Edit page '+(i+1))
+   preview.onclick=()=>activate(i)
+   slot.append(preview);previews[i]=preview
+   thumbnail(i)
+   observer.observe(preview)
+  }
+ }
+ function thumbnail(i,force=false){
+  const b=previews[i],mini=$('mini'+i),c=mini?.querySelector('canvas')
+  if(!b||!c)return
+  if(i!==s.index){
+   // Late thumbnail measurements above the viewport must not move the
+   // active page, especially in files mixing landscape and portrait pages.
+   const visible=slots[current]
+   const before=i<current?visible.getBoundingClientRect().top:0
+   const width=Math.min(surface.clientWidth-65,(s.pageSizes?.[i]?.width||Infinity)*2.4)*s.zoom
+   slots[i].style.width=width+'px'
+   slots[i].style.setProperty('--ratio',c.width+'/'+c.height)
+   if(i<current)surface.scrollTop+=visible.getBoundingClientRect().top-before
+  }
+  if(mini.dataset.fresh)b.dataset.changed='1'
+  if(!force&&!b.dataset.changed&&b.firstChild?.width>180)return
+  const copy=document.createElement('canvas')
+  copy.width=c.width;copy.height=c.height;copy.getContext('2d').drawImage(c,0,0)
+  b.replaceChildren(copy)
+ }
+ if(pdf)for(let i=0;i<s.count;i++)makePage(i)
+ else makePage(s.index)
+ let anchor
+ async function activate(i){
+  if(i===s.index||!alive()||s.busy||anchor||document.querySelector('dialog[open]'))return
+  anchor={index:i,offset:slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top}
+  try{await move(i)}finally{anchor=null}
+ }
+ function layout(az,w,h,reset){
+  const i=s.index
+  if(!pdf&&!slots[i]){stack.replaceChildren();slots.length=0;makePage(i)}
+  if(current!==i){
+   if(previews[current])previews[current].hidden=false
+   if(previews[i])previews[i].hidden=true
+   slots[i].append(paper)
+   current=i
+  }
+  if(pdf){
+   stack.style.setProperty('--sheet-width',Math.max(1,(surface.clientWidth-65)*s.zoom)+'px')
+   const before=slots[i].getBoundingClientRect().top
+   for(let j=0;j<slots.length;j++){
+    if(j===i)continue
+    const measure=s.pageSizes?.[j]
+    slots[j].style.width=Math.min(surface.clientWidth-65,(measure?.width||Infinity)*2.4)*s.zoom+'px'
+   }
+   if(!reset&&zoomValue===s.zoom)surface.scrollTop+=slots[i].getBoundingClientRect().top-before
+   slots[i].style.setProperty('--ratio',w+'/'+h)
+  }
+  if(s.kind!=='xlsx')slots[i].style.width=Math.ceil(w*az)+'px'
+  else slots[i].style.minWidth=Math.max(300,surface.clientWidth-65)+'px'
+  if(reset||zoomValue!==s.zoom){
+   ignoreScroll=true
+   surface.scrollTop+=slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top-(anchor?.index===i?anchor.offset:0)
+   zoomValue=s.zoom
+   requestAnimationFrame(()=>ignoreScroll=false)
+  }
+ }
+ if(pdf)surface.addEventListener('scroll',()=>{
+  clearTimeout(scrollTimer)
+  if(ignoreScroll||current<0||s.busy||anchor)return
+  scrollTimer=setTimeout(()=>{
+   const rect=surface.getBoundingClientRect(),y=rect.top+rect.height*.4
+   const i=slots.findIndex(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>=y})
+   if(i>=0&&i!==s.index)activate(i)
+  },150)
+ },{signal})
+ function dispose(){
+  controller.abort();observer.disconnect()
+  clearTimeout(scrollTimer);clearTimeout(warningTimer);dismiss()
+  for(const d of root.querySelectorAll('dialog.editorDesk'))d.remove()
+  root.classList.remove('wideEdit','showPages')
+  fileButton.onclick=originalOpen;fileButton.removeAttribute('aria-expanded')
+  $('fit').onclick=$('zoom').onclick=oldZoom;$('zoom').hidden=false
+  $('fit').querySelector('span')?.remove()
+  scaleBox.querySelector('input')?.remove()
+  commands.append(scaleBox)
+  surface.append(paper);frame.before(surface)
+  for(const n of nodes)n.remove()
+ }
+ return {layout,thumbnail,sync,warn,dispose,minZoom:.1}
+}

@@ -1,14 +1,22 @@
+import {desktopEditor} from './desktop-editor.js?v=16a024f89bd0'
 import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=1cecb1e6c4ee'
-import {pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5f375a2d925d'
+import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5f375a2d925d'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
 export function workshop({focusText,guide,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
  const urls=new Map()
  const root=document.createElement('div'),controller=new AbortController()
+ const snapshots=new WeakMap(),wide=matchMedia('(min-width: 891px)')
+ let desktop,exportSnapshot
+ wide.addEventListener('change',()=>{
+  if(!state||isViewer())return
+  adapt()
+  paint(true)
+ },{signal:controller.signal})
  root.className='workbench'
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#262626',viewToken=0,exportUrl=null,searchQuery='',searchOpen=false
@@ -25,6 +33,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  const editing=()=>mode==='select'||mode==='edit'
  function clear(){
+  desktop?.dispose();desktop=null;exportSnapshot=null
   clearTimeout(renderTimer)
   state?.ocr.abort()
   state?.releasePrint?.()
@@ -57,6 +66,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  function info(s,bad=false){
   if(!$('wStatus'))return
+  if(desktop&&bad)desktop.warn(s)
   $('wStatus').textContent=s;$('wStatus').classList.toggle('problem',bad)
  }
  async function load(f){
@@ -74,6 +84,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    if(v!==seq)return
    saved={}
    state={showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
+   snapshots.set(saved,{file:f,tool})
    const focus=focusText
    focusText=null
    board();await paint(true)
@@ -86,6 +97,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
  function board(){
+  desktop?.dispose();desktop=null
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer(),word=state.kind==='docx'&&!viewer
   root.innerHTML=mainBar()+`<div class="commands" aria-label="${viewer?'Viewer tools':'Editor tools'}">
   ${backButton()}<i></i>
@@ -123,7 +135,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    if(selected&&editing()&&!e.target.closest('.piece,.pdfHit,#inlineValue,.inPlace'))apply()
   })
   $('leave').onclick=()=>requestExit(close,true);$('switch').onclick=()=>requestExit(()=>choose())
-  if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];searchQuery='';selected=null;board();paint(true).then(scanPage)}
+  if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];snapshots.get(changes()).tool=tool;searchQuery='';selected=null;board();paint(true).then(scanPage);thumbnails(state)}
   $('printDocument').onclick=printDocument
   $('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
@@ -211,12 +223,59 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    })
   }
   root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>move(+b.dataset.page))
-  toolbar();inspector();info(viewer?'Read-only view. Zoom, search or copy text, or switch to Editor.':state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
+  adapt();toolbar();inspector();info(viewer?'Read-only view. Zoom, search or copy text, or switch to Editor.':state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
  }
  const changes=()=>state.history[state.pos]
+ function adapt(){
+  desktop?.dispose()
+  desktop=null
+  if(!wide.matches||isViewer())return
+  desktop=desktopEditor({root,s:state,tools,ic,esc,fmt,move,paint,printDocument,
+   open:file=>requestExit(()=>{choose(tool.id,false);load(file)}),
+   apply:()=>apply(false),currentFile,replaceFile,
+   save:()=>{saved=changes();record(tool.id,'download');toolbar()},
+   exported:()=>record(tool.id,'download'),
+   scale:value=>{if(apply(false)){state.zoom=S(value,.1,4);toolbar();paint()}},
+   readPDF,render,browserJob,printSheets})
+ }
+ async function currentFile(){
+  const s=state,at=changes()
+  const result=Object.keys(at).length?await browserJob(tool,[s.file],{edits:at}):s.file
+  if(s!==state||at!==changes())throw Error('The document changed. Please try again.')
+  return new File([result],s.file.name,{type:result.type})
+ }
+ async function replaceFile(file,index,position){
+  const s=state
+  const at=position==null?{}:s.history[position]
+  const source=position==null?{tool:tools.pdfedit,file}:snapshots.get(at)
+  const kind=source.tool.editor
+  const data=await browserJob(source.tool,[source.file],{page:kind==='pptx'?0:index},'inspect')
+  if(state!==s)return
+  revision++;viewToken++
+  s.ocr.abort();s.releasePrint?.()
+  selected=null;draft=null;mode='select';picked=null;searchQuery='';searchOpen=false
+  tool=source.tool
+  snapshots.get(changes()).index=s.index
+  const history=s.history
+  if(position==null){
+   history.splice(s.pos+1);history.push(at)
+   if(history.length>101)history.shift()
+   position=history.length-1
+   snapshots.set(at,source)
+   record(tool.id,'edit')
+  }
+  state={file:source.file,kind,index,count:data.count||data.layouts?.length||1,data,
+   models:new Map([[index,data]]),showText:false,scanned:new Set(),sources:new Map(),
+   scanning:null,reading:null,regions:0,ocr:new AbortController(),history,pos:position,
+   zoom:s.zoom,busy:false,exportSize:s.exportSize}
+  board()
+  await paint(true)
+  if(state?.file===source.file){thumbnails(state);scanPage()}
+ }
  function toolbar(){
   const s=state,n=Object.keys(changes()).length,viewer=isViewer()
   if($('undo')){$('undo').disabled=!draft&&s.pos===0;$('redo').disabled=!!draft||s.pos===s.history.length-1}
+  desktop?.sync()
   $('zoom').textContent=Math.round(s.zoom*100)+'%'
   if($('changed'))$('changed').textContent=viewer?'Read-only':n+' change'+(n===1?'':'s')
   $('fileStatus').textContent=viewer?fmt(s.file.size):draft?'Editing':saved===changes()?(n?'Local copy · '+fmt(s.exportSize):fmt(s.file.size)):'Changes applied'
@@ -238,11 +297,15 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   })
   if(s.kind!=='pdf')return
   try{await readPDF(s.file,async d=>{
+   s.pageSizes??=[]
    for(let i=0;i<d.numPages;i++){
     if(s!==state)return
     const p=await d.getPage(i+1),c=await render(d,i+1,72*150/p.getViewport({scale:1}).width)
     if(s!==state)return
+    s.pageSizes[i]=p.getViewport({scale:1})
+    if(!$('mini'+i))return
     if(!$('mini'+i).dataset.fresh)$('mini'+i).replaceChildren(c)
+    desktop?.thumbnail(i)
    }
   })}catch{}
  }
@@ -255,7 +318,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(!r)return null
   return {...r,...changes()[k],...(k===selected?draft:null)}
  }
- function zoom(delta){if(!apply(false))return;state.zoom=delta?S(state.zoom+delta,.45,3):1;toolbar();paint()}
+ function zoom(delta){if(!apply(false))return;state.zoom=delta?S(state.zoom+delta,desktop?.minZoom??.45,desktop?4:3):1;toolbar();paint()}
  let stamp,label
  function setMode(value){
   if(!apply(false))return
@@ -284,6 +347,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  function commit(next){
   const s=state
+  snapshots.set(next,snapshots.get(changes()))
   s.history.splice(s.pos+1);s.history.push(next);s.pos++
   if(s.history.length>101){s.history.shift();s.pos--}
   draft=null;toolbar();record(tool.id,'edit')
@@ -307,12 +371,23 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   return true
  }
- function travel(step){
-  if(!state)return
+ async function travel(step){
+  if(!state||state.busy)return
   picked=null
   if(step<0&&draft){draft=null;info('Draft reverted.')}
   else{
    const pos=state.pos+step;if(pos<0||pos>=state.history.length)return
+   const snapshot=snapshots.get(state.history[pos])
+   if(snapshot!==snapshots.get(changes())){
+    const before=state
+    before.busy=true;root.inert=true
+    try{
+     await replaceFile(snapshot.file,snapshot.index??0,pos)
+     record(tool.id,step<0?'undo':'redo')
+    }catch(err){info(err.message,true)}
+    finally{before.busy=false;root.inert=false}
+    return
+   }
    state.pos=pos;draft=null;info(step<0?'Change undone.':'Change restored.')
   }
   record(tool.id,step<0?'undo':'redo')
@@ -819,6 +894,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
    paper.dataset.zoom=String(az)
    if(reset){box.scrollTop=0;box.scrollLeft=0}
+   desktop?.layout(az,W,H,reset)
   }
   if(!pdf){
    redraw();officePaper(s,paper)
@@ -853,7 +929,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    const thumb=$('mini'+s.index)
    if(thumb&&!draft&&!inline){
     const tiny=document.createElement('canvas');tiny.width=165;tiny.height=Math.ceil(165*H/W)
-    tiny.getContext('2d').drawImage(c,0,0,tiny.width,tiny.height);thumb.replaceChildren(tiny);thumb.dataset.fresh='yes'
+    tiny.getContext('2d').drawImage(c,0,0,tiny.width,tiny.height);thumb.replaceChildren(tiny);thumb.dataset.fresh='yes';desktop?.thumbnail(s.index)
    }
    if(editing()||mode==='region'){
     const candidates=model.items.filter(r=>!values[r.key]?.removed||r.key===selected)
@@ -1251,11 +1327,11 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   s.busy=true;$('export').disabled=true;info('Preparing your download…')
   try{
    // Reuse the local result until the edit history changes. No file transfer.
-   if(!exportUrl||saved!==at){
+   if(!exportUrl||exportSnapshot!==at){
     const f=viewer||!Object.keys(at).length?s.file:await browserJob(tool,[s.file],{edits:at})
     if(s!==state)return
     if(exportUrl)URL.revokeObjectURL(exportUrl)
-    exportUrl=URL.createObjectURL(f)
+    exportUrl=URL.createObjectURL(f);exportSnapshot=at
     s.exportSize=f.size
    }
    const a=document.createElement('a')
@@ -1266,7 +1342,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   finally{if(s===state){s.busy=false;$('export').disabled=false}}
  }
  window.addEventListener('keydown',e=>{
-  if(!state||document.querySelector('dialog[open]'))return
+  if(!state||state.busy||document.querySelector('dialog[open]')||e.defaultPrevented)return
   const ctrl=e.metaKey||e.ctrlKey
   if(ctrl&&e.key.toLowerCase()==='f'){e.preventDefault();if($('toggleSearch')){$('toggleSearch').click();if(!$('findBar').hidden)$('viewFind').focus()}}
   if(ctrl&&e.key==='Enter'){e.preventDefault();apply()}
