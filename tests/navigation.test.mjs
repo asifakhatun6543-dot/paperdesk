@@ -68,3 +68,19 @@ test('Published module and style URLs match the current files',()=>{
  const script=fileURLToPath(new URL('../scripts/refresh-assets.mjs',import.meta.url))
  execFileSync(process.execPath,[script,'--check'])
 })
+
+test('Undo a history clear once, preserving newer activity and pause state',()=>{
+ let value=null
+ const store={setItem(_,s){value=s},getItem(){return value}}
+ const log=createActivityLog(ids,store)
+ log.record('pdfedit','open')
+ const undo=log.clear()
+ assert.equal(createActivityLog(ids,store).events.length,0)
+ log.record('merge','file')
+ log.pause(true)
+ undo()
+ undo()
+ const reloaded=createActivityLog(ids,store)
+ assert.deepEqual(reloaded.events.map(e=>e.tool),['merge','pdfedit'])
+ assert.equal(reloaded.paused,true)
+})

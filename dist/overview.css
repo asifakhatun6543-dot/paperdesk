@@ -144,3 +144,56 @@
 @keyframes walkSign {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes walkConfirm {from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes walkPoint {from{transform:translate(-60px,-15px)}to{transform:none}}
+
+/* Original reference strip, kept on its white backdrop in either theme. */
+.securityRefs{max-width:810px;text-align:center;margin:clamp(20px,3vw,40px) auto 0}
+.securityRefs div{background:#fff;border-radius:18px;overflow:hidden}
+.securityRefs img{display:block;height:auto;width:100%}
+.securityRefs figcaption{color:var(--label);font-size:12px;line-height:1.5;margin:10px auto 0;text-wrap:balance}
+@media(max-width:680px){
+ .securityRefs img{width:140%;max-width:none;margin-left:-13%}
+}
+
+/* History confirmation and short-lived undo */
+html:has(#clearHistoryDialog[open]){overflow:hidden}
+#clearHistoryDialog {
+ --h-bg:#fff;--h-text:#171923;--h-muted:#565b69;--h-soft:#f1f2f6;--h-red:#dc2626;
+ width:min(428px,92vw);margin:auto;border:1px solid #80829722;border-radius:24px;
+ padding:0;background:var(--h-bg);color:var(--h-text);box-shadow:0 22px 76px #101a3738
+}
+[data-theme=dark] #clearHistoryDialog{
+ --h-bg:#1e2028;--h-text:#fafafa;--h-muted:#c5c8d2;--h-soft:#343741;border-color:#ffffff1f
+}
+#clearHistoryDialog::backdrop{background:#0a0e1c67;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#clearHistoryDialog form{padding:28px;position:relative}
+#clearHistoryDialog .historyMark{display:grid;place-items:center;border-radius:50%;width:54px;height:54px;color:var(--h-red);background:#ffeded}
+[data-theme=dark] #clearHistoryDialog .historyMark{background:#51262d;color:#ff9898}
+#clearHistoryDialog h2{font-size:24px;font-weight:750;letter-spacing:-.035em;margin:19px 0 8px;line-height:1.2}
+#clearHistoryDialog p{color:var(--h-muted);font-size:15px;line-height:1.55;margin:0;text-wrap:pretty}
+#clearHistoryDialog button{margin:0;display:grid;place-items:center;border:0;background:var(--h-soft);color:var(--h-text);font:inherit;font-weight:650;font-size:15px;padding:0 8px;border-radius:13px;min-height:46px}
+#clearHistoryDialog .historyClose{position:absolute;right:18px;top:18px;border-radius:50%;background:transparent;color:var(--h-muted);width:36px;min-height:36px}
+#clearHistoryDialog .historyClose:hover{background:var(--h-soft)}
+#clearHistoryDialog .historyActions{display:grid;grid-template-columns:1fr 1.18fr;gap:11px;margin-top:25px}
+#clearHistoryDialog [value=clear]{background:var(--h-red);color:#fff}
+#clearHistoryDialog [value=clear]:hover{background:#be1c1c}
+#clearHistoryDialog button:focus-visible,#historyToast button:focus-visible{outline:3px solid #618ef6;outline-offset:3px}
+#historyToast{position:fixed;z-index:2000;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 10px 7px 18px;background:#191c25;color:white;border:1px solid #ffffff25;border-radius:16px;box-shadow:0 8px 32px #0003;font-size:15px;white-space:nowrap}
+#historyToast svg{color:#70e7a7}
+#historyToast button{background:transparent;border:0;color:#a6c6ff;font-weight:700;font-size:15px;padding:10px 12px;border-radius:9px}
+#historyToast button:hover{background:#ffffff15}
+@media(max-width:540px){
+ #clearHistoryDialog{width:100%;max-width:none;max-height:94dvh;margin:auto 0 0;border-radius:24px 24px 0 0}
+ #clearHistoryDialog form{padding:24px 20px calc(22px + env(safe-area-inset-bottom))}
+ #clearHistoryDialog .historyActions{gap:9px}
+ #clearHistoryDialog button{font-size:14px}
+ #historyToast{bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference){
+ #clearHistoryDialog[open]{animation:historyShow .22s ease-out}
+ #clearHistoryDialog[open]::backdrop{animation:historyDim .22s ease-out}
+ #historyToast{animation:historyDim .18s ease-out}
+ @media(max-width:540px){#clearHistoryDialog[open]{animation:historySlide .22s ease-out}}
+}
+@keyframes historyShow{from{opacity:0;transform:translateY(9px) scale(.96)}}
+@keyframes historySlide{from{transform:translateY(100%)}}
+@keyframes historyDim{from{opacity:0}}

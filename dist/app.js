@@ -1,6 +1,6 @@
 import {chooseAction} from './file-choice.js?v=66347320ae3a'
 import {mountRepair} from './repair.js?v=0ddf97d5013a'
-import {overview,mountWalkthrough} from './overview.js?v=d2119391f76f'
+import {overview,mountWalkthrough} from './overview.js?v=6467a235bdd7'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {categoryPath} from './categories.js?v=c65050d1437d'
 import {homepage,searchMeta,benefits} from './search-meta.js?v=a915f4974838'
@@ -33,7 +33,7 @@ function ensureDocuments(){
  return runtime
 }
 import {mountScanner} from './scanner.js?v=06eacc9e61cf'
-import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=b9011ed9a1a7'
+import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=0f18d1ae7fce'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,12 +58,49 @@ function record(id,action){
  const count=document.querySelector('[data-nav="History"] .num')
  if(count)count.textContent=log.events.length
 }
+function confirmClearHistory(){
+ const entries=log.events
+ if(!entries.length)return
+ const dialog=document.createElement('dialog')
+ dialog.id='clearHistoryDialog'
+ dialog.setAttribute('aria-labelledby','clearHistoryTitle')
+ dialog.setAttribute('aria-describedby','clearHistoryInfo')
+ dialog.innerHTML=`<form method="dialog">
+  <div class="historyMark">${ic('delete',26)}</div>
+  <button class="historyClose" value="cancel" aria-label="Close">${ic('close',19)}</button>
+  <h2 id="clearHistoryTitle">Clear all history?</h2>
+  <p id="clearHistoryInfo">Remove ${entries.length===1?'1 activity entry':entries.length+' activity entries'} from this browser? Your files and favorites will stay unchanged.</p>
+  <div class="historyActions"><button autofocus value="cancel">Cancel</button><button value="clear">Clear history</button></div>
+ </form>`
+ document.body.append(dialog)
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close('cancel')}
+ dialog.onclose=()=>{
+  dialog.remove()
+  // A storage event from another tab can replace the list behind the dialog.
+  if(dialog.returnValue!=='clear'||log.events!==entries)return
+  const undo=log.clear()
+  draw()
+  $('pauseLog')?.focus({preventScroll:true})
+  const toast=document.createElement('div')
+  toast.id='historyToast'
+  toast.innerHTML=`${ic('check',20)}<span role="status">History cleared</span><button type="button">Undo</button>`
+  document.body.append(toast)
+  const expiry=setTimeout(()=>toast.remove(),5000)
+  toast.querySelector('button').onclick=()=>{
+   clearTimeout(expiry)
+   toast.remove()
+   undo()
+   if(!current&&group==='History'&&!$('search').value.trim()){
+    draw()
+    $('clearLog')?.focus({preventScroll:true})
+   }else nav()
+  }
+ }
+ dialog.showModal()
+}
 function activityScreen(){
  $('main').innerHTML=displayHistory(log,byId,chip,ic,esc)
- $('clearLog').onclick=()=>{
-  if(!confirm('Clear activity history in this browser? Your files and favorites will stay unchanged.'))return
-  log.clear();draw()
- }
+ $('clearLog').onclick=confirmClearHistory
  $('pauseLog').onclick=()=>{log.pause(!log.paused);draw()}
 }
 let catalog,groups,token,caps,byId,group='Home',sort='Popular',current,files=[],edits={},resultUrl,editing,version=0,working=false;
@@ -510,6 +547,7 @@ async function init(){
    paintTheme()
   }
   if(log.sync(e.key)){
+   $('clearHistoryDialog')?.close('cancel')
    if(!current&&group==='History'&&!$('search').value.trim())draw()
    else nav()
   }
@@ -546,7 +584,7 @@ async function init(){
 
  });
  document.addEventListener('keydown',e=>{
-  if(document.body.classList.contains('working'))return; if(e.key==='Escape'){closeMenu();if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
+  if(document.body.classList.contains('working')||$('clearHistoryDialog')?.open)return; if(e.key==='Escape'){closeMenu();if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
   if(e.key==='/'&&$('searchlabel').offsetWidth&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&!$('dialog').open){e.preventDefault();openSearch(true)}
  });
  draw()

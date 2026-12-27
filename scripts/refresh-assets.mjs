@@ -20,6 +20,7 @@ function update(path, assets) {
   writeFileSync(file(path), after)
 }
 
+update('dist/overview.js',['security-references.webp'])
 update('dist/media.js',['repair.js'])
 update('dist/qr.js',['assets/qrcode-generator.js','assets/jsqr.js'])
 update('dist/utilities.js',['assets/js-beautify.js','assets/papaparse.js','qr.js','media.js'])

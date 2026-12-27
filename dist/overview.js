@@ -119,5 +119,9 @@ export function overview(total,icon){
  <div class="aboutLead"><div><span class="aboutBadge">100% ON-DEVICE · ZERO UPLOADS</span><h2 id="aboutHeading">What is PDFWITHLOVE?</h2><p>PDFWITHLOVE is a private, local-first toolkit of ${total} browser tools for PDFs, Office documents, images, media, and developer workflows — no installation or account needed.</p></div>
  <div class="examplePath"><b>Try a document workflow</b><div><button data-open="docx2pdf">Word to PDF</button><span class="flowArrow" aria-hidden="true">→</span><button data-open="pdfedit">Edit &amp; sign</button></div></div></div>
  ${walkthrough(icon)}
+ <figure class="securityRefs">
+  <div><img src="./security-references.webp?v=882e644a1e41" loading="lazy" decoding="async" width="810" height="110" alt="ISO 27001, Secure SSL Encryption and PDF Association"></div>
+  <figcaption>For reference only. PDFWITHLOVE does not claim ISO certification or PDF Association membership.</figcaption>
+ </figure>
  </section>`
 }

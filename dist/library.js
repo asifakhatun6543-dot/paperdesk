@@ -54,7 +54,18 @@ export function createActivityLog(toolIds,store){
    if(events.length>limit)events.length=limit
    save()
   },
-  clear(){events=[];save()},
+  clear(){
+   // The snapshot lives in memory only while the Undo action is available.
+   let removed=events
+   events=[]
+   save()
+   return ()=>{
+    if(!removed)return
+    events=events.concat(removed).slice(0,limit)
+    removed=null
+    save()
+   }
+  },
   remove(index){events.splice(index,1);save()},
   pause(value){paused=!!value;save()},
   sync(name){if(name===key||name===null){read();return true}return false}
@@ -84,7 +95,7 @@ export function displayHistory(log,tools,chip,ic,esc){
  return `<section class="intro history-top">
   <div><h1>History</h1><p>${paused?'Recording paused. ':''}Your last ${limit} actions on this browser. File names and contents stay out of history.</p></div>
   <div class="actions"><button class="secondary" id="pauseLog">${ic(paused?'play':'pause',17)}${paused?'Resume':'Pause'} history</button>
-  <button class="secondary" id="clearLog" ${!events.length?'disabled':''}>${ic('delete',17)}Clear history</button></div>
+  <button class="secondary" id="clearLog" aria-haspopup="dialog" ${!events.length?'disabled':''}>${ic('delete',17)}Clear history</button></div>
  </section>
  ${saved?'':'<p role="status" class="notice warn">Browser storage is unavailable. Changes to history may not persist.</p>'}
  <section class="timeline">${rows||`<div class="zero">${ic('history',38)}<h2>No recent activity</h2><p>${paused?'Resume history to track your next action.':'Open a tool and your activity will appear here.'}</p><button class="primary" data-nav="All tools">Browse all tools</button></div>`}</section>`
