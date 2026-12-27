@@ -1,3 +1,4 @@
+import {resourceWalk} from './resource-walk.mjs'
 import {comparisons} from '../dist/resources.js'
 // Keep each guide tied to real tool IDs. The first link is the starting point.
 export const chapters=[
@@ -75,25 +76,6 @@ const glyphs=[
  'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 21h.01'
 ]
 const glyph=path=>`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>`
-const book=`<svg class="guideBook" viewBox="0 0 400 250" fill="none" aria-hidden="true">
-<defs>
- <linearGradient id="leaf"><stop stop-color="#fff"/><stop offset=".75" stop-color="#f4f7ff"/><stop offset="1" stop-color="#d9e4ff"/></linearGradient>
- <linearGradient id="leaf2"><stop stop-color="#cedcff"/><stop offset=".28" stop-color="#f5f8ff"/><stop offset="1" stop-color="white"/></linearGradient>
-</defs>
-<circle cx="202" cy="125" r="112" fill="#7592ff" opacity=".15"/>
-<ellipse cx="199" cy="126" rx="195" ry="79" transform="rotate(-15 199 126)" stroke="#91aaf9" stroke-dasharray="4 7"/>
-<g transform="rotate(-7 195 128)">
-<path d="M54 77Q128 54 196 88Q255 53 336 77L349 202Q263 185 211 218Q197 225 183 218Q136 188 42 202Z" fill="#214ed6"/>
-<path d="M59 68Q132 53 196 84Q260 48 331 68L340 191Q250 176 196 213Q134 180 51 191Z" fill="#acbffd"/>
-<path d="M70 55Q141 38 196 79V204Q130 165 59 181Z" fill="url(#leaf)"/>
-<path d="M196 79Q248 38 320 55L332 181Q255 163 196 204Z" fill="url(#leaf2)"/>
-<path d="M94 84q30-5 67 8M92 119q39-5 75 11M90 136q40-5 76 11M89 153q27-3 49 3M225 127q31-18 76-16M225 145q35-17 78-16M225 162q20-11 50-15" stroke="#b4c6f7" stroke-width="6" stroke-linecap="round"/>
-<path d="M94 84q30-5 67 8" stroke="#305bdb" stroke-width="10" stroke-linecap="round"/>
-<path d="M265 53q12-3 27-2l5 52-15-9-13 12Z" fill="#f5575a"/>
-<circle cx="317" cy="164" r="32" fill="#1e5aff" stroke="#eff3ff" stroke-width="6"/>
-<path d="m305 164 8 8 16-18" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
-<path d="m62 36 5 13 13 5-13 5-5 13-5-13-13-5 13-5zM335 18l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#ffaf40"/></svg>`
-
 export function howToPage(tools,searchMeta,esc){
  const lookup=new Map(tools.map(t=>[t.id,t]))
  const count=chapters.reduce((sum,c)=>sum+c[2].length,0)
@@ -112,10 +94,7 @@ export function howToPage(tools,searchMeta,esc){
   ${entries.map(question).join('')}</section>`
  return `<main class="howHub">
  <nav class="crumbtrail" aria-label="Breadcrumb"><a href="/">PDFWITHLOVE</a> / How-to guides</nav>
- <div class="resourceHero howIntro"><div><div class="guideKicker">${count} guides · ${chapters.length} topics</div>
- <h1>How-to guides</h1>
- <p>Find the steps for editing a PDF, scanning a page or converting a file. Open the right tool as you go.</p>
- <label class="guideSearch" hidden>${glyph('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6')}<input type="search" id="guideSearch" aria-label="Search guides" placeholder="Search guides, e.g. PDF to Word"></label></div>${book}</div>
+ ${resourceWalk('guides',`<label class="guideSearch" hidden>${glyph('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6')}<input type="search" id="guideSearch" aria-label="Search guides" placeholder="Search ${count} guides, e.g. PDF to Word"></label>`)}
  <nav class="guideTopics" aria-label="Guide topics">${chapters.map(topic).join('')}</nav>
  <div class="guideStatus" hidden><span role="status"></span><button type="button">Clear search</button></div>
  <div class="guideGrid">${chapters.map(section).join('\n')}</div>

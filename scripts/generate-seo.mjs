@@ -51,7 +51,7 @@ for(const path of ['index.html','dist/index.html']){
 // Fingerprint shared public assets after refresh-assets has updated their imports.
 const assets=new Map()
 function versioned(html){
- return html.replace(/\/dist\/([a-z-]+\.(?:js|css))(?:\?v=[a-f0-9]+)?(?=")/g,(_,name)=>{
+ return html.replace(/\/dist\/([a-z-]+\.(?:js|css|json))(?:\?v=[a-f0-9]+)?(?=")/g,(_,name)=>{
   if(!assets.has(name)){
    const hash=createHash('sha256').update(readFileSync(join(root,'dist',name))).digest('hex').slice(0,12)
    assets.set(name,'/dist/'+name+'?v='+hash)
@@ -61,10 +61,8 @@ function versioned(html){
 }
 output('404.html',versioned(readFileSync(join(root,'404.html'),'utf8')))
 const shell=(title,description,canonical,body,head="")=>versioned(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><script>
-document.documentElement.classList.add('pwlLoading')
-setTimeout(()=>document.documentElement.classList.remove('pwlLoading'),8000)
-</script><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><link rel="preload" as="fetch" href="/dist/catalog.json" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
 ${social(title,description,canonical)}${head}
@@ -72,7 +70,7 @@ ${social(title,description,canonical)}${head}
 <script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme==='dark'?'dark':'light'}catch{}</script>
 ${['style','design','appearance','polish','footer'].map(x=>'<link rel="stylesheet" href="/dist/'+x+'.css">').join('')}
 <script type="module" src="/dist/directory.js"></script><script type="module" src="/dist/footer.js"></script></head>
-<body class="publicPage"><div class="loadShell" data-nosnippet aria-hidden="true"><div class="skHead"><i></i><i></i><i></i></div><div class="skBanner"><i></i><i></i><i></i><i></i></div><i class="skLabel"></i><div class="skCards"><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div><div><i></i><i></i><i></i></div></div></div><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`)
+<body class="publicPage"><div class="stage"><header data-nosnippet><a class="brand miniHome" href="/"><img src="/dist/mark.svg" width="32" alt="">PDFWITHLOVE</a><div class="spacer"></div><a class="mobileTools" href="/tools/">All tools</a><button id="theme" aria-label="Theme">◐</button></header>${body}${baseFooter}</div></body></html>\n`)
 output('guides/index.html',shell('PDF Editor, OCR, Image & Office Guides | PDFWITHLOVE',
  'Learn how to edit and sign PDFs, scan images to text, compress documents, convert Word files and resize photos with free browser tools.',
  base+'/guides/',howToPage(tools,searchMeta,esc),trail(['How-to guides','/guides/'])+'<link rel="stylesheet" href="/dist/guides.css"><script type="module" src="/dist/guides.js"></script>'))

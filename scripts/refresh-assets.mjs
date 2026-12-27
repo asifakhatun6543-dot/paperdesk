@@ -30,10 +30,10 @@ update('dist/workshop.js', ['feedback.js','scan.js','markup.js','sign.js','engin
 update('dist/footer.js', ['language.js','resources.js'])
 update('dist/guide.js', ['categories.js','feedback.js','language.js','icons.js'])
 update('dist/directory.js', ['feedback.js','language.js','icons.js','guide.js','catalog.json'])
-update('dist/sign.html',['sign.js','polish.css'])
-update('dist/app.js', ['file-choice.js','repair.js','categories.js','scanner.js','overview.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
+update('dist/sign.html',['sign.js','polish.css','penfaces.css'])
+update('dist/app.js', ['assets/documents.js','penfaces.css','file-choice.js','repair.js','categories.js','scanner.js','overview.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
 for (const path of ['index.html', 'dist/index.html']) {
-  update(path, ['editor.css','overview.css','polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
+  update(path, ['guide.js','catalog.json','editor.css','overview.css','polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
 }
 // Refresh static pages only after fingerprinting all their dependencies.
 await import('./generate-seo.mjs')

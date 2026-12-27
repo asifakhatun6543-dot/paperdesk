@@ -15,7 +15,23 @@ function pageMeta(tool){
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {navigation,guide} from './guide.js?v=4f91c5cfefe0'
 import {translateUI} from './language.js?v=a5a361d312e7'
-import {browserJob} from './engine.js?v=0a2fbb792f6d'
+// Only jobs and editors use the large PDF/Office bundle. Share in-flight
+// loads and retry after transient network errors.
+let runtime
+function ensureDocuments(){
+ if(!runtime)runtime=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src=new URL('./assets/documents.js?v=e9338039524c',import.meta.url)
+  script.onload=()=>window.PDFLib&&window.JSZip&&window.OXML?resolve():script.onerror()
+  script.onerror=()=>{
+   script.remove()
+   runtime=null
+   reject(Error('Document tools could not load. Check your connection and try again.'))
+  }
+  document.head.append(script)
+ })
+ return runtime
+}
 import {mountScanner} from './scanner.js?v=06eacc9e61cf'
 import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=b9011ed9a1a7'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
@@ -135,6 +151,20 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
+  if(!document.querySelector('link[href*="penfaces.css"]')){
+   const link=document.createElement('link')
+   link.rel='stylesheet';link.href=new URL('./penfaces.css?v=179fad59650d',import.meta.url)
+   document.head.append(link)
+  }
+  // Fetch the editor alongside the runtime. Evaluate it once PDFLib is ready.
+  if(!runtime && !document.querySelector('link[data-workshop]')){
+   const link=document.createElement('link')
+   link.rel='modulepreload';link.href=new URL('./workshop.js?v=87dca486d1e8',import.meta.url)
+   link.dataset.workshop=''
+   document.head.append(link)
+  }
+  await ensureDocuments()
+  if(v!==version)return
   const {workshop}=await import('./workshop.js?v=87dca486d1e8')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
@@ -238,6 +268,8 @@ function openTool(id){
      set.push(new File([gif],'sample.gif',{type:'image/gif'}))
     }
     if(id==='epub-to-pdf'){
+     await ensureDocuments()
+     if(v!==version)return
      const zip=new JSZip()
      zip.file('mimetype','application/epub+zip',{compression:'STORE'})
      zip.file('META-INF/container.xml','<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
@@ -296,7 +328,11 @@ function scanPreview(opts){
  return frame
 }
 async function work(action='run',options={},set=files){
- return browserJob(current,set,options,action)
+ const selected=current
+ await ensureDocuments()
+ const {browserJob}=await import('./engine.js?v=0a2fbb792f6d')
+ options.signal?.throwIfAborted()
+ return browserJob(selected,set,options,action)
 }
 function previewText(view,model,file){
  const im=view.querySelector('img'),sheet=document.createElement('div'),help=document.createElement('p')

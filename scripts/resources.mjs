@@ -1,3 +1,4 @@
+import {resourceWalk,walkIcon} from './resource-walk.mjs'
 import {comparisons} from '../dist/resources.js'
 import {categories,categoryPath} from '../dist/categories.js'
 import {chapters} from './guides.mjs'
@@ -21,7 +22,6 @@ const articles={
   title:'iLovePDF alternative for local PDF editing',
   desc:'Compare PDFWITHLOVE with iLovePDF for merging PDFs, signing documents and working with files on your device.',
   lead:'If you want to combine a résumé and certificates without uploading them, open Merge PDF. For a signature request that someone else needs to complete, compare the signing options first.',
-  action:['merge','Merge PDFs'],
   cards:[
    ['Combine local files','Open Merge PDF, choose the files in reading order and use the arrows to move a certificate or cover letter. Create the PDF, then check where each document begins.','merge'],
    ['Start from cloud storage','The iLovePDF online merger offers Google Drive and Dropbox imports. With PDFWITHLOVE, save a local copy first and choose it from your device.','order'],
@@ -34,7 +34,6 @@ const articles={
   title:'Smallpdf alternative for everyday PDF tasks',
   desc:'Compare PDFWITHLOVE and Smallpdf for combining photos, converting a PDF to Word and sharing the finished document.',
   lead:'Start with what the recipient needs. PDFWITHLOVE makes a file you can keep on your device. Smallpdf also offers an online sharing tool when a link is more convenient.',
-  action:['pdfdoc','Convert PDF to Word'],
   cards:[
    ['Combine a PDF and photos','Smallpdf’s online merger accepts PDFs and JPGs together. In PDFWITHLOVE, use Images to PDF for the photos, then merge that result with the original PDF.','imgpdf'],
    ['Turn a PDF into a draft','Smallpdf offers online PDF to Word conversion. In PDFWITHLOVE, choose editable paragraphs for rewriting or page pictures to keep the visual layout. Check columns and tables after conversion.','pdfdoc'],
@@ -47,13 +46,11 @@ const articles={
   title:'Local vs cloud tool matrix',
   desc:'Compare 12 document tasks side by side. Find a local tool or see when a cloud service with sharing, collaboration or batch features may help.',
   lead:'Pick a task to see what you can do on this device and when a cloud feature could help. Each tool name opens its own page.',
-  action:['#tasks','Compare tasks']
  },
  'pdfwithlove-vs-cloud-tools':{
   title:'PDFWITHLOVE vs cloud tools',
   desc:'Choose where to work on a document. Compare file transfers, device limits, saving, sharing and collaboration with practical examples.',
   lead:'For a one-time edit, you may just need a downloaded copy. For an ongoing team project, decide who needs access and how they will track changes.',
-  action:['/local-vs-cloud-tool-matrix/','Compare by task'],
   cards:[
    ['Where the work happens','PDFWITHLOVE processes your selected documents in the browser. The site still loads software and fonts over the network. An upload-based service transfers a copy for processing. Some products offer both modes.','/privacy-policy/','Read the privacy policy'],
    ['What happens after you close the tab','Save your result before leaving. PDFWITHLOVE history records activity without keeping a copy of your document. For a shared workspace, check the provider’s retention and deletion settings.','/storage-policy/','Check storage details'],
@@ -78,15 +75,16 @@ export function writeResources({base,tools,groups,shell,output,trail,esc,searchM
   <tbody>${matrix.map(([group,id,name,here,there])=>`<tr data-kind="${group}"><th scope="row">${esc(name)}${target(id)}</th><td data-label="On your device">${esc(here)}</td><td data-label="When cloud tools may help">${esc(there)}</td></tr>`).join('')}</tbody></table></section>`
  const css='<link rel="stylesheet" href="/dist/guides.css">'
  for(const [slug,label] of comparisons){
-  const {title,desc,lead,action,cards,sources,brand}=articles[slug]
+  const {title,desc,lead,cards,sources,brand}=articles[slug]
   const body=`<main class="howHub compareHub">
   <nav class="crumbtrail" aria-label="Breadcrumb"><a href="/">PDFWITHLOVE</a> / <a href="/guides/">How-to guides</a></nav>
-  <div class="resourceHero"><div class="guideKicker">Tool comparison</div><h1>${esc(title)}</h1><p>${esc(lead)}</p>${target(...action)}</div>
-  ${cards?`<div class="guideGrid">${cards.map(([head,copy,id,text],i)=>`<section class="guideCard"><small>0${i+1}</small><h2>${esc(head)}</h2><p>${esc(copy)}</p>${target(id,text)}</section>`).join('')}</div>`:tables()}
+  ${resourceWalk(slug)}
+  <div class="rwIntro"><h2>${esc(title)}</h2><p>${esc(lead)}</p></div>
+  ${cards?`<div class="guideGrid">${cards.map(([head,copy,id,text],i)=>`<section class="guideCard"><span class="topicIcon tone${i}">${walkIcon(({merge:'files',order:'cloud',pdfedit:'pen',compress:'download',imgpdf:'camera',pdfdoc:'word',pdfview:'share',split:'files'})[id]||['cloud','download','files','share'][i])}</span><h2>${esc(head)}</h2><p>${esc(copy)}</p>${target(id,text)}</section>`).join('')}</div>`:tables()}
 ${sources?`<section class="comparisonNotes"><h2>Sources and scope</h2><p>PDFWITHLOVE is independent of ${brand}. This comparison covers the tasks above. Check ${brand}’s own pages for current features and limits.</p>${sources.map(([name,href])=>`<a href="${href}">${name} ↗</a>`).join(' ')}</section>`:''}
   <nav class="exploreGuides" aria-label="More comparisons"><h2>Explore more</h2>${comparisons.filter(([key])=>key!==slug).map(([key,name])=>target('/'+key+'/',name)).join('')}${target('/guides/','How-to guides')}</nav></main>`
   const path='/'+slug+'/'
-  output(slug+'/index.html',shell(title+' | PDFWITHLOVE',desc,base+path,body,trail(['How-to guides','/guides/'],[label,path])+css+(cards?'':'<script type="module" src="/dist/guides.js"></script>')))
+  output(slug+'/index.html',shell(title+' | PDFWITHLOVE',desc,base+path,body,trail(['How-to guides','/guides/'],[label,path])+css+'<script type="module" src="/dist/guides.js"></script>'))
  }
  const md=(name,path)=>'['+name+']('+base+path+')'
  const toolLine=t=>'- '+md(t.title,'/tools/'+t.id+'/')+': '+searchMeta(t).summary
