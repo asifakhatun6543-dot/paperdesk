@@ -8,7 +8,7 @@ import {pages} from '../scripts/pages.mjs'
 const read=path=>readFileSync(new URL('..'+path,import.meta.url),'utf8')
 const {tools,groups}=JSON.parse(read('/dist/catalog.json'))
 const origin='https://pdfwithlove.in'
-const paths=['/','/tools/','/guides/',...comparisons.map(([slug])=>'/'+slug+'/'),...Object.keys(pages).map(s=>'/'+s+'/'),
+const paths=['/','/tools/','/guides/','/blog/','/press/',...comparisons.map(([slug])=>'/'+slug+'/'),...Object.keys(pages).map(s=>'/'+s+'/'),
  ...groups.map(categoryPath),...tools.map(t=>'/tools/'+t.id+'/')]
 const documents=new Map(paths.map(p=>[p,read(p+'index.html')]))
 const schema=html=>[...html.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/g)].map(m=>JSON.parse(m[1]))
@@ -75,6 +75,7 @@ test('Crawlers can follow HTML links through categories to individual tools with
    if(url.origin!==origin)continue
    assert.equal(url.search,'',href)
    if(['/llms.txt','/llms-full.txt'].includes(url.pathname)){assert.ok(read(url.pathname).startsWith('# PDFWITHLOVE'));continue}
+   if(url.pathname==='/dist/mark.svg'){assert.ok(read(url.pathname).includes('<svg'));continue}
    const target=documents.get(url.pathname)
    assert.ok(target,path+' links to '+href)
    if(url.hash)assert.ok(target.includes('id="'+url.hash.slice(1)+'"'),path+' links to '+href)

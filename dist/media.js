@@ -1,3 +1,4 @@
+import {makeRepair,repairPhoto,fitRecording} from './repair.js?v=0ddf97d5013a'
 function span(o,duration){
  const start=Number(o.start||0),end=o.end?Number(o.end):duration
  if(!(start>=0&&start<end&&end<=duration+.001))throw Error('Choose a time range within '+duration.toFixed(2)+' seconds.')
@@ -37,6 +38,7 @@ export function canRecord(){
  return !!(globalThis.MediaRecorder?.isTypeSupported('video/webm')&&HTMLCanvasElement.prototype.captureStream&&globalThis.AudioContext)
 }
 export async function mediaOutput(id,o,file){
+ if(id==='photo-watermark-remover')return repairPhoto(file,o)
  if(['towav','cutwav','gainwav','reversewav'].includes(id)){
   const ctx=new AudioContext()
   try{
@@ -69,11 +71,13 @@ export async function mediaOutput(id,o,file){
   const scale=Math.min(1,parseInt(o.height||h)/h)
   canvas.width=Math.max(1,Math.round((swap?h:w)*scale))
   canvas.height=Math.max(1,Math.round((swap?w:h)*scale))
+  const repair=id==='video-watermark-remover'?makeRepair(canvas.width,canvas.height,o.marks):null
   const paint=()=>{
    ctx.save();ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(angle*Math.PI/180)
    const W=swap?canvas.height:canvas.width,H=swap?canvas.width:canvas.height
    ctx.drawImage(video,x,y,w,h,-W/2,-H/2,W,H)
    ctx.restore()
+   repair?.(ctx)
    stream?.getVideoTracks()[0]?.requestFrame?.()
   }
   paint()
@@ -106,14 +110,18 @@ export async function mediaOutput(id,o,file){
    o.signal?.addEventListener('abort',abort,{once:true})
    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
    recorder.onerror=()=>reject(Error('Recording failed. Try a shorter clip.'))
-   recorder.onstop=()=>chunks.length?resolve(new Blob(chunks,{type:'video/webm'})):reject(Error('No frames recorded.'))
+   recorder.onstop=()=>{
+    if(!chunks.length)return reject(Error('No frames recorded.'))
+    const blob=new Blob(chunks,{type:'video/webm'})
+    resolve(repair?fitRecording(blob,end-start):blob)
+   }
    video.onended=stop
    video.onerror=()=>reject(Error('Playback stopped unexpectedly.'))
    recorder.start()
    paint()
    interval=setInterval(()=>{
-    paint()
-    o.progress?.(Math.min(100,Math.round(100*(video.currentTime-start)/(end-start))))
+    try{paint()}catch(error){reject(error);stop();return}
+    if(Number.isFinite(end))o.progress?.(Math.min(100,Math.round(100*(video.currentTime-start)/(end-start))))
     if(video.currentTime>=end)stop()
    },1000/30)
    video.play().catch(reject)

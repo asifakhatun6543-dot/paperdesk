@@ -20,6 +20,7 @@ function update(path, assets) {
   writeFileSync(file(path), after)
 }
 
+update('dist/media.js',['repair.js'])
 update('dist/qr.js',['assets/qrcode-generator.js','assets/jsqr.js'])
 update('dist/utilities.js',['assets/js-beautify.js','assets/papaparse.js','qr.js','media.js'])
 update('dist/toolbox.js',['expression-worker.js','assets/syntax.js','assets/local-formats.js','media.js','assets/papaparse.js'])
@@ -30,7 +31,7 @@ update('dist/footer.js', ['language.js','resources.js'])
 update('dist/guide.js', ['categories.js','feedback.js','language.js','icons.js'])
 update('dist/directory.js', ['feedback.js','language.js','icons.js','guide.js','catalog.json'])
 update('dist/sign.html',['sign.js','polish.css'])
-update('dist/app.js', ['categories.js','scanner.js','overview.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
+update('dist/app.js', ['file-choice.js','repair.js','categories.js','scanner.js','overview.js','targets.js','search-meta.js','feedback.js','guide.js', 'language.js', 'engine.js', 'workshop.js', 'icons.js', 'library.js', 'catalog.json'])
 for (const path of ['index.html', 'dist/index.html']) {
   update(path, ['editor.css','overview.css','polish.css','footer.js','footer.css','style.css', 'design.css', 'appearance.css', 'app.js'])
 }

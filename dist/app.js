@@ -1,3 +1,5 @@
+import {chooseAction} from './file-choice.js?v=66347320ae3a'
+import {mountRepair} from './repair.js?v=0ddf97d5013a'
 import {overview,mountWalkthrough} from './overview.js?v=d2119391f76f'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {categoryPath} from './categories.js?v=c65050d1437d'
@@ -11,9 +13,9 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=1cf9ec6e8d43'
-import {navigation,guide} from './guide.js?v=a932a37c420a'
+import {navigation,guide} from './guide.js?v=4f91c5cfefe0'
 import {translateUI} from './language.js?v=a5a361d312e7'
-import {browserJob} from './engine.js?v=21a2e08fe4c1'
+import {browserJob} from './engine.js?v=0a2fbb792f6d'
 import {mountScanner} from './scanner.js?v=06eacc9e61cf'
 import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=b9011ed9a1a7'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
@@ -110,14 +112,17 @@ function draw(){
 }
 function pickEditor(){
  const input=document.createElement('input')
- input.type='file';input.accept='.docx,.pdf,.xlsx,.pptx'
+ input.type='file'
  input.onchange=()=>openAny(input.files[0]);input.click()
 }
 function openAny(file){
  if(!file)return
  const id=features.find(id=>byId[id].accept.includes(file.name.split('.').pop().toLowerCase()))
  if(id)startWorkshop(id,file)
- else{$('info').innerHTML='<h2>Choose an editable file</h2><p>Open a PDF, DOCX, PPTX or XLSX here. For other formats, choose a tool in All tools.</p>';$('dialog').showModal()}
+ else chooseAction(file,catalog,key=>{
+  openTool(key)
+  inputFiles([file],true)
+ })
 }
 async function startWorkshop(id,file,sample=false,focusText=null){
  closeMenu()
@@ -130,14 +135,16 @@ async function startWorkshop(id,file,sample=false,focusText=null){
  }
  const v=version
  try{
-  const {workshop}=await import('./workshop.js?v=5e22467f6d59')
+  const {workshop}=await import('./workshop.js?v=87dca486d1e8')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
  }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
 }
-let mediaRequest,scanRequest,scanner
+let mediaRequest,scanRequest,scanner,repair
 function closeScanner(){
+ repair?.dispose()
+ repair=null
  scanner?.dispose()
  scanner=null
 }
@@ -168,6 +175,7 @@ function busy(flag,msg=''){
  scanner?.busy(flag)
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
  for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ repair?.busy(flag)
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
 }
@@ -206,6 +214,9 @@ function openTool(id){
  if(src){
   $('sample').hidden=!t.samples.length&&!['gif-frames','epub-to-pdf'].includes(id)
   const zone=$('pick');
+  if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
+   repair=mountRepair(t.out==='webm',zone,()=>{resetResult();setStatus()},err)
+  }
   if(id==='scanpdf'){
    scanner=mountScanner({zone,list:$('filelist'),icon:ic,
     add:set=>{if(!working)inputFiles(set)},
@@ -259,6 +270,7 @@ function inputFiles(set,replace=false,action='input'){
  version++; files=incoming;edits={};editing=null;setStatus();resetResult();
  $('editor').hidden=true;
  if(scanner){scanner.render(files);return}
+ repair?.load(files[0])
  $('filelist').innerHTML=files.map((f,i)=>`<div class="file"><span>${i+1}. ${esc(f.name)}</span><small>${fmt(f.size)}</small>${i>0?`<button class="iconbtn" data-up="${i}" aria-label="Move up">${ic('menu',16)}</button>`:''}<button class="iconbtn" data-remove="${i}" aria-label="Remove file">${ic('close',16)}</button></div>`).join('');
  if(files.length&&isScanTool(t))execute()
 }
@@ -311,6 +323,9 @@ async function execute(){
  if(t.accept.length&&!files.length)return err(Error('Choose a file or try a sample.'));
  if(t.editor&&!Object.keys(edits).length)return err(Error('Select a text item and make a change before exporting.'));
  const opts={edits};
+ if(repair){
+  try{opts.marks=repair.selection()}catch(e){return err(e)}
+ }
  try{opts.targetBytes=readLimit($('form'))}catch(e){$('limitValue')?.focus();return err(e)}
  for(const f of t.fields){
   const x=$('f-'+f.name);
@@ -445,7 +460,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=b3768bea50d6');
+ const res=await fetch('./catalog.json?v=5a70a402440e');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();

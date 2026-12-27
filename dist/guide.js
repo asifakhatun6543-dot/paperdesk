@@ -94,6 +94,8 @@ export function guide(t,catalog,esc,links=false){
  const input=t.folder?'folder':t.accept.includes('*')?'local files':t.accept.join(', ').toUpperCase(),out=t.editor?.toUpperCase()||({format:'image'}[t.out]||t.out||'original format').toUpperCase()
  const related=catalog.filter(x=>x.id!==t.id).map(x=>[x,5*(x.group===t.group)+3*x.accept.includes(t.out)+2*x.accept.some(a=>t.accept.includes(a))]).sort((a,b)=>b[1]-a[1]).slice(0,4)
  const tips={
+  'photo-watermark-remover':'Mark the logo and its shadow using the brush or rectangle. Compare the preview with your original, then export a PNG.',
+  'video-watermark-remover':'Select a fixed area. Scrub through the preview before exporting. Keep the tab visible while the WebM records.',
   ocr:'Scanning starts automatically. Check the recognized English text before downloading it.',
   searchpdf:'Scanning starts automatically. Review the searchable PDF before saving.',
   merge:'Use the arrows to put the files in the right order. Choose Create PDF.',

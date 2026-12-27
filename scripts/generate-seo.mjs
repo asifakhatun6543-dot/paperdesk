@@ -1,4 +1,5 @@
 import {resourceLinks,comparisons} from '../dist/resources.js'
+import {company,companyPages} from './company.mjs'
 import {writeResources} from './resources.mjs'
 import {createHash} from 'node:crypto'
 import {howToPage,chapterByTool} from './guides.mjs'
@@ -39,7 +40,7 @@ ${social(homepage.title,homepage.description,base+'/')}
 ${schema(website)}
 ${schema(organization)}`
 const destinations=Object.keys(pages)
-const baseFooter='<footer data-nosnippet class="pd-footer">'+quickNav+'<section class="pd-resources"><h2>Resources</h2>'+resourceLinks()+'</section>'+destinations.map(key=>'<a href="/'+key+'/">'+esc(pages[key][1])+'</a>').join('')+'</footer>'
+const baseFooter='<footer data-nosnippet class="pd-footer">'+quickNav+Object.entries(company).map(([slug,label])=>'<a href="/'+slug+'/">'+label+'</a>').join('')+'<section class="pd-resources"><h2>Resources</h2>'+resourceLinks()+'</section>'+destinations.map(key=>'<a href="/'+key+'/">'+esc(pages[key][1])+'</a>').join('')+'</footer>'
 const intro=`<section class="hero"><div><h1>${esc(homepage.heading)}</h1><p>${esc(homepage.intro)}</p><small class="benefits">${benefits}</small></div><img src="./workshop.svg" alt=""></section>
 <section><h2>Popular tools</h2>${quickNav}</section>
 <section><h2>Tool categories</h2><nav class="categoryBar" aria-label="Tool categories">${groups.map(groupLink).join('')}</nav></section>`
@@ -75,6 +76,7 @@ ${['style','design','appearance','polish','footer'].map(x=>'<link rel="styleshee
 output('guides/index.html',shell('PDF Editor, OCR, Image & Office Guides | PDFWITHLOVE',
  'Learn how to edit and sign PDFs, scan images to text, compress documents, convert Word files and resize photos with free browser tools.',
  base+'/guides/',howToPage(tools,searchMeta,esc),trail(['How-to guides','/guides/'])+'<link rel="stylesheet" href="/dist/guides.css"><script type="module" src="/dist/guides.js"></script>'))
+companyPages({output,base,shell,trail,count:tools.length})
 writeResources({base,tools,groups,shell,output,trail,esc,searchMeta})
 for(const id of destinations){
  const [,title,lead]=pages[id]
@@ -130,7 +132,7 @@ for(const g of groups){
  output(path.slice(1)+'index.html',shell(heading+' | PDFWITHLOVE',description,base+path,body,trail(library,[heading,path])))
 }
 // List canonical destinations only. Avoid speculative modification dates.
-const urls=[base+'/',base+'/tools/',base+'/guides/',...comparisons.map(([slug])=>base+'/'+slug+'/'),...destinations.map(id=>base+'/'+id+'/'),...groups.map(g=>base+categoryPath(g)),...tools.map(url)]
+const urls=[base+'/',base+'/tools/',base+'/guides/',...Object.keys(company).map(key=>base+'/'+key+'/'),...comparisons.map(([slug])=>base+'/'+slug+'/'),...destinations.map(id=>base+'/'+id+'/'),...groups.map(g=>base+categoryPath(g)),...tools.map(url)]
 if(new Set(urls).size!==urls.length)throw Error('Duplicate URL in sitemap')
 output('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'  <url><loc>'+u+'</loc></url>').join('\n')+'\n</urlset>\n')
 output('robots.txt','User-agent: *\nAllow: /\nSitemap: '+base+'/sitemap.xml\n')

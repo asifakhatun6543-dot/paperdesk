@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 619 tools in 22 categories. No account is required to use the tools.
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 621 tools in 22 categories. No account is required to use the tools.
 
 Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
 
@@ -9,6 +9,8 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 - [PDFWITHLOVE](https://pdfwithlove.in/)
 - [All tools](https://pdfwithlove.in/tools/)
 - [How-to guides](https://pdfwithlove.in/guides/)
+- [Blog](https://pdfwithlove.in/blog/)
+- [Press](https://pdfwithlove.in/press/)
 - [Frequently asked questions](https://pdfwithlove.in/faq/)
 - [Privacy policy](https://pdfwithlove.in/privacy-policy/)
 - [Storage policy](https://pdfwithlove.in/storage-policy/)

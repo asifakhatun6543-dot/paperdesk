@@ -117,6 +117,7 @@ function link(id){
  return `<a href="${local?root+'?tool='+id:new URL('tools/'+id+'/',root)}"><i class="pd-tile ${tone}">${icon(path)}</i>${tr(en,hi)}</a>`
 }
 const topics={
+ blog:['Blog','ब्लॉग'],press:['Press','प्रेस'],
  'about-us':['About us','हमारे बारे में'],faq:['FAQ','अक्सर पूछे गए सवाल'],'contact-us':['Contact us','संपर्क करें'],
  students:['For students','विद्यार्थियों के लिए'],teachers:['For teachers','शिक्षकों के लिए'],business:['For business','व्यवसाय के लिए'],
  'office-teams':['For office teams','ऑफ़िस टीमों के लिए'],'non-profits':['For non-profits','गैर-लाभकारी संगठनों के लिए'],government:['For government','सरकार के लिए'],
@@ -157,11 +158,11 @@ function render(){
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>
  <div class="pd-links">${groups.map(([name,hindi,ids])=>`<section><h2>${tr(name,hindi)}</h2>${ids.map(link).join('')}</section>`).join('')}</div>
  <div class="pd-links pd-info">
- <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','faq','contact-us')}</section>
+ <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','blog','press','faq','contact-us')}</section>
  <section><h2>${tr('Solutions','समाधान')}</h2>${topicsFor('students','teachers','business','office-teams','non-profits','government')}</section>
  <section><h2>${tr('Legal','कानूनी जानकारी')}</h2>${topicsFor('security','privacy-policy','terms-and-conditions','storage-policy')}<a href="${new URL('assets/NOTICES.txt',assets)}">${tr('Open source licenses','ओपन सोर्स लाइसेंस')}</a></section>
  <section class="pd-resources"><h2>${tr('Resources','संसाधन')}</h2>${resourceLinks(tr,local?'https://pdfwithlove.in':'')}</section>
- <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language">${Object.entries(languages).map(([code,name])=>`<option value="${code}" lang="${code}">${name}</option>`).join('')}</select></div></section>
+ <section class="pd-language"><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language">${Object.entries(languages).map(([code,name])=>`<option value="${code}" lang="${code}">${name}</option>`).join('')}</select></div></section>
  </div>
  <div class="pd-base"><p>“Thank you for choosing us — your trust means the world.”</p>
  <div>© ${new Date().getFullYear()} PWL <span>•</span> Made with love <svg aria-hidden="true" viewBox="0 0 28 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M14 9C3 3 12-1 14 3c3-4 11 0 0 6zM9 23l9-11c2-2 5 0 3 3l-4 5c2-1 4 0 4 2 2-1 4 1 3 3 3 1 2 4 0 6l-3 3c-3 3-9 3-12 0l-6-7c-2-3 1-5 3-3l4 3m2-8-3-5c-2-3 1-5 3-3l4 4m1 5-3 4m7-2-4 5m7-2-4 5"/></svg> for people</div>

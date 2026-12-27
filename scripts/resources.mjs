@@ -102,6 +102,8 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 - ${md('PDFWITHLOVE','/')}
 - ${md('All tools','/tools/')}
 - ${md('How-to guides','/guides/')}
+- ${md('Blog','/blog/')}
+- ${md('Press','/press/')}
 - ${md('Frequently asked questions','/faq/')}
 - ${md('Privacy policy','/privacy-policy/')}
 - ${md('Storage policy','/storage-policy/')}
