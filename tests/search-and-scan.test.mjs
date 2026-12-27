@@ -12,7 +12,7 @@ test('Guides have working topic links, tool destinations and a sitemap entry',()
  assert.ok(read('index.html').includes('href="/guides/"'))
  for(const [slug] of chapters){
   assert.ok(html.includes('href="#'+slug+'"'))
-  assert.ok(html.includes('<section id="'+slug+'">'))
+  assert.ok(html.includes('<section id="'+slug+'" class="guideCard">'))
  }
  for(const [id,chapter] of chapterByTool){
   assert.ok(html.includes('href="/tools/'+id+'/"'))

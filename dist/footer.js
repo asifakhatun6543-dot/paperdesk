@@ -1,3 +1,4 @@
+import {resourceLinks} from './resources.js?v=df888ec78e07'
 import {languages,language, setLanguage, tr} from './language.js?v=a5a361d312e7'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
@@ -116,7 +117,6 @@ function link(id){
  return `<a href="${local?root+'?tool='+id:new URL('tools/'+id+'/',root)}"><i class="pd-tile ${tone}">${icon(path)}</i>${tr(en,hi)}</a>`
 }
 const topics={
- guides:['How-to guides','उपयोग गाइड'],
  'about-us':['About us','हमारे बारे में'],faq:['FAQ','अक्सर पूछे गए सवाल'],'contact-us':['Contact us','संपर्क करें'],
  students:['For students','विद्यार्थियों के लिए'],teachers:['For teachers','शिक्षकों के लिए'],business:['For business','व्यवसाय के लिए'],
  'office-teams':['For office teams','ऑफ़िस टीमों के लिए'],'non-profits':['For non-profits','गैर-लाभकारी संगठनों के लिए'],government:['For government','सरकार के लिए'],
@@ -157,9 +157,10 @@ function render(){
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>
  <div class="pd-links">${groups.map(([name,hindi,ids])=>`<section><h2>${tr(name,hindi)}</h2>${ids.map(link).join('')}</section>`).join('')}</div>
  <div class="pd-links pd-info">
- <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','guides','faq','contact-us')}</section>
+ <section><h2>${tr('Company','कंपनी')}</h2>${topicsFor('about-us','faq','contact-us')}</section>
  <section><h2>${tr('Solutions','समाधान')}</h2>${topicsFor('students','teachers','business','office-teams','non-profits','government')}</section>
  <section><h2>${tr('Legal','कानूनी जानकारी')}</h2>${topicsFor('security','privacy-policy','terms-and-conditions','storage-policy')}<a href="${new URL('assets/NOTICES.txt',assets)}">${tr('Open source licenses','ओपन सोर्स लाइसेंस')}</a></section>
+ <section class="pd-resources"><h2>${tr('Resources','संसाधन')}</h2>${resourceLinks(tr,local?'https://pdfwithlove.in':'')}</section>
  <section><h2><label for="pd-language">${tr('Language','भाषा')}</label></h2><div class="pd-select">${icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q3 12 12 22Q21 12 12 2')}<select id="pd-language">${Object.entries(languages).map(([code,name])=>`<option value="${code}" lang="${code}">${name}</option>`).join('')}</select></div></section>
  </div>
  <div class="pd-base"><p>“Thank you for choosing us — your trust means the world.”</p>

@@ -1,0 +1,718 @@
+# PDFWITHLOVE
+
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 619 tools in 22 categories. No account is required to use the tools.
+
+Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
+
+## Start here
+
+- [PDFWITHLOVE](https://pdfwithlove.in/)
+- [All tools](https://pdfwithlove.in/tools/)
+- [How-to guides](https://pdfwithlove.in/guides/)
+- [Frequently asked questions](https://pdfwithlove.in/faq/)
+- [Privacy policy](https://pdfwithlove.in/privacy-policy/)
+- [Storage policy](https://pdfwithlove.in/storage-policy/)
+- [Contact](https://pdfwithlove.in/contact-us/)
+
+## Comparisons
+
+- [iLovePDF alternative](https://pdfwithlove.in/ilovepdf-alternative/)
+- [Smallpdf alternative](https://pdfwithlove.in/smallpdf-alternative/)
+- [Local vs cloud tool matrix](https://pdfwithlove.in/local-vs-cloud-tool-matrix/)
+- [PDFWITHLOVE vs cloud tools](https://pdfwithlove.in/pdfwithlove-vs-cloud-tools/)
+
+## Guide topics
+
+- [Edit & sign PDFs](https://pdfwithlove.in/guides/#edit)
+- [Merge, split & print](https://pdfwithlove.in/guides/#pages)
+- [File size & sharing](https://pdfwithlove.in/guides/#size)
+- [Scan text & OCR](https://pdfwithlove.in/guides/#scan)
+- [Image tools](https://pdfwithlove.in/guides/#images)
+- [Word, Excel & PowerPoint](https://pdfwithlove.in/guides/#office)
+- [Study & planning](https://pdfwithlove.in/guides/#study)
+- [QR, web & media](https://pdfwithlove.in/guides/#more)
+
+## [Organize PDF pages](https://pdfwithlove.in/tools/category/pdf-pages/)
+
+- [Merge PDF](https://pdfwithlove.in/tools/merge/): Combine PDF files into one document. Reorder the files and download your merged PDF. Input: PDF. Join files in the order shown. Reorder the list before exporting.
+- [Split PDF](https://pdfwithlove.in/tools/split/): Split a PDF into equal page groups and download the parts together as a ZIP. Input: PDF. Save a ZIP of consecutive groups of pages.
+- [Extract pages](https://pdfwithlove.in/tools/extract/): Select page numbers or ranges to save just those pages as a new PDF. Input: PDF. Copy a selection into a separate document.
+- [Delete pages](https://pdfwithlove.in/tools/delete/): Remove unwanted PDF pages while keeping the rest in their original order. Input: PDF. Remove selected pages and keep the remaining order.
+- [Reorder PDF](https://pdfwithlove.in/tools/order/): Rearrange PDF pages by number and repeat any page you need twice. Input: PDF. Build a new page sequence. Repeat numbers to duplicate pages.
+- [Reverse PDF](https://pdfwithlove.in/tools/reverse/): Reverse a PDF from last page to first for printing or reading. Input: PDF. Reverse the entire page order.
+- [Interleave PDFs](https://pdfwithlove.in/tools/alternate/): Interleave two PDFs to combine front and back scans in alternating order. Input: PDF. Combine two stacks in A1, B1, A2, B2 order. Keep leftover pages.
+- [Rotate pages](https://pdfwithlove.in/tools/rotate/): Turn individual PDF pages clockwise to correct sideways scans. Input: PDF. Turn selected pages clockwise, relative to their current rotation.
+- [Insert blank page](https://pdfwithlove.in/tools/blank/): Insert a blank PDF page that matches the size of a nearby sheet. Input: PDF. Insert a blank sheet matching the chosen page.
+- [Crop PDF](https://pdfwithlove.in/tools/crop/): Trim PDF margins by adjusting the visible edges of each page. Input: PDF. Inset the visible page edges equally. Cropped content remains recoverable.
+- [Resize PDF](https://pdfwithlove.in/tools/resize/): Fit PDF pages onto a different paper size without stretching their contents. Input: PDF. Fit each page proportionally onto a new sheet. Drops interactive elements.
+- [Multiple pages per sheet](https://pdfwithlove.in/tools/nup/): Arrange two or four PDF pages on each sheet to save paper. Input: PDF. Place 2 or 4 pages on one sheet for printing. Interactive elements are omitted.
+- [Split two-page spreads](https://pdfwithlove.in/tools/cut/): Separate a scanned book spread into left and right PDF pages. Input: PDF. Cut each upright spread into separate left and right pages. Use for printing, never for hiding data.
+- [Separate odd and even pages](https://pdfwithlove.in/tools/evenodd/): Split odd and even PDF pages into two files for double-sided printing. Input: PDF. Create a pair of PDFs for manual duplex printing.
+- [Add bookmarks](https://pdfwithlove.in/tools/tabs/): Create PDF bookmarks with a page number and a title for each destination. Input: PDF. Set a new bookmark list. Enter a page number and title on each line.
+- [Page inventory](https://pdfwithlove.in/tools/index/): Check page sizes, rotation, word counts and links across a PDF. Input: PDF. List dimensions, rotation, word count and links on each page.
+- [Compare PDF text](https://pdfwithlove.in/tools/compare/): Compare two text PDFs and download a line-by-line report of changes. Input: PDF. Download a line-by-line difference report for two selectable PDFs. Ignores visual changes.
+- [PDF viewer](https://pdfwithlove.in/tools/pdfview/): Read PDF pages locally with thumbnails, zoom, text search and copy. Input: PDF. Open and read PDF pages on your device with thumbnails, zoom, text search and copy.
+- [PDF page counter](https://pdfwithlove.in/tools/pdf-page-counter/): Count the pages in a PDF without printing the document. Input: PDF.
+- [PDF version](https://pdfwithlove.in/tools/pdf-version/): Read the PDF format version reported by the document parser. Input: PDF.
+- [PDF page dimensions](https://pdfwithlove.in/tools/pdf-page-dimensions/): Measure each visible page in points, millimetres and inches. Input: PDF.
+- [PDF word counter](https://pdfwithlove.in/tools/pdf-word-counter/): Count selectable words by page. Run OCR first for scanned pages. Input: PDF.
+- [PDF structure](https://pdfwithlove.in/tools/pdf-structure/): Inspect the chapter outline, page labels and PDF document properties. Input: PDF.
+- [PDF attachment list](https://pdfwithlove.in/tools/pdf-attachments/): List the names and byte sizes of embedded documents without opening them. Input: PDF.
+- [PDF size analyzer](https://pdfwithlove.in/tools/pdf-size-analyzer/): Measure file size, page count and average bytes per page. Input: PDF.
+- [PDF page screenshot](https://pdfwithlove.in/tools/pdf-screenshot/): Export a single page as a PNG at a resolution you select. Input: PDF.
+- [Duplicate PDF page](https://pdfwithlove.in/tools/pdf-duplicate/): Insert copies immediately after the selected page. Input: PDF.
+- [Add PDF margins](https://pdfwithlove.in/tools/pdf-margins/): Expand the visible and printed page area around the original content. Input: PDF.
+- [PDF booklet](https://pdfwithlove.in/tools/pdf-booklet/): Arrange pages two per side in reading order for folded, short-edge duplex printing. Input: PDF.
+- [PDF slideshow](https://pdfwithlove.in/tools/pdf-presentation/): Export a self-contained slide deck from PDF pages. Use the arrow keys to present offline. Input: PDF.
+- [PDF color resources](https://pdfwithlove.in/tools/pdf-color-space/): List named color resources and image color spaces on each page. Inline drawing commands are excluded. Input: PDF.
+
+## [PDF editing tools](https://pdfwithlove.in/tools/category/pdf-editing/)
+
+- [PDF editor](https://pdfwithlove.in/tools/pdfedit/): Edit PDF text online, sign forms, highlight words and draw on pages with the free PDF editor. Input: PDF. Edit selectable horizontal text, add labels, highlight, draw and sign. Changed pages are rebuilt with a basic Latin search layer. Other pages stay intact.
+- [Add text](https://pdfwithlove.in/tools/addtext/): Place a new line of text at a chosen position on upright PDF pages. Input: PDF. Insert a line of Latin text on upright pages. Measure from the top left.
+- [Watermark PDF](https://pdfwithlove.in/tools/watermark/): Add a translucent text watermark to the center of PDF pages. Input: PDF. Center a translucent text stamp on upright pages.
+- [Page numbers](https://pdfwithlove.in/tools/pagenum/): Number your PDF pages in sequence before printing or sharing. Input: PDF. Print consecutive page numbers on upright pages.
+- [Header or footer](https://pdfwithlove.in/tools/header/): Repeat a short heading or footer along the edge of each PDF page. Input: PDF. Add a short repeated label along one edge of upright pages.
+- [Highlight text](https://pdfwithlove.in/tools/highlight/): Find and highlight matching words in selectable PDF text. Input: PDF. Highlight matching words within horizontal PDF text runs.
+- [Underline text](https://pdfwithlove.in/tools/underline/): Draw an underline beneath matching words in a PDF. Input: PDF. Underline matches within horizontal PDF text runs.
+- [Strike out text](https://pdfwithlove.in/tools/strike/): Mark matching PDF text with a strikethrough for review. Input: PDF. Strike through matches within horizontal PDF text runs.
+- [Add review notes](https://pdfwithlove.in/tools/sticky/): Leave a review comment on the PDF pages you select. Input: PDF. Add a comment in the top left of each selected page.
+- [Export comments](https://pdfwithlove.in/tools/notes/): Export PDF comments with the author, page number and annotation type. Input: PDF. List comments with page, author and annotation type.
+- [Remove annotations](https://pdfwithlove.in/tools/unannotate/): Remove review annotations from a PDF while keeping links and form fields. Input: PDF. Remove review annotations. Form widgets and links are separate.
+- [Inspect fonts](https://pdfwithlove.in/tools/fonts/): See which fonts and encodings a PDF uses on each page. Input: PDF. List font resources by page, including internal names and encodings.
+- [Set PDF properties](https://pdfwithlove.in/tools/metadata/): Change the title, author and subject stored in a PDF. Input: PDF. Update the document title, author and subject.
+- [Export links](https://pdfwithlove.in/tools/links/): List web links and internal PDF destinations for review in a spreadsheet. Input: PDF. Collect URL and internal destinations into a spreadsheet-friendly list.
+- [Place image on PDF](https://pdfwithlove.in/tools/stamp/): Place a PNG or JPG in the bottom right corner of your PDF pages. Input: PDF, JPG, JPEG, PNG. Place a PDF first and a PNG or JPEG second. Add the picture to the bottom right of upright pages.
+- [Add a date to PDF](https://pdfwithlove.in/tools/pdf-add-date/): Place a chosen date at the bottom of each page. Input: PDF.
+- [Bates numbering](https://pdfwithlove.in/tools/pdf-bates/): Add a prefix and fixed-width serial number to every page. Input: PDF.
+
+## [File compression and PDF optimization](https://pdfwithlove.in/tools/category/compression/)
+
+- [Optimize PDF](https://pdfwithlove.in/tools/compact/): Reduce PDF size without flattening text. Check a 100 KB, 500 KB or custom limit. Input: PDF. Pack PDF objects without flattening text or photos. Lossless compression may not reach your target size.
+- [Compress PDF](https://pdfwithlove.in/tools/compress/): Reduce PDF size for email or upload limits. Aim for 100 KB, 200 KB, 500 KB, 1 MB or a custom file size. Input: PDF. Set a target size or adjust DPI and JPEG quality. Smaller image-only copies lose searchable text, links and forms. Always keep the original.
+- [Flatten PDF](https://pdfwithlove.in/tools/flatten/): Turn visible PDF annotations and page content into fixed images at 120 DPI. Input: PDF. Render pages and visible annotations at 120 DPI. The resulting image pages lose interactive features and selectable text.
+- [Rasterize PDF](https://pdfwithlove.in/tools/raster/): Convert PDF pages to images inside a new PDF with no selectable text. Input: PDF. Rebuild the document as image-only pages. Searchable text and links are lost.
+- [Grayscale PDF](https://pdfwithlove.in/tools/graypdf/): Make a grayscale image PDF for black-and-white printing. Input: PDF. Render monochrome image pages for printing. Text becomes pixels.
+- [Rewrite PDF](https://pdfwithlove.in/tools/repair/): Rebuild the internal structure of a readable PDF and save a fresh copy. Input: PDF. Rewrite the structure of a readable PDF. Missing data cannot be recovered.
+- [Remove white pages](https://pdfwithlove.in/tools/trimblank/): Detect and remove nearly white PDF pages after scanning a document. Input: PDF. Drop pages whose low-resolution rendering is entirely near white. Inspect faint pages before use.
+- [Optimize Office package](https://pdfwithlove.in/tools/officezip/): Reduce DOCX, PPTX or XLSX size for a 500 KB, 1 MB or custom upload limit. Input: DOCX, PPTX, XLSX. Repack DOCX, XLSX or PPTX files. Choosing a target also allows reducing embedded JPEG and PNG images.
+- [Compress image](https://pdfwithlove.in/tools/jpgsmall/): Aim for a JPG under 100 KB, 200 KB, 300 KB, 400 KB, 500 KB or 1 MB if possible. Input: JPG, JPEG, PNG, WEBP, BMP. Choose JPEG quality or a target size. The image may be resized to fit. Transparent areas become white.
+
+## [Document security tools](https://pdfwithlove.in/tools/category/document-security/)
+
+- [Protect PDF](https://pdfwithlove.in/tools/lock/): Set an opening password for a new copy of your PDF. Input: PDF. Set a PDF opening password with 12–40 printable ASCII characters. Keep a separate copy of the password.
+- [Unlock PDF](https://pdfwithlove.in/tools/unlock/): Use your current PDF password to export a flattened copy without a password. Input: PDF. Open your own protected PDF with its current password. Export a flattened copy. Links and form fields become part of the page image.
+- [Redact matching text](https://pdfwithlove.in/tools/redact/): Remove exact text matches from a raster PDF copy. Review every page before sharing. Input: PDF. Remove exact text matches in horizontal text runs from a new image-only PDF. Inspect every page for missed matches, split words and images before sharing.
+- [Clear PDF metadata](https://pdfwithlove.in/tools/wipe/): Clear standard PDF properties and main XMP metadata from a copy. Input: PDF. Clear standard document properties and the main XMP metadata. Other objects may still identify you.
+- [Remove PDF links](https://pdfwithlove.in/tools/unlink/): Remove clickable links from PDF pages and keep the printed URLs. Input: PDF. Delete link annotations. Printed URLs remain visible.
+- [Remove embedded files](https://pdfwithlove.in/tools/detach/): Remove listed embedded files and page attachment icons from a PDF. Input: PDF. Remove embedded file entries and page attachment icons. Other embedded content may remain. Do not rely on this for sanitizing a file.
+- [Inspect PDF content](https://pdfwithlove.in/tools/audit/): Check a PDF for embedded files, scripts, links and form fields. Input: PDF. Report links, embedded files, fields and script markers. This report cannot establish file safety.
+- [Clear Office properties](https://pdfwithlove.in/tools/officeprops/): Remove core author, title and revision properties from Office files. Input: DOCX, PPTX, XLSX. Clear core author, title, subject and revision information. Comments and custom properties can still identify people.
+- [Strip photo metadata](https://pdfwithlove.in/tools/strip/): Remove original photo tags by exporting the visible pixels as a new PNG. Input: JPG, JPEG, PNG, WEBP, BMP. Write a new PNG from visible pixels, without the original photo tags.
+- [File fingerprints](https://pdfwithlove.in/tools/hash/): Calculate SHA-256 file fingerprints to compare against a known digest. Input: PDF, DOCX, PPTX, XLSX, JPG, JPEG, PNG, WEBP, BMP, TXT, CSV, ZIP. Calculate SHA-256 digests for comparison with a known value. A hash alone cannot establish authenticity.
+- [Compare file contents](https://pdfwithlove.in/tools/verify/): Compare two files byte for byte even if their names are different. Input: PDF, DOCX, PPTX, XLSX, JPG, JPEG, PNG, WEBP, BMP, TXT, CSV, ZIP. Compare two files byte for byte, independent of their names.
+- [Password generator](https://pdfwithlove.in/tools/password-generator/): Generate a password generator on this device with the browser random number generator.
+- [Random PIN](https://pdfwithlove.in/tools/pin-generator/): Generate a random pin on this device with the browser random number generator.
+- [Random hexadecimal](https://pdfwithlove.in/tools/random-hex/): Generate a random hexadecimal on this device with the browser random number generator.
+- [Nano ID generator](https://pdfwithlove.in/tools/nanoid-generator/): Generate a nano id generator on this device with the browser random number generator.
+- [Random string](https://pdfwithlove.in/tools/random-string/): Generate a random string on this device with the browser random number generator.
+- [Random Base64](https://pdfwithlove.in/tools/random-base64/): Generate a chosen number of random bytes and encode them as Base64.
+- [Passphrase generator](https://pdfwithlove.in/tools/passphrase-generator/): Pick random words from your supplied word list. Replace the short demo list before use.
+- [TOTP generator](https://pdfwithlove.in/tools/totp-generator/): Generate a 6-digit or 8-digit time-based one-time password from a Base32 secret.
+- [Encrypt text](https://pdfwithlove.in/tools/encrypt-text/): Encrypt plain text on your device using AES-256-GCM and a PBKDF2 passphrase.
+- [Decrypt text](https://pdfwithlove.in/tools/decrypt-text/): Decrypt an AES-256-GCM JSON payload created by Encrypt text.
+- [Encrypt file](https://pdfwithlove.in/tools/encrypt-file/): Encrypt any local file using AES-256-GCM with a passphrase before sharing or backing up. Input: Any file.
+- [Decrypt file](https://pdfwithlove.in/tools/decrypt-file/): Decrypt a .enc file created with Encrypt file using the original passphrase. Input: ENC.
+- [RSA key generator](https://pdfwithlove.in/tools/rsa-key-generator/): Generate a 2048-bit or 4096-bit RSA public and private key pair in PEM format on your device.
+- [Key pair generator](https://pdfwithlove.in/tools/key-pair-generator/): Generate an ECDSA (P-256/P-384) or RSA-2048 public and private key pair in PEM format locally.
+
+## [PDF and Office converters](https://pdfwithlove.in/tools/category/document-converters/)
+
+- [Word to PDF](https://pdfwithlove.in/tools/docx2pdf/): Convert Word to PDF and select supported text in the preview to edit it. Input: DOCX. Convert DOCX paragraphs, tables and pictures. Click outlined text in the PDF preview to edit it. Review layout and page breaks.
+- [PowerPoint to PDF](https://pdfwithlove.in/tools/pptx2pdf/): Turn PPTX slides into PDF pages with selectable text and embedded pictures. Input: PPTX. Convert slide text and pictures. Click outlined text in the PDF preview to edit it. Themes, charts, groups and animations may be omitted.
+- [Excel to PDF](https://pdfwithlove.in/tools/xlsx2pdf/): Save up to 14 columns from the first Excel worksheet as a PDF. Input: XLSX. Print first-sheet values on image-based pages. Up to 14 columns. Recalculate formulas in Excel first.
+- [Word to ODT](https://pdfwithlove.in/tools/docx2odt/): Convert Word paragraphs, headings and table values to an OpenDocument text file. Input: DOCX. Convert document text, headings and table values. Pictures and detailed formatting may be omitted.
+- [ODT to Word](https://pdfwithlove.in/tools/odt2docx/): Open ODT text in Word by converting headings and table values to DOCX. Input: ODT. Convert document text, headings and table values. Pictures and detailed formatting may be omitted.
+- [PowerPoint to ODP](https://pdfwithlove.in/tools/pptx2odp/): Convert PowerPoint titles and slide text into an OpenDocument presentation. Input: PPTX. Rebuild slides with titles and text in a simple layout. Media, charts, themes and animations are omitted.
+- [ODP to PowerPoint](https://pdfwithlove.in/tools/odp2pptx/): Move ODP slide titles and text into a simple PowerPoint presentation. Input: ODP. Rebuild slides with titles and text in a simple layout. Media, charts, themes and animations are omitted.
+- [Excel to ODS](https://pdfwithlove.in/tools/xlsx2ods/): Save the first Excel sheet as an ODS spreadsheet for LibreOffice. Input: XLSX. Convert first-sheet values. Recalculate formulas first. Formatting and charts are omitted.
+- [ODS to Excel](https://pdfwithlove.in/tools/ods2xlsx/): Convert values from the first OpenDocument sheet to an Excel workbook. Input: ODS. Convert first-sheet values. Recalculate formulas first. Formatting and charts are omitted.
+- [Word to RTF](https://pdfwithlove.in/tools/docx2rtf/): Export Word text and table values in Rich Text Format. Input: DOCX. Convert document text, headings and table values. Pictures and detailed formatting may be omitted.
+- [ODT to PDF](https://pdfwithlove.in/tools/odt2pdf/): Make a PDF from OpenDocument headings, paragraphs and table values. Input: ODT. Convert document text, headings and table values. Pictures and detailed formatting may be omitted.
+- [ODP to PDF](https://pdfwithlove.in/tools/odp2pdf/): Turn titles and text from an ODP presentation into simple PDF pages. Input: ODP. Rebuild slides with titles and text in a simple layout. Media, charts, themes and animations are omitted.
+- [ODS to PDF](https://pdfwithlove.in/tools/ods2pdf/): Print the first sheet of an ODS spreadsheet to PDF. Input: ODS. Convert first-sheet values. Recalculate formulas first. Formatting and charts are omitted.
+- [PDF to Word](https://pdfwithlove.in/tools/pdfdoc/): Convert PDF text to editable Word paragraphs or keep page layouts as images. Input: PDF. Choose editable paragraphs for text or insert a picture of each page for layout fidelity.
+- [PDF to PowerPoint](https://pdfwithlove.in/tools/pdfppt/): Create PowerPoint slides from PDF page images or an editable text outline. Input: PDF. Fit pictures of each page to slides, or create an editable outline from text. Uses the first page ratio.
+- [PDF tables to Excel](https://pdfwithlove.in/tools/pdfxls/): Detect rows and columns in selectable PDF text and save tables to Excel. Input: PDF. Find aligned rows and columns in selectable PDF text. Exports detected tables as separate worksheets. Check the result before using the data.
+- [PDF to text](https://pdfwithlove.in/tools/pdftxt/): Extract selectable words from a PDF and download them as plain text. Input: PDF. Read the text layer in approximate reading order. Scans need OCR first.
+- [Extract PDF images](https://pdfwithlove.in/tools/pdfimgs/): Save embedded pictures from a PDF as individual PNG images. Input: PDF. Extract embedded raster pictures as PNG files. Vectors and page backgrounds may not be separate pictures.
+- [PDF to PNG, JPG or WebP](https://pdfwithlove.in/tools/pdfpics/): Convert complete PDF pages to JPG, PNG or WebP images. Input: PDF. Render all PDF pages to PNG, JPG or WebP files in a ZIP archive.
+- [Images to PDF](https://pdfwithlove.in/tools/imgpdf/): Convert JPG and PNG images to PDF. Arrange photos in order and save one image per page. Input: JPG, JPEG, PNG, WEBP, BMP. Fit each image to a page in list order. Alpha is composited on white.
+- [Scan to PDF](https://pdfwithlove.in/tools/scanpdf/): Scan documents with your camera or gallery. Rotate, reorder and save photos as one color or black-and-white PDF. Input: JPG, JPEG, PNG, WEBP, BMP. Use your camera or choose photos. Rotate and arrange up to 30 pages, then create one PDF on your device.
+- [Text to PDF](https://pdfwithlove.in/tools/txtpdf/): Format a UTF-8 text file as a printable PDF on A4 pages. Input: TXT, MD. Lay out UTF-8 text on multiple A4 pages. Markdown syntax stays literal.
+- [Text to Word](https://pdfwithlove.in/tools/txtdoc/): Turn each line of a plain text file into an editable Word paragraph. Input: TXT, MD. Convert each line to a Word paragraph.
+- [Outline to slides](https://pdfwithlove.in/tools/txtppt/): Convert a text outline into slides with titles and supporting points. Input: TXT, MD. Separate slides with blank lines. Each first line becomes a title, followed by body text.
+- [Word to text](https://pdfwithlove.in/tools/doctxt/): Extract Word paragraphs and table text in reading order. Input: DOCX. Export body paragraphs and table text in document order.
+- [PowerPoint to text](https://pdfwithlove.in/tools/ppttxt/): Copy PowerPoint text from slides, grouped text boxes and table cells. Input: PPTX. Extract slide text, including grouped text boxes and table cells.
+- [Extract Office media](https://pdfwithlove.in/tools/docimgs/): Download embedded photos, MP3s and MP4s from Office documents as a ZIP. Input: DOCX, PPTX, XLSX. Save common embedded images, MP3 and MP4 media to a ZIP.
+- [Scan to text](https://pdfwithlove.in/tools/ocr/): Extract printed English text from images and scanned PDFs with OCR. Read up to 15 PDF pages at a time. Input: JPG, JPEG, PNG, WEBP, BMP, PDF. Read printed English in an image or up to 15 PDF pages. Check the result for mistakes.
+- [Scan to searchable PDF](https://pdfwithlove.in/tools/searchpdf/): Convert a photo or scanned PDF to a searchable PDF with an English OCR text layer. Input: JPG, JPEG, PNG, WEBP, BMP, PDF. Create a searchable English scan from an image or up to 15 PDF pages. Review OCR accuracy.
+- [PDF to HTML](https://pdfwithlove.in/tools/pdfhtml/): Convert PDF pages into an offline HTML file as pictures or readable text. Input: PDF. Save an offline web page. Use page images to preserve layout, or reflow selectable text for reading.
+- [HTML to PDF](https://pdfwithlove.in/tools/htmlpdf/): Save local HTML text, tables and embedded PNG or JPG images as a PDF. Input: HTML, HTM. Convert local HTML headings, paragraphs, lists, tables and embedded PNG or JPEG images. Scripts, CSS and external resources are skipped.
+- [HTML to text](https://pdfwithlove.in/tools/htmltext/): Extract readable text, lists and table rows from HTML without scripts or styles. Input: HTML, HTM. Extract plain text from HTML, keeping headings, list items and table rows. Scripts and styles are excluded.
+- [HTML to Word](https://pdfwithlove.in/tools/htmlword/): Turn HTML headings and text into an editable Word document. Input: HTML, HTM. Make an editable DOCX from headings and text. Table rows become tab-separated lines. CSS and images are omitted.
+- [Text to HTML](https://pdfwithlove.in/tools/texthtml/): Convert plain text to a standalone HTML page with line breaks preserved. Input: TXT, MD. Create a standalone UTF-8 page with line breaks preserved. HTML and Markdown in the input remain literal text.
+- [Markdown to PDF](https://pdfwithlove.in/tools/markdown-to-pdf/): Turn Markdown headings, lists, text and link addresses into a printable PDF.
+- [EPUB to PDF](https://pdfwithlove.in/tools/epub-to-pdf/): Print the text of unprotected EPUB chapters in reading order. Illustrations are omitted. Input: EPUB.
+
+## [Word document tools](https://pdfwithlove.in/tools/category/word/)
+
+- [Word editor](https://pdfwithlove.in/tools/docedit/): Edit existing Word paragraphs and table cells. Change text size, font and color. Input: DOCX. Change text, font, size and color in body paragraphs and table cells.
+- [Create Word document](https://pdfwithlove.in/tools/newdoc/): Create a DOCX file from a title and editable paragraphs. Start a document with a title and editable paragraphs.
+- [Replace Word text](https://pdfwithlove.in/tools/docfind/): Find and replace case-sensitive text in Word paragraphs and tables. Input: DOCX. Replace case-sensitive matches within individual body text runs, including tables.
+- [Restyle Word text](https://pdfwithlove.in/tools/docfont/): Apply one font and size across the body of a Word document. Input: DOCX. Apply a consistent font and size to body text runs.
+- [Word header and footer](https://pdfwithlove.in/tools/dochead/): Set default header and footer text across Word document sections. Input: DOCX. Set default header and footer text across sections. First-page and even-page overrides may remain.
+- [Set Word margins](https://pdfwithlove.in/tools/docmargin/): Set top, bottom, left and right margins across all Word sections. Input: DOCX. Adjust all four margins across every section.
+- [Clean Word spacing](https://pdfwithlove.in/tools/docclean/): Remove repeated spaces and adjust paragraph spacing in a Word file. Input: DOCX. Collapse repeated spaces in body runs and set paragraph spacing.
+- [Word tables to CSV](https://pdfwithlove.in/tools/doctables/): Extract Word tables into separate CSV files and download one ZIP. Input: DOCX. Save each Word table as CSV inside a ZIP.
+- [Export Word outline](https://pdfwithlove.in/tools/docoutline/): Turn Word heading styles into a Markdown document outline. Input: DOCX. Build a Markdown outline from built-in Heading styles.
+- [Append Word section](https://pdfwithlove.in/tools/docappend/): Append a heading and paragraphs on a new page in a Word file. Input: DOCX. Insert a page break, heading and paragraphs at the end.
+- [Mail merge letters](https://pdfwithlove.in/tools/docletter/): Combine a DOCX template with CSV rows to create personalized letters. Input: DOCX, CSV. Choose a DOCX then a CSV. Replace {{column}} placeholders within runs and export one DOCX per row.
+- [Photo report](https://pdfwithlove.in/tools/docpic/): Build a Word photo report with one captioned image per page. Input: JPG, JPEG, PNG, WEBP, BMP. Create a Word report with a caption and a fitted picture on each page.
+- [Word viewer](https://pdfwithlove.in/tools/docxview/): Read Word DOCX files locally with formatted headings, tables, search and copy. Input: DOCX. Read Word documents locally with formatted headings, tables, zoom, text search and copy.
+
+## [PowerPoint tools](https://pdfwithlove.in/tools/category/powerpoint/)
+
+- [PowerPoint editor](https://pdfwithlove.in/tools/pptedit/): Edit PowerPoint slide text and fonts while keeping the original slide size. Input: PPTX. Edit slide text and formatting while keeping slide dimensions.
+- [Create presentation](https://pdfwithlove.in/tools/newppt/): Make a PowerPoint deck from a title and supporting lines for each slide. Write a title and supporting lines for each slide. Use a blank line between slides.
+- [Replace slide text](https://pdfwithlove.in/tools/pptfind/): Find and replace matching text across PowerPoint slides. Input: PPTX. Replace case-sensitive matches within text runs on all slides.
+- [Select and order slides](https://pdfwithlove.in/tools/pptpick/): Choose which slides appear and arrange the order of a presentation. Input: PPTX. Set the visible order of slides. Unused slide data can remain in the file.
+- [Split presentation](https://pdfwithlove.in/tools/pptsplit/): Split a PowerPoint deck into separate presentations, one per slide. Input: PPTX. Create one presentation for each slide. Shared assets may remain in the package.
+- [Number slides](https://pdfwithlove.in/tools/pptpage/): Add editable slide numbers to the bottom right of a PowerPoint deck. Input: PPTX. Place an editable number at the bottom right of each slide.
+- [Label slides](https://pdfwithlove.in/tools/ppttag/): Add an editable footer label to each PowerPoint slide. Input: PPTX. Add an editable footer label to each slide.
+- [Speaker notes to text](https://pdfwithlove.in/tools/pptnotes/): Extract PowerPoint speaker notes by slide number into a text file. Input: PPTX. Export the speaker notes by slide number.
+- [Clear speaker notes](https://pdfwithlove.in/tools/pptclear/): Clear the speaker note text across your presentation. Input: PPTX. Remove speaker note body text. Other notes-page objects are preserved.
+- [Slides to Word handout](https://pdfwithlove.in/tools/pptword/): Create a Word handout with slide headings, text and presenter notes. Input: PPTX. Create an editable Word outline with slide headings, text and notes.
+- [Photo slide deck](https://pdfwithlove.in/tools/pptphoto/): Make a PowerPoint photo deck with one fitted picture on each slide. Input: JPG, JPEG, PNG, WEBP, BMP. Fit each picture on a separate slide without stretching.
+- [Slide background](https://pdfwithlove.in/tools/pptbg/): Set a solid slide background color behind existing PowerPoint shapes. Input: PPTX. Set a solid slide background color, leaving foreground shapes alone.
+- [Append a slide](https://pdfwithlove.in/tools/pptadd/): Add a final PowerPoint slide with an editable title and body. Input: PPTX. Add an editable title and body to the end of a deck.
+- [PowerPoint viewer](https://pdfwithlove.in/tools/pptview/): View PowerPoint PPTX slides locally with thumbnails, zoom, text search and copy. Input: PPTX. View PowerPoint slides on your device with slide thumbnails, zoom, text search and copy.
+
+## [Excel and spreadsheet tools](https://pdfwithlove.in/tools/category/spreadsheets/)
+
+- [Excel cell editor](https://pdfwithlove.in/tools/sheetedit/): Edit Excel values across worksheets and save a new XLSX workbook. Input: XLSX. Click a cell to edit non-formula values across worksheets. Recalculate dependent formulas in Excel after exporting.
+- [CSV to Excel](https://pdfwithlove.in/tools/csvxls/): Convert UTF-8 CSV data to an Excel worksheet with text values preserved. Input: CSV. Create a formatted worksheet from UTF-8 CSV with text values preserved.
+- [Excel to CSV](https://pdfwithlove.in/tools/xlscsv/): Save values from the first Excel worksheet as a CSV file. Input: XLSX. Save first-sheet cached values. Recalculate formulas in Excel before export.
+- [JSON to Excel](https://pdfwithlove.in/tools/jsonxls/): Convert a JSON array of objects to an Excel table with nested values as text. Input: JSON. Use a JSON array of objects as a table. Nested values become JSON text.
+- [Table to JSON](https://pdfwithlove.in/tools/tojson/): Make a JSON array from table rows using column headings as field names. Input: CSV, XLSX. Use row one as field names for a JSON array.
+- [Merge tables](https://pdfwithlove.in/tools/joinrows/): Combine tables that share identical headers into one set of rows. Input: CSV, XLSX. Stack first-sheet values when headers match exactly.
+- [Remove duplicate rows](https://pdfwithlove.in/tools/dedup/): Remove duplicate spreadsheet rows and keep the first copy of each. Input: CSV, XLSX. Keep the first occurrence of identical rows as values.
+- [Clean cells](https://pdfwithlove.in/tools/clean/): Trim extra spaces and normalize line breaks in spreadsheet cells. Input: CSV, XLSX. Trim spaces and normalize line breaks in text cells. Export as values.
+- [Sort table](https://pdfwithlove.in/tools/sort/): Sort spreadsheet rows by a column with numeric ordering for numbers. Input: CSV, XLSX. Sort first-sheet values by a column, with numeric ordering for numbers.
+- [Filter table](https://pdfwithlove.in/tools/filter/): Filter table rows by a keyword in a chosen column, ignoring case. Input: CSV, XLSX. Keep rows containing a case-insensitive keyword in one column.
+- [Transpose table](https://pdfwithlove.in/tools/transpose/): Swap spreadsheet rows and columns, including the headers. Input: CSV, XLSX. Swap the rows and columns of the first sheet, including headers.
+- [Column statistics](https://pdfwithlove.in/tools/stats/): Calculate mean, median, range and standard deviation for a numeric column. Input: CSV, XLSX. Calculate count, mean, median, minimum, maximum and population standard deviation for a numeric column.
+- [Group and total](https://pdfwithlove.in/tools/group/): Group rows by label and add the corresponding numbers in another column. Input: CSV, XLSX. Sum numeric values by the labels in another column.
+- [Split table](https://pdfwithlove.in/tools/splitrows/): Divide a table into separate CSV files by the values in one column. Input: CSV, XLSX. Save separate CSV files for each unique group in a column.
+- [Formula inventory](https://pdfwithlove.in/tools/formulas/): List Excel formulas with sheet names and cell addresses without running them. Input: XLSX. List sheet names, addresses and formula strings without evaluating formulas.
+- [Excel viewer](https://pdfwithlove.in/tools/xlsxview/): Inspect Excel XLSX workbooks locally across sheets with zoom, search and copy. Input: XLSX. Inspect Excel workbooks locally across worksheets with zoom, cell search and copy.
+
+## [Image and photo tools](https://pdfwithlove.in/tools/category/images/)
+
+- [Resize image](https://pdfwithlove.in/tools/imgsize/): Resize an image to exact dimensions or fit it inside a bounding box. Input: JPG, JPEG, PNG, WEBP, BMP. Fit inside a box or use exact dimensions.
+- [Crop image](https://pdfwithlove.in/tools/imgcrop/): Crop the center of a photo to your preferred aspect ratio. Input: JPG, JPEG, PNG, WEBP, BMP. Crop from the center to an aspect ratio.
+- [Convert image](https://pdfwithlove.in/tools/imgformat/): Convert a still image to a different file format in your browser. Input: JPG, JPEG, PNG, WEBP, BMP, AVIF, GIF. Convert JPG, PNG, BMP, WebP, AVIF or the first GIF frame to PNG, JPG or WebP in supported browsers.
+- [Rotate image](https://pdfwithlove.in/tools/imgturn/): Rotate a picture clockwise without cutting off the edges. Input: JPG, JPEG, PNG, WEBP, BMP. Rotate clockwise without clipping.
+- [Flip image](https://pdfwithlove.in/tools/mirror/): Mirror a picture horizontally or flip it vertically. Input: JPG, JPEG, PNG, WEBP, BMP. Reflect horizontally or vertically.
+- [Replace transparency](https://pdfwithlove.in/tools/bg/): Replace transparent pixels in an image with a solid color. Input: JPG, JPEG, PNG, WEBP, BMP. Flatten transparent areas onto a custom solid color.
+- [Add canvas border](https://pdfwithlove.in/tools/imgpad/): Frame a photo by adding a solid border on all four sides. Input: JPG, JPEG, PNG, WEBP, BMP. Extend all sides with a solid frame.
+- [Clean document scan](https://pdfwithlove.in/tools/scan/): Improve contrast and turn a document scan into a black-and-white image. Input: JPG, JPEG, PNG, WEBP, BMP. Boost contrast and apply a threshold for black-and-white print.
+- [Adjust exposure](https://pdfwithlove.in/tools/contrast/): Adjust image brightness and contrast by percentage. Input: JPG, JPEG, PNG, WEBP, BMP. Set brightness and contrast as percentages.
+- [Sharpen image](https://pdfwithlove.in/tools/sharp/): Sharpen a picture by increasing contrast around edges. Input: JPG, JPEG, PNG, WEBP, BMP. Increase local contrast along image edges.
+- [Set print DPI](https://pdfwithlove.in/tools/imgdpi/): Change PNG print resolution without resizing the image pixels. Input: JPG, JPEG, PNG, WEBP, BMP. Write new PNG print resolution while keeping pixel dimensions.
+- [Inspect image](https://pdfwithlove.in/tools/imgmeta/): Find the dimensions, aspect ratio, format and file size of a picture. Input: JPG, JPEG, PNG, WEBP, BMP. Check the image dimensions, format, file size and aspect ratio.
+- [Photo contact sheet](https://pdfwithlove.in/tools/contact/): Arrange photo thumbnails in a printable contact sheet. Input: JPG, JPEG, PNG, WEBP, BMP. Lay out image thumbnails in a printable grid.
+- [Batch resize pictures](https://pdfwithlove.in/tools/batch/): Resize multiple pictures together and download a ZIP of PNG files. Input: JPG, JPEG, PNG, WEBP, BMP. Fit images within the selected box and save as a ZIP of PNGs.
+- [Compare images](https://pdfwithlove.in/tools/imgdiff/): Compare two images pixel by pixel and see where they differ. Input: JPG, JPEG, PNG, WEBP, BMP. Create an absolute pixel difference map. Identical areas are black.
+- [Grayscale image](https://pdfwithlove.in/tools/grayscale-image/): Turn color photos into grayscale using perceived brightness. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Sepia filter](https://pdfwithlove.in/tools/sepia-filter/): Add a warm brown photographic tone to a picture. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Invert colors](https://pdfwithlove.in/tools/invert-image/): Create a photographic negative while keeping transparent areas. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Black and white threshold](https://pdfwithlove.in/tools/threshold-image/): Convert pixels to black or white at a brightness cutoff. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Posterize image](https://pdfwithlove.in/tools/posterize-image/): Limit the number of brightness levels in each color channel. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Solarize image](https://pdfwithlove.in/tools/solarize-image/): Invert only pixels brighter than your chosen threshold. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Gamma correction](https://pdfwithlove.in/tools/gamma-correction/): Adjust midtones using a custom gamma percentage. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Film grain](https://pdfwithlove.in/tools/film-grain/): Add random monochrome grain with adjustable intensity. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Duotone photo](https://pdfwithlove.in/tools/duotone-generator/): Map shadows and highlights to two colors of your choice. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Colorize photo](https://pdfwithlove.in/tools/colorize-image/): Tint the grayscale intensity of an image using a chosen hue. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Remove white background](https://pdfwithlove.in/tools/remove-white-background/): Make white and near-white pixels transparent in a PNG copy. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Green screen remover](https://pdfwithlove.in/tools/green-screen-remover/): Key out green pixels that exceed red and blue by the chosen tolerance. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Remove a solid background](https://pdfwithlove.in/tools/remove-background/): Make pixels near a chosen background color transparent. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Edge detection](https://pdfwithlove.in/tools/edge-detection/): Create a PNG with a edge detection effect using neighboring pixel brightness. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Emboss image](https://pdfwithlove.in/tools/emboss-image/): Create a PNG with a emboss image effect using neighboring pixel brightness. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Photo to sketch](https://pdfwithlove.in/tools/photo-to-sketch/): Create a PNG with a photo to sketch effect using neighboring pixel brightness. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Blur image](https://pdfwithlove.in/tools/blur-image/): Adjust the blur image effect and export a PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Hue shift](https://pdfwithlove.in/tools/hue-shift/): Adjust the hue shift effect and export a PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Vignette effect](https://pdfwithlove.in/tools/vignette-effect/): Darken the outer edges of a photo with a radial fade. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Redact image area](https://pdfwithlove.in/tools/image-redact/): Replace a selected rectangle with solid color in a flattened PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Pixelate image area](https://pdfwithlove.in/tools/image-pixelate/): Make a block pattern in a rectangle. Use solid redaction for sensitive details. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Circle crop](https://pdfwithlove.in/tools/circle-crop/): Crop a centered circle with a transparent background. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Rounded corners](https://pdfwithlove.in/tools/rounded-corners/): Round photo corners and export a transparent PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Watermark image](https://pdfwithlove.in/tools/image-watermark/): Add a translucent diagonal text watermark and export a PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Meme generator](https://pdfwithlove.in/tools/meme-generator/): Add outlined top and bottom text and export a PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Add photo caption](https://pdfwithlove.in/tools/add-caption/): Add a caption in a new strip below the picture and export a PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Add text to image](https://pdfwithlove.in/tools/add-text-to-image/): Add a label at a custom position and export a PNG. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Image to ASCII](https://pdfwithlove.in/tools/image-to-ascii/): Map a photo to a grid of characters ordered by brightness. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Extract image palette](https://pdfwithlove.in/tools/image-palette/): Sample a photo to find its most frequent groups of colors as HEX values. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Split image into tiles](https://pdfwithlove.in/tools/image-split/): Cut a picture into an ordered grid and download all tiles together. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [PNG favicon set](https://pdfwithlove.in/tools/favicon-generator/): Export square PNGs at 16, 32, 48, 96 pixels as one ZIP. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [App icon generator](https://pdfwithlove.in/tools/app-icon-generator/): Export square PNGs at 48, 72, 96, 128, 144, 152, 180, 192, 256, 384, 512, 1024 pixels as one ZIP. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Discord emote and sticker](https://pdfwithlove.in/tools/discord-emote-sticker-maker/): Export square PNGs at 128, 320 pixels as one ZIP. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Stitch images vertically](https://pdfwithlove.in/tools/screenshot-stitch-vertical/): Combine pictures top to bottom in file order at original resolution. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Stitch images horizontally](https://pdfwithlove.in/tools/screenshot-stitch-horizontal/): Combine pictures side by side in file order at original resolution. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Passport photo grid](https://pdfwithlove.in/tools/passport-photo-grid-maker/): Arrange photos on a 6 × 4 inch print sheet at 300 pixels per inch. Print at actual size. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Batch convert images](https://pdfwithlove.in/tools/batch-convert/): Export a folder of pictures as JPG, PNG or WebP in one ZIP. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Batch compress images](https://pdfwithlove.in/tools/batch-compress/): Encode images together with one JPEG quality setting and a white background. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Batch rotate images](https://pdfwithlove.in/tools/batch-rotate/): Rotate all selected pictures clockwise and save the PNG copies together. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Batch crop images](https://pdfwithlove.in/tools/batch-crop/): Crop each image to the same centered aspect ratio without stretching. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Sprite sheet generator](https://pdfwithlove.in/tools/sprite-sheet-generator/): Place images into equal square cells in one PNG sprite sheet. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Pixel art maker](https://pdfwithlove.in/tools/pixel-art-maker/): Resample a photo into large blocks of color with sharp edges. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Halftone image](https://pdfwithlove.in/tools/halftone-generator/): Draw black dots whose size follows the lightness of the original picture. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Animated GIF maker](https://pdfwithlove.in/tools/gif-maker/): Turn a sequence of photos into a looping GIF with a shared frame size. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Image to ICO](https://pdfwithlove.in/tools/image-to-ico/): Create a square Windows icon with one embedded PNG size. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Pick a pixel color](https://pdfwithlove.in/tools/color-extractor/): Read the exact RGBA and HEX value at a pixel, starting at the top left. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Photo editor](https://pdfwithlove.in/tools/photo-editor/): Apply brightness, contrast, saturation, grayscale and rotation together. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Browser mockup](https://pdfwithlove.in/tools/browser-mockup/): Wrap a screenshot in a browser mockup and choose the backdrop color. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [macOS window frame](https://pdfwithlove.in/tools/macos-window-frame/): Wrap a screenshot in a macos window frame and choose the backdrop color. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Windows frame](https://pdfwithlove.in/tools/windows-window-frame/): Wrap a screenshot in a windows frame and choose the backdrop color. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Phone mockup](https://pdfwithlove.in/tools/phone-mockup/): Wrap a screenshot in a phone mockup and choose the backdrop color. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Laptop mockup](https://pdfwithlove.in/tools/laptop-mockup/): Wrap a screenshot in a laptop mockup and choose the backdrop color. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Signature image cleanup](https://pdfwithlove.in/tools/signature-extractor/): Convert dark handwritten ink on white paper to a transparent PNG. Use your own signature. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Sticker image pack](https://pdfwithlove.in/tools/line-telegram-sticker-pack/): Prepare transparent 370 × 320 and 512 × 512 PNG canvases in a ZIP archive. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Image viewer](https://pdfwithlove.in/tools/image-viewer/): Inspect a picture and zoom using a percentage scale. Export the displayed PNG copy. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Transform image](https://pdfwithlove.in/tools/image-transform/): Rotate and reflect an image in one pass. The bounding box expands to fit the result. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+
+## [Study and office tools](https://pdfwithlove.in/tools/category/study-office/)
+
+- [Word and reading count](https://pdfwithlove.in/tools/count/): Count words and estimate reading time at your preferred pace. Estimate reading time using your own words-per-minute rate. Words are separated by whitespace.
+- [Keyword frequency](https://pdfwithlove.in/tools/freq/): Rank the most common words in your text regardless of capitalization. Rank the most frequent words, ignoring case and punctuation.
+- [Make flashcards](https://pdfwithlove.in/tools/cards/): Turn question and answer pairs into a two-column flashcard deck. Enter one question | answer pair per line. Export a two-column study deck.
+- [Build a practice test](https://pdfwithlove.in/tools/exam/): Create a numbered practice test with a separate answer key from CSV rows. Input: CSV. Choose CSV rows with Question and Answer headers. Get a numbered paper and a separate answer key.
+- [Weighted grades](https://pdfwithlove.in/tools/average/): Calculate a weighted grade from percentages and assignment weights. Enter score percentage and weight on each line. Weights are normalized by their sum.
+- [Attendance planner](https://pdfwithlove.in/tools/attendance/): Find how many consecutive classes you need to reach an attendance goal. Find how many consecutive classes are needed to reach a target. Assumes one count per class.
+- [Revision schedule](https://pdfwithlove.in/tools/plan/): Spread revision topics across calendar dates to make a study plan. Distribute one topic per line across calendar dates, cycling through topics on extra days.
+- [Meeting action tracker](https://pdfwithlove.in/tools/minutes/): Turn meeting tasks, owners and deadlines into an Excel action tracker. Turn owner | task | due date lines into an Excel follow-up sheet.
+- [Clean pasted text](https://pdfwithlove.in/tools/textclean/): Remove blank lines, normalize characters and tidy repeated spaces in text. Normalize Unicode, collapse repeated spaces and remove blank lines.
+- [Unique lines](https://pdfwithlove.in/tools/unique/): Remove duplicate lines of text while ignoring capitalization. Keep the first copy of each non-empty line, ignoring case.
+- [Sort references](https://pdfwithlove.in/tools/references/): Sort citations alphabetically without changing the wording. Sort one citation per line alphabetically without changing its wording.
+- [Printable checklist](https://pdfwithlove.in/tools/checklist/): Make an editable Word checklist from a list of tasks. Build an editable Word checklist with one task per line.
+- [Resume bullet review](https://pdfwithlove.in/tools/resume-bullet-scorer/): Check each bullet for an opening action verb, a measurable result and length.
+- [Resume keyword checker](https://pdfwithlove.in/tools/ats-resume-checker/): Compare resume text with job keywords. The result shows term matches only.
+- [Cover letter word audit](https://pdfwithlove.in/tools/cover-letter-word-audit/): Check word count, paragraph lengths and repeated terms in a cover letter.
+- [Stopwatch](https://pdfwithlove.in/tools/stopwatch/): Start, pause and reset a stopwatch. Save the standalone timer as an HTML file.
+- [Timer](https://pdfwithlove.in/tools/timer/): Set minutes and seconds, then start a timer in this tab or save it for offline use.
+- [Pomodoro timer](https://pdfwithlove.in/tools/pomodoro-timer/): Alternate focus sessions with timed breaks. The timer stays in your tab.
+- [Countdown to a date](https://pdfwithlove.in/tools/countdown-timer/): Count the time left until a date and time in your local time zone.
+- [Keyboard tester](https://pdfwithlove.in/tools/keyboard-tester/): Focus the test pad and press a key to see its name and code. No history is kept.
+
+## [Video and audio tools](https://pdfwithlove.in/tools/category/media/)
+
+- [Video thumbnail](https://pdfwithlove.in/tools/frame/): Save a frame from a local video at a timestamp you choose. Input: MP4, WEBM, MOV, M4V.
+- [Trim video](https://pdfwithlove.in/tools/clip/): Cut a clip from a video and record it in real time as WebM. Input: MP4, WEBM, MOV, M4V.
+- [Mute video](https://pdfwithlove.in/tools/mute/): Remove the audio track and export a silent WebM in real time. Input: MP4, WEBM, MOV, M4V.
+- [Resize video](https://pdfwithlove.in/tools/scalevideo/): Reduce video height without stretching the picture. Export WebM in real time. Input: MP4, WEBM, MOV, M4V.
+- [Extract audio to WAV](https://pdfwithlove.in/tools/towav/): Save the audio from a browser-supported video or sound file as PCM WAV. Input: WAV, MP3, OGG, M4A, AAC, FLAC, MP4, WEBM, MOV, M4V.
+- [Trim audio](https://pdfwithlove.in/tools/cutwav/): Select start and end times to save part of a recording as WAV. Input: WAV, MP3, OGG, M4A, AAC, FLAC, MP4, WEBM, MOV, M4V.
+- [Reverse audio](https://pdfwithlove.in/tools/reversewav/): Play a sound backwards and save it as a WAV file. Input: WAV, MP3, OGG, M4A, AAC, FLAC, MP4, WEBM, MOV, M4V.
+- [Audio volume changer](https://pdfwithlove.in/tools/gainwav/): Adjust volume by percentage and limit peaks in your exported WAV. Input: WAV, MP3, OGG, M4A, AAC, FLAC, MP4, WEBM, MOV, M4V.
+- [SRT subtitle shifter](https://pdfwithlove.in/tools/srt-vtt-subtitle-shifter/): Shift all SRT cues by a positive or negative number of seconds. Text and cue order stay intact.
+- [WebVTT subtitle shifter](https://pdfwithlove.in/tools/vtt-shifter/): Shift all VTT cues by a positive or negative number of seconds. Text and cue order stay intact.
+- [Video inspector](https://pdfwithlove.in/tools/video-inspector/): Check the native dimensions, duration and file size of a local video. Input: MP4, WEBM, MOV.
+- [Audio inspector](https://pdfwithlove.in/tools/audio-inspector/): Read channel count, duration and peak level after decoding at 44.1 kHz. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Audio waveform](https://pdfwithlove.in/tools/audio-waveform/): Draw the first channel as a PNG waveform for a local sound file. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Audio fade](https://pdfwithlove.in/tools/audio-fade/): Gradually fade in the start and fade out the end of your audio. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Normalize audio](https://pdfwithlove.in/tools/normalize-audio/): Scale all channels together to a chosen percentage of peak volume. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Audio to mono](https://pdfwithlove.in/tools/stereo-to-mono/): Average all channels of a sound file into one WAV channel. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Audio speed](https://pdfwithlove.in/tools/audio-speed/): Change duration and pitch together by resampling a sound file. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Trim audio silence](https://pdfwithlove.in/tools/remove-silence/): Remove quiet sections at the start and end using a volume threshold. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Join audio tracks](https://pdfwithlove.in/tools/audio-joiner/): Combine sound files in the chosen order into one stereo WAV. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+- [Rotate video](https://pdfwithlove.in/tools/video-rotate/): Turn a video clockwise and record a WebM copy in your browser. Input: MP4, WEBM, MOV, M4V.
+- [Video speed](https://pdfwithlove.in/tools/video-speed/): Change playback speed and export a real-time WebM recording. Input: MP4, WEBM, MOV, M4V.
+- [Crop video](https://pdfwithlove.in/tools/video-crop/): Keep a selected rectangle of the frame and export a WebM copy. Input: MP4, WEBM, MOV, M4V.
+- [Compress video](https://pdfwithlove.in/tools/video-compress/): Set an approximate video bitrate for a WebM export. File size depends on the original encoding. Input: MP4, WEBM, MOV, M4V.
+- [Video to WebM](https://pdfwithlove.in/tools/video-converter/): Convert a browser-playable video into WebM in real time, with audio when available. Input: MP4, WEBM, MOV, M4V.
+- [Video to GIF](https://pdfwithlove.in/tools/video-to-gif/): Create a looping GIF from up to five seconds of local video. Audio is omitted. Input: MP4, WEBM, MOV, M4V.
+- [Extract GIF frames](https://pdfwithlove.in/tools/gif-frames/): Decode each animation frame into a PNG file with a browser that supports ImageDecoder. Input: GIF.
+- [Audio spectrogram](https://pdfwithlove.in/tools/audio-spectrogram/): Visualize frequency and time for the first channel of a sound recording. Input: WAV, MP3, M4A, FLAC, OGG, AAC, WEBM, MP4.
+
+## [Developer tools](https://pdfwithlove.in/tools/category/developer/)
+
+- [JSON formatter](https://pdfwithlove.in/tools/jsonformat/): Indent JSON objects and arrays using spaces or tabs.
+- [JSON minifier](https://pdfwithlove.in/tools/jsonmin/): Remove extra whitespace in JSON while preserving strings and numbers.
+- [JSON validator](https://pdfwithlove.in/tools/jsoncheck/): Check JSON syntax and locate parsing errors.
+- [JSON to CSV](https://pdfwithlove.in/tools/jsoncsv/): Convert a JSON array of objects to a CSV with headers and quoted fields.
+- [CSV to JSON](https://pdfwithlove.in/tools/csvjson/): Read comma-separated rows with headers as an array of JSON records.
+- [JSON Lines converter](https://pdfwithlove.in/tools/jsonlines/): Convert a JSON array to newline-delimited JSON or read JSON Lines into an array.
+- [JavaScript formatter](https://pdfwithlove.in/tools/jsformat/): Reformat JavaScript source without running it.
+- [CSS formatter](https://pdfwithlove.in/tools/cssformat/): Indent CSS selectors, properties and media queries.
+- [HTML formatter](https://pdfwithlove.in/tools/htmlformat/): Indent HTML markup as plain text without rendering it.
+- [XML validator](https://pdfwithlove.in/tools/xmlcheck/): Check whether XML is well formed and identify the root element.
+- [Base64 text converter](https://pdfwithlove.in/tools/base64/): Encode UTF-8 text as Base64 or decode it back to readable text.
+- [URL encoder and decoder](https://pdfwithlove.in/tools/urlcode/): Percent-encode a URL component or decode percent escapes.
+- [URL parser](https://pdfwithlove.in/tools/urlparts/): Inspect a web address, path, fragment and repeated query parameters.
+- [HTML entity converter](https://pdfwithlove.in/tools/entities/): Escape special HTML characters or decode named and numeric entities.
+- [UUID generator](https://pdfwithlove.in/tools/uuid/): Generate random version 4 UUIDs, one identifier on each line.
+- [Unix timestamp converter](https://pdfwithlove.in/tools/timestamp/): Convert Unix seconds, milliseconds or ISO dates to UTC and local time.
+- [Number base converter](https://pdfwithlove.in/tools/radix/): Convert integers between binary, octal, decimal and hexadecimal.
+- [Color converter](https://pdfwithlove.in/tools/colorcode/): Convert a HEX color to RGB and HSL values for CSS.
+- [URL slug generator](https://pdfwithlove.in/tools/slug/): Build readable lowercase slugs from page titles, including Unicode text.
+- [Text case converter](https://pdfwithlove.in/tools/caseconvert/): Convert a phrase to camelCase, PascalCase, snake_case, kebab-case or capitals.
+- [Line comparison](https://pdfwithlove.in/tools/textdiff/): Compare two texts by line number and list changed lines.
+- [Unicode code points](https://pdfwithlove.in/tools/unicode/): Inspect characters as Unicode code points or restore text from U+ values.
+- [UTF-8 hex converter](https://pdfwithlove.in/tools/hextext/): Convert Unicode text to hexadecimal bytes and decode UTF-8 hex.
+- [JSON string escaper](https://pdfwithlove.in/tools/jsonescape/): Quote text for a JSON string or unescape a quoted string.
+- [Line sorter](https://pdfwithlove.in/tools/sortlines/): Sort lines alphabetically or numerically, in either direction.
+- [File to data URL](https://pdfwithlove.in/tools/filedata/): Encode a local image, PDF or text file as a Base64 data URL. Input: PNG, JPG, JPEG, WEBP, PDF, TXT, JSON, CSV.
+- [UTM cleaner](https://pdfwithlove.in/tools/utm-cleaner/): Remove UTM campaign parameters while keeping other filters.
+- [Clean tracking links](https://pdfwithlove.in/tools/url-cleaner/): Remove known ad click IDs and campaign parameters from URLs.
+- [Query string parser](https://pdfwithlove.in/tools/query-string-parser/): Read URL query parameters including duplicate keys as a list of pairs.
+- [Query string builder](https://pdfwithlove.in/tools/query-string-builder/): Encode a JSON object as a URL query. Lists become repeated parameters.
+- [Build a UTM link](https://pdfwithlove.in/tools/utm-builder/): Set campaign, medium and source labels in a link without opening it.
+- [GitHub URL parser](https://pdfwithlove.in/tools/github-url-parser/): Identify a repository, owner and remaining path from a GitHub web URL.
+- [Git branch name](https://pdfwithlove.in/tools/git-branch-name/): Create a lowercase branch name from a task title and category.
+- [Commit message builder](https://pdfwithlove.in/tools/conventional-commit/): Format a short Git commit message with an optional scope.
+- [Semantic version parser](https://pdfwithlove.in/tools/semver-parser/): Separate major, minor, patch, pre-release and build fields.
+- [Semantic version calculator](https://pdfwithlove.in/tools/semver-calculator/): Calculate the next major, minor and patch release versions.
+- [Binary text converter](https://pdfwithlove.in/tools/binary-converter/): Convert Unicode text to binary UTF-8 bytes and back.
+- [Octal text converter](https://pdfwithlove.in/tools/octal-converter/): Convert Unicode text to octal UTF-8 bytes and back.
+- [Decimal byte text converter](https://pdfwithlove.in/tools/ascii-converter/): Convert Unicode text to decimal byte UTF-8 bytes and back.
+- [ROT13 text](https://pdfwithlove.in/tools/rot13/): Shift Latin letters by thirteen positions. Apply twice to restore the text.
+- [Morse code](https://pdfwithlove.in/tools/morse-code/): Convert Latin letters and digits with a slash separating words.
+- [Unicode inspector](https://pdfwithlove.in/tools/unicode-inspector/): Show each code point with decimal, U+ notation and its UTF-8 bytes.
+- [Environment file checker](https://pdfwithlove.in/tools/env-validator/): Check simple KEY=value lines for syntax errors and duplicate keys. Use dummy data.
+- [MCP configuration checker](https://pdfwithlove.in/tools/mcp-config-validator/): Check server entries, command arguments and URL fields without calling any servers.
+- [YAML formatter](https://pdfwithlove.in/tools/yaml-formatter/): Format YAML with consistent indentation and line breaks.
+- [YAML to JSON](https://pdfwithlove.in/tools/yaml-json/): Read YAML data and export it as an indented JSON document.
+- [JSON to YAML](https://pdfwithlove.in/tools/json-yaml/): Turn JSON objects and lists into a readable YAML file.
+- [Base32 converter](https://pdfwithlove.in/tools/base32-encoder/): Encode and decode UTF-8 text with the standard Base32 alphabet.
+- [ASCII table](https://pdfwithlove.in/tools/ascii-table/): Read ASCII decimal, hex, binary and character values for codes 0 to 127.
+- [Browser information](https://pdfwithlove.in/tools/browser-info/): View this browser’s language, screen size and supported local features.
+- [User agent reader](https://pdfwithlove.in/tools/user-agent/): Look for browser and platform markers in a pasted user agent string.
+- [Unix permission calculator](https://pdfwithlove.in/tools/chmod-calculator/): Translate three octal digits into owner, group and other read, write and execute flags.
+- [Gitignore generator](https://pdfwithlove.in/tools/gitignore-generator/): Combine ignore rules for selected development environments with your own patterns.
+- [Robots.txt generator](https://pdfwithlove.in/tools/robots-txt-generator/): List crawler exclusions and a sitemap for a public site. These rules cannot protect private files.
+- [Schema.org JSON-LD](https://pdfwithlove.in/tools/schema-jsonld-generator/): Generate WebSite, Organization or Article data for a public page.
+- [Meta tag preview](https://pdfwithlove.in/tools/meta-tag-previewer/): Read title, description and social metadata from pasted HTML in an inert template.
+- [HAR summary](https://pdfwithlove.in/tools/har-analyzer/): Summarize requests, durations, sizes and status codes without displaying cookies or query strings.
+- [AGENTS.md generator](https://pdfwithlove.in/tools/agents-md-generator/): Make a repository guide with project context, test commands and coding guidance.
+- [llms.txt outline check](https://pdfwithlove.in/tools/llms-txt-validator/): Check for a main heading, overview, sections and Markdown links in an llms.txt file.
+- [Token estimate](https://pdfwithlove.in/tools/ai-token-counter/): Estimate tokens using a character ratio you choose. Actual tokenizer counts vary by model and language.
+- [Context budget](https://pdfwithlove.in/tools/llm-context-budget/): Calculate space left for input after reserving output and system tokens.
+- [TOML to JSON](https://pdfwithlove.in/tools/toml-to-json/): Convert TOML settings and nested tables to indented JSON.
+- [GraphQL formatter](https://pdfwithlove.in/tools/graphql-formatter/): Parse and format GraphQL operations and fragments without sending a query.
+- [SQL formatter](https://pdfwithlove.in/tools/sql-formatter/): Indent standard SQL and capitalize keywords without running any queries.
+- [XML formatter](https://pdfwithlove.in/tools/xml-formatter/): Indent nested XML elements while preserving mixed text and whitespace-sensitive nodes.
+- [SVG inspector](https://pdfwithlove.in/tools/svg-inspector/): List the SVG view box, dimensions and element counts from source markup.
+- [SVG cleanup](https://pdfwithlove.in/tools/svg-optimizer/): Remove SVG comments, metadata and formatting spaces. Output is source code for review.
+- [SVG to PNG](https://pdfwithlove.in/tools/svg-to-png/): Rasterize pasted SVG markup in an isolated image at your chosen width.
+- [EXIF viewer](https://pdfwithlove.in/tools/exif-viewer/): Read available camera details and GPS tags from a local JPEG or HEIC photo. Input: JPG, JPEG, HEIC, PNG.
+- [Sample CSV generator](https://pdfwithlove.in/tools/mock-csv/): Create numbered example records with fictional names and email addresses in CSV.
+- [Sample JSON generator](https://pdfwithlove.in/tools/mock-json/): Create numbered example records with fictional names and email addresses in JSON.
+- [Fetch request builder](https://pdfwithlove.in/tools/fetch-generator/): Generate a Fetch example for an HTTPS URL without sending a request.
+- [Axios request builder](https://pdfwithlove.in/tools/axios-generator/): Generate a Axios example for an HTTPS URL without sending a request.
+- [cURL request builder](https://pdfwithlove.in/tools/curl-generator/): Generate a cURL example for an HTTPS URL without sending a request.
+- [HTTPie request builder](https://pdfwithlove.in/tools/httpie-generator/): Generate a HTTPie example for an HTTPS URL without sending a request.
+- [Cron builder](https://pdfwithlove.in/tools/cron-builder/): Build a five-field cron schedule for recurring tasks.
+- [IPv4 number converter](https://pdfwithlove.in/tools/ip-converter/): Convert one IPv4 address to decimal, binary and hexadecimal representations.
+- [IPv4 subnet calculator](https://pdfwithlove.in/tools/subnet-calculator/): Calculate network arithmetic from an IPv4 address and prefix. No network requests are made.
+- [IPv4 range to CIDR](https://pdfwithlove.in/tools/ip-range-to-cidr/): Represent an inclusive numeric IPv4 interval as prefix blocks.
+- [Split a CIDR range](https://pdfwithlove.in/tools/cidr-splitter/): Divide one IPv4 prefix into equal smaller subnets, up to 4096 entries.
+- [Regex tester](https://pdfwithlove.in/tools/regex-tester/): Use the regex tester on pasted text. Enter a JavaScript pattern without slash delimiters.
+- [Regex splitter](https://pdfwithlove.in/tools/regex-splitter/): Use the regex splitter on pasted text. Enter a JavaScript pattern without slash delimiters.
+- [Regex match extractor](https://pdfwithlove.in/tools/regex-match-extractor/): Use the regex match extractor on pasted text. Enter a JavaScript pattern without slash delimiters.
+- [SQL whitespace reducer](https://pdfwithlove.in/tools/sql-minifier/): Compact spaces outside quoted values and comments in basic SQL statements.
+- [CSS whitespace reducer](https://pdfwithlove.in/tools/css-minifier/): Reduce whitespace in CSS while keeping quoted strings and comments intact.
+- [HTML whitespace reducer](https://pdfwithlove.in/tools/html-minifier/): Collapse spaces in HTML text outside preformatted blocks, scripts and styles.
+- [CSS playground](https://pdfwithlove.in/tools/css-playground/): Preview a custom stylesheet in an isolated document with scripts and external resources disabled.
+- [HTML playground](https://pdfwithlove.in/tools/html-playground/): Preview a basic HTML snippet in an isolated document with scripts and external resources disabled.
+- [JWT payload viewer](https://pdfwithlove.in/tools/jwt-decoder/): Decode header and payload locally without verifying the signature. Use test values only.
+- [IPv6 calculator](https://pdfwithlove.in/tools/ipv6-calculator/): Expand an IPv6 address and show its network prefix and number of addresses.
+- [Regex patterns](https://pdfwithlove.in/tools/regex-library/): Look up regex patterns examples by selecting an entry from the built-in reference.
+- [HTTP status codes](https://pdfwithlove.in/tools/http-status/): Look up http status codes examples by selecting an entry from the built-in reference.
+- [Common MIME types](https://pdfwithlove.in/tools/mime-lookup/): Look up common mime types examples by selecting an entry from the built-in reference.
+- [Git commands](https://pdfwithlove.in/tools/git-commands/): Look up git commands examples by selecting an entry from the built-in reference.
+- [HTTP headers](https://pdfwithlove.in/tools/http-headers-reference/): Look up http headers examples by selecting an entry from the built-in reference.
+- [Cron schedule reader](https://pdfwithlove.in/tools/cron-helper/): Read simple five-part schedules with numbers, lists, ranges and steps.
+- [SVG to JSX](https://pdfwithlove.in/tools/svg-to-jsx/): Convert basic SVG attribute names to JSX. Event handlers, styles and scripts are excluded.
+- [SQL insert generator](https://pdfwithlove.in/tools/sql-insert-generator/): Turn one list of column names and values into a quoted SQL INSERT statement.
+- [cURL converter](https://pdfwithlove.in/tools/curl-converter/): Convert a pasted cURL command into JavaScript fetch and Python requests code.
+- [JWT generator](https://pdfwithlove.in/tools/jwt-generator/): Create and sign an HS256, HS384 or HS512 JSON Web Token locally using Web Crypto.
+
+## [QR code tools](https://pdfwithlove.in/tools/category/qr-codes/)
+
+- [QR code generator](https://pdfwithlove.in/tools/qrcode/): Create a QR code for a website address and save a full-resolution PNG.
+- [Text QR code](https://pdfwithlove.in/tools/qrtext/): Turn a message, reference or note into a scannable image.
+- [Wi-Fi QR code](https://pdfwithlove.in/tools/qrwifi/): Share a Wi-Fi network by QR code. Anyone with the image can read the password.
+- [Contact QR code](https://pdfwithlove.in/tools/qrcard/): Share a name, phone and email address as a vCard QR code.
+- [Email QR code](https://pdfwithlove.in/tools/qrmail/): Prepare a draft email with a recipient, subject and message.
+- [Phone QR code](https://pdfwithlove.in/tools/qrtel/): Create a scan-to-call code for a telephone number.
+- [SMS QR code](https://pdfwithlove.in/tools/qrsms/): Encode a phone number and a draft text message.
+- [WhatsApp QR code](https://pdfwithlove.in/tools/qrchat/): Open a WhatsApp conversation with a prefilled message when scanned.
+- [Location QR code](https://pdfwithlove.in/tools/qrgeo/): Create a map link from latitude and longitude.
+- [Event QR code](https://pdfwithlove.in/tools/qrevent/): Create a calendar event with a title, location and local start and end times.
+- [SVG QR code](https://pdfwithlove.in/tools/qrsvg/): Generate a scalable vector QR code for print and signage.
+- [Bulk QR generator](https://pdfwithlove.in/tools/qrbulk/): Generate one PNG per line of text or URLs and download them in a ZIP.
+- [QR code scanner](https://pdfwithlove.in/tools/qrscan/): Read a QR code from an image without opening the decoded link. Input: PNG, JPG, JPEG, WEBP, BMP.
+
+## [Text tools](https://pdfwithlove.in/tools/category/text/)
+
+- [Reverse lines](https://pdfwithlove.in/tools/reverse-lines/): Put the last line first without changing any words.
+- [Remove empty lines](https://pdfwithlove.in/tools/remove-empty-lines/): Drop blank and whitespace-only lines from a list.
+- [Shuffle lines](https://pdfwithlove.in/tools/shuffle-lines/): Randomize the order of a list while keeping repeated entries.
+- [Trim whitespace](https://pdfwithlove.in/tools/trim-whitespace/): Remove spaces from both ends of each line.
+- [Remove extra spaces](https://pdfwithlove.in/tools/remove-extra-spaces/): Collapse repeated spaces and tabs while preserving line breaks.
+- [Whitespace visualizer](https://pdfwithlove.in/tools/whitespace-visualizer/): Reveal spaces, tabs and line breaks with visible markers.
+- [Smart quotes](https://pdfwithlove.in/tools/smart-quotes/): Replace straight English quotes and apostrophes with typographic marks.
+- [Character counter](https://pdfwithlove.in/tools/character-counter/): Count Unicode code points, visible graphemes, spaces and UTF-8 bytes.
+- [Line counter](https://pdfwithlove.in/tools/line-counter/): Count total, empty and nonempty lines.
+- [Paragraph counter](https://pdfwithlove.in/tools/paragraph-counter/): Count paragraphs separated by one or more blank lines.
+- [Sentence counter](https://pdfwithlove.in/tools/sentence-counter/): Count sentences using browser language segmentation where available.
+- [Fancy to plain text](https://pdfwithlove.in/tools/fancy-to-plain-text/): Normalize styled Unicode letters, ligatures and full-width characters.
+- [Strikethrough text](https://pdfwithlove.in/tools/strikethrough-text/): Mark each character using a combining stroke for plain-text posts.
+- [Prompt cleaner](https://pdfwithlove.in/tools/prompt-cleaner/): Strip invisible separators, trailing spaces and excessive blank lines.
+- [Escape regex text](https://pdfwithlove.in/tools/regex-escape/): Escape literal characters for use in a regular expression.
+- [Add line numbers](https://pdfwithlove.in/tools/line-numbers/): Number lines from a starting value of your choice.
+- [Find and replace](https://pdfwithlove.in/tools/find-replace/): Replace every exact match in your text, including punctuation.
+- [Extract URLs](https://pdfwithlove.in/tools/extract-urls/): List possible URLs from pasted text in the order they appear.
+- [Extract emails](https://pdfwithlove.in/tools/extract-emails/): List possible emails from pasted text in the order they appear.
+- [Extract hashtags](https://pdfwithlove.in/tools/extract-hashtags/): List possible hashtags from pasted text in the order they appear.
+- [Extract mentions](https://pdfwithlove.in/tools/extract-mentions/): List possible mentions from pasted text in the order they appear.
+- [Extract numbers](https://pdfwithlove.in/tools/extract-numbers/): List possible numbers from pasted text in the order they appear.
+- [Extract phone numbers](https://pdfwithlove.in/tools/extract-phone-numbers/): List possible phone numbers from pasted text in the order they appear.
+- [Duplicate word finder](https://pdfwithlove.in/tools/duplicate-word-finder/): Count repeated words without distinguishing letter case.
+- [Repeated phrase finder](https://pdfwithlove.in/tools/repeated-phrase-finder/): Count repeated word sequences without distinguishing letter case.
+- [Constant case](https://pdfwithlove.in/tools/constant-case/): Convert spaced or mixed-case words to constant case for names and paths.
+- [Dot case](https://pdfwithlove.in/tools/dot-case/): Convert spaced or mixed-case words to dot case for names and paths.
+- [Path case](https://pdfwithlove.in/tools/path-case/): Convert spaced or mixed-case words to path case for names and paths.
+- [Bold text](https://pdfwithlove.in/tools/bold-text/): Turn English letters into bold Unicode for messages and captions.
+- [Italic text](https://pdfwithlove.in/tools/italic-text/): Turn English letters into italic Unicode for messages and captions.
+- [Cursive text](https://pdfwithlove.in/tools/cursive-text/): Turn English letters into cursive Unicode for messages and captions.
+- [Bubble text](https://pdfwithlove.in/tools/bubble-text/): Turn English letters into bubble Unicode for messages and captions.
+- [Small caps text](https://pdfwithlove.in/tools/small-caps-text/): Convert Latin text to approximate Unicode small capitals.
+- [Upside down text](https://pdfwithlove.in/tools/upside-down-text/): Reverse each line and flip English letters using Unicode lookalikes.
+- [Text redactor](https://pdfwithlove.in/tools/text-redactor/): Replace selected words or phrases in plain text with solid blocks.
+- [Title case](https://pdfwithlove.in/tools/title-case/): Capitalize the first letter of each word.
+- [Sentence case](https://pdfwithlove.in/tools/sentence-case/): Capitalize the start of sentences and lowercase the remaining letters.
+- [Markdown link extractor](https://pdfwithlove.in/tools/markdown-link-extractor/): List inline Markdown links and their labels.
+- [Markdown table of contents](https://pdfwithlove.in/tools/markdown-toc/): Turn hash headings into a linked outline with indented levels.
+- [Markdown to HTML](https://pdfwithlove.in/tools/markdown-to-html/): Preview headings, code blocks, links and tables as a standalone HTML page.
+- [Markdown formatter](https://pdfwithlove.in/tools/markdown-formatter/): Normalize basic Markdown headings, lists and fenced code blocks.
+- [HTML to Markdown](https://pdfwithlove.in/tools/html-to-markdown/): Extract Markdown text, headings and links from HTML without scripts or images.
+- [Text analyzer](https://pdfwithlove.in/tools/text-analyzer/): Measure words, unique vocabulary, sentence length and frequent terms.
+- [Lorem ipsum generator](https://pdfwithlove.in/tools/lorem-ipsum/): Create placeholder paragraphs for design mockups.
+
+## [Social media writing tools](https://pdfwithlove.in/tools/category/social/)
+
+- [Thread splitter](https://pdfwithlove.in/tools/thread-splitter/): Divide a post at word boundaries with a custom character limit.
+- [Hashtag formatter](https://pdfwithlove.in/tools/hashtag-formatter/): Turn comma-separated keywords into unique, space-free hashtags.
+- [Social character counter](https://pdfwithlove.in/tools/social-character-counter/): Check how many Unicode characters fit your chosen caption limit.
+- [Caption line breaks](https://pdfwithlove.in/tools/line-break-formatter/): Insert invisible separators on blank lines to preserve paragraph spacing.
+- [Caption formatter](https://pdfwithlove.in/tools/caption-formatter/): Separate hashtags from the main caption and remove duplicate tags.
+- [Instagram square post](https://pdfwithlove.in/tools/instagram-post-image/): Prepare a 1080 × 1080 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Instagram story](https://pdfwithlove.in/tools/instagram-story-image/): Prepare a 1080 × 1920 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [X post image](https://pdfwithlove.in/tools/x-post-image/): Prepare a 1600 × 900 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [X header image](https://pdfwithlove.in/tools/x-header-image/): Prepare a 1500 × 500 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [LinkedIn post image](https://pdfwithlove.in/tools/linkedin-post-image/): Prepare a 1200 × 627 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [LinkedIn profile banner](https://pdfwithlove.in/tools/linkedin-banner-image/): Prepare a 1584 × 396 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [YouTube thumbnail](https://pdfwithlove.in/tools/youtube-thumbnail-image/): Prepare a 1280 × 720 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [YouTube banner](https://pdfwithlove.in/tools/youtube-banner-image/): Prepare a 2560 × 1440 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Open Graph image](https://pdfwithlove.in/tools/og-image-maker/): Prepare a 1200 × 630 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Profile picture](https://pdfwithlove.in/tools/profile-picture-maker/): Prepare a 800 × 800 PNG using a centered crop or white padding. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+
+## [Unit and number converters](https://pdfwithlove.in/tools/category/unit-converters/)
+
+- [Length converter](https://pdfwithlove.in/tools/length-converter/): Convert length between m, cm, mm, km, ft and see the full list.
+- [Weight converter](https://pdfwithlove.in/tools/weight-converter/): Convert weight between kg, lb, g, mg, oz and see the full list.
+- [Temperature converter](https://pdfwithlove.in/tools/temperature-converter/): Convert temperature between °C, °F, K and see the full list.
+- [Speed converter](https://pdfwithlove.in/tools/speed-converter/): Convert speed between km/h, mph, m/s, knots, ft/s and see the full list.
+- [Area converter](https://pdfwithlove.in/tools/area-converter/): Convert area between m², ft², km², acres, hectares and see the full list.
+- [Volume converter](https://pdfwithlove.in/tools/volume-converter/): Convert volume between litres, mL, m³, US gallons, UK gallons and see the full list.
+- [Bytes converter](https://pdfwithlove.in/tools/bytes-converter/): Convert bytes between MB, KB, bytes, bits, GB and see the full list.
+- [Duration converter](https://pdfwithlove.in/tools/duration-converter/): Convert duration between hours, minutes, seconds, days, weeks and see the full list.
+- [Roman numerals](https://pdfwithlove.in/tools/roman-numerals/): Convert numbers from 1 to 3999 to Roman numerals and back.
+- [Number to words](https://pdfwithlove.in/tools/number-to-words/): Spell out a whole number in English, up to fifteen digits.
+- [Amount in words](https://pdfwithlove.in/tools/amount-in-words/): Write a rupee amount in English using lakh, crore and paise.
+
+## [Online calculators](https://pdfwithlove.in/tools/category/calculators/)
+
+- [Percentage calculator](https://pdfwithlove.in/tools/percentage-calculator/): Find a percentage of a value and the total after adding it.
+- [Percentage change](https://pdfwithlove.in/tools/percentage-change/): Measure the absolute and percentage change from an original amount.
+- [Ratio calculator](https://pdfwithlove.in/tools/ratio-calculator/): Simplify a ratio of two whole numbers.
+- [Proportion calculator](https://pdfwithlove.in/tools/proportion-calculator/): Find x when A divided by B equals C divided by x.
+- [GCD and LCM](https://pdfwithlove.in/tools/gcd-lcm/): Find the greatest common divisor and least common multiple.
+- [Prime number checker](https://pdfwithlove.in/tools/prime-checker/): Test an integer up to one trillion and show the first divisor if composite.
+- [Factorial calculator](https://pdfwithlove.in/tools/factorial-calculator/): Calculate the exact product of whole numbers from 1 to n.
+- [Exponent calculator](https://pdfwithlove.in/tools/exponent-calculator/): Raise a number to a power and get a real-valued result.
+- [Logarithm calculator](https://pdfwithlove.in/tools/logarithm-calculator/): Calculate a logarithm in any positive base other than one.
+- [Modulo calculator](https://pdfwithlove.in/tools/modulo-calculator/): Calculate the nonnegative remainder for division by a positive integer.
+- [Quadratic equation solver](https://pdfwithlove.in/tools/quadratic-solver/): Find both real or complex roots of ax² + bx + c = 0.
+- [Fraction calculator](https://pdfwithlove.in/tools/fraction-calculator/): Add, subtract, multiply or divide two fractions and simplify the result.
+- [Statistics calculator](https://pdfwithlove.in/tools/statistics-calculator/): Measure count, sum, mean, median, range and mode.
+- [Standard deviation](https://pdfwithlove.in/tools/standard-deviation/): Compare sample and population variance and standard deviation.
+- [Percentile calculator](https://pdfwithlove.in/tools/percentile-calculator/): Find a percentile with inclusive linear interpolation.
+- [Weighted average](https://pdfwithlove.in/tools/weighted-average/): Combine values using a corresponding list of nonnegative weights.
+- [DPI calculator](https://pdfwithlove.in/tools/dpi-calculator/): Calculate pixel density from image width and printed width in inches.
+- [Screen resolution](https://pdfwithlove.in/tools/resolution-calculator/): Find pixel count and pixel density from a display diagonal.
+- [Golden ratio](https://pdfwithlove.in/tools/golden-ratio/): Find the longer and shorter parts of a length using the golden ratio.
+- [Pace calculator](https://pdfwithlove.in/tools/pace-calculator/): Convert a distance and elapsed minutes to pace and speed.
+- [Fuel cost](https://pdfwithlove.in/tools/fuel-cost-calculator/): Estimate a trip’s fuel use and cost from distance and mileage.
+- [Electricity cost](https://pdfwithlove.in/tools/electricity-cost-calculator/): Estimate energy use and variable charges at a flat rate.
+- [Split a bill](https://pdfwithlove.in/tools/split-bill/): Divide a total evenly with an optional percentage tip.
+- [Tip calculator](https://pdfwithlove.in/tools/tip-calculator/): Calculate a service tip and total cost.
+- [Unit price comparison](https://pdfwithlove.in/tools/unit-price/): Compare two prices for different amounts in the same unit.
+- [Date difference](https://pdfwithlove.in/tools/date-difference/): Compare calendar dates in days, weeks and hours.
+- [Add or subtract days](https://pdfwithlove.in/tools/add-days/): Move a calendar date forward or backward by a signed number of days.
+- [Working days](https://pdfwithlove.in/tools/working-days/): Count Monday through Friday between two dates, including both. Holidays are included.
+- [ISO week number](https://pdfwithlove.in/tools/week-number/): Find the ISO week year and week number of a calendar date.
+- [Age calculator](https://pdfwithlove.in/tools/age-calculator/): Find completed years, months and days between two dates.
+- [World clock](https://pdfwithlove.in/tools/world-clock/): Get the current time in eight cities and time zones.
+- [Time zone converter](https://pdfwithlove.in/tools/timezone-converter/): Convert an ISO timestamp into a named IANA zone, including daylight changes.
+- [ISO 8601 formatter](https://pdfwithlove.in/tools/iso-8601-formatter/): Normalize a timestamp with an explicit time zone to UTC and Unix time.
+- [Relative time](https://pdfwithlove.in/tools/relative-time/): Describe a timestamp relative to the current time using a suitable unit.
+- [Random numbers](https://pdfwithlove.in/tools/random-number/): Pick uniformly distributed integers within inclusive limits.
+- [Random colors](https://pdfwithlove.in/tools/random-color/): Generate random HEX colors for a design project.
+- [Random picker](https://pdfwithlove.in/tools/random-picker/): Select entries from a list without picking the same row twice.
+- [Duration calculator](https://pdfwithlove.in/tools/duration-calculator/): Break a total number of seconds into days, hours, minutes and seconds.
+- [Time calculator](https://pdfwithlove.in/tools/time-calculator/): Find elapsed time between two clock readings, including overnight spans.
+- [Scientific calculator](https://pdfwithlove.in/tools/scientific-calculator/): Calculate roots, trigonometric functions, exponentials and logs for one real number.
+- [Random name generator](https://pdfwithlove.in/tools/random-name/): Combine names from your own first and last name lists for mockups.
+- [Mortgage payment estimate](https://pdfwithlove.in/tools/mortgage-calculator/): Estimate a fixed monthly payment with optional yearly taxes and insurance. Excludes other fees.
+- [BMI calculator](https://pdfwithlove.in/tools/bmi-calculator/): Calculate body mass index from height and weight, with healthy weight range.
+- [Calorie calculator](https://pdfwithlove.in/tools/calorie-calculator/): Estimate basal metabolic rate and daily maintenance calories using Mifflin-St Jeor.
+- [Dice roller](https://pdfwithlove.in/tools/dice-roller/): Roll one or more dice using standard notation like 2d6+3 with cryptographic randomness.
+
+## [Business calculators and tools](https://pdfwithlove.in/tools/category/business/)
+
+- [Discount calculator](https://pdfwithlove.in/tools/discount-calculator/): Find the amount saved and the final price after a percentage discount.
+- [Profit margin](https://pdfwithlove.in/tools/profit-margin/): Compare profit per sale with the selling price.
+- [Markup calculator](https://pdfwithlove.in/tools/markup-calculator/): Calculate a selling price using a percentage markup on cost.
+- [Break-even calculator](https://pdfwithlove.in/tools/break-even-calculator/): Estimate whole units needed to cover fixed and variable costs.
+- [Revenue calculator](https://pdfwithlove.in/tools/revenue-calculator/): Calculate sales revenue after returns.
+- [Commission calculator](https://pdfwithlove.in/tools/commission-calculator/): Add percentage commission to base pay.
+- [Salary converter](https://pdfwithlove.in/tools/salary-calculator/): Compare gross hourly, weekly and monthly pay using your work schedule.
+- [Invoice hours](https://pdfwithlove.in/tools/invoice-hours/): Price hours and minutes at an hourly rate.
+- [Freelance rate](https://pdfwithlove.in/tools/freelance-rate-calculator/): Estimate the hourly rate needed to cover a monthly target and expenses.
+- [Return on ad spend](https://pdfwithlove.in/tools/roas-calculator/): Calculate return on ad spend using revenue from ads and ad spend.
+- [Conversion rate](https://pdfwithlove.in/tools/conversion-rate/): Calculate conversion rate using conversions and visitors.
+- [Click-through rate](https://pdfwithlove.in/tools/ctr-calculator/): Calculate click-through rate using clicks and impressions.
+- [Cost per thousand views](https://pdfwithlove.in/tools/cpm-calculator/): Calculate cost per thousand views using cost and impressions.
+- [Cost per click](https://pdfwithlove.in/tools/cpc-calculator/): Calculate cost per click using cost and clicks.
+- [VAT calculator](https://pdfwithlove.in/tools/vat-calculator/): Add or remove a percentage tax using a rate you enter.
+- [Image savings calculator](https://pdfwithlove.in/tools/image-savings-calculator/): Estimate data saved across many image views.
+- [Simple interest](https://pdfwithlove.in/tools/simple-interest/): Calculate interest at a fixed annual rate with no compounding.
+- [Compound interest](https://pdfwithlove.in/tools/compound-interest/): Estimate a fixed-rate balance with periodic compounding and no fees.
+- [Annual growth rate](https://pdfwithlove.in/tools/cagr-calculator/): Measure the compound annual growth rate between two positive amounts.
+- [Return on investment](https://pdfwithlove.in/tools/roi-calculator/): Calculate net change and percentage return from two amounts.
+- [Loan EMI calculator](https://pdfwithlove.in/tools/emi-calculator/): Estimate monthly payments at a fixed rate, excluding fees and taxes.
+- [Monthly savings calculator](https://pdfwithlove.in/tools/sip-calculator/): Model recurring end-of-month deposits at a constant annual rate. Fees and taxes are excluded.
+- [Inflation calculator](https://pdfwithlove.in/tools/inflation-calculator/): Compare future cost and purchasing power using a constant rate you provide.
+- [Savings goal](https://pdfwithlove.in/tools/savings-goal/): Calculate equal monthly amounts needed for a goal, excluding interest.
+- [Rule of 72](https://pdfwithlove.in/tools/rule-of-72/): Compare the rule of 72 doubling estimate with a yearly compound calculation.
+- [Invoice maker](https://pdfwithlove.in/tools/invoice-generator/): Build a printable invoice with due date and an itemized table.
+- [Proforma invoice maker](https://pdfwithlove.in/tools/proforma-invoice/): Build a printable proforma invoice with offer valid until and an itemized table.
+- [Receipt maker](https://pdfwithlove.in/tools/receipt-generator/): Build a printable receipt with payment method and an itemized table.
+- [Credit note maker](https://pdfwithlove.in/tools/credit-note/): Build a printable credit note with original invoice number and an itemized table.
+- [Quotation maker](https://pdfwithlove.in/tools/quote-generator/): Build a printable quotation with valid until and an itemized table.
+- [Purchase order maker](https://pdfwithlove.in/tools/purchase-order/): Build a printable purchase order with delivery instructions and an itemized table.
+- [Packing slip maker](https://pdfwithlove.in/tools/packing-slip/): Build a printable packing slip with shipping address and an itemized table.
+- [Expense report maker](https://pdfwithlove.in/tools/expense-report/): Build a printable expense report with project or department and an itemized table.
+
+## [File inspection and archive tools](https://pdfwithlove.in/tools/category/files/)
+
+- [File inspector](https://pdfwithlove.in/tools/file-inspector/): Check a file name, reported type, byte count, modification time and header bytes. Input: Any file.
+- [Hex viewer](https://pdfwithlove.in/tools/hex-viewer/): Inspect an exact byte range in hexadecimal and readable ASCII. Input: Any file.
+- [File type detector](https://pdfwithlove.in/tools/file-type-detector/): Identify common document, image, archive and audio signatures from file bytes. Input: Any file.
+- [File size analyzer](https://pdfwithlove.in/tools/file-size-analyzer/): Compare files by byte count, largest first, with a combined total. Input: Any file.
+- [Compare files](https://pdfwithlove.in/tools/file-compare/): Check two files byte by byte and find the first different offset. Input: Any file.
+- [Find duplicate files](https://pdfwithlove.in/tools/duplicate-files/): Group identical files by size and a local SHA-256 checksum. Input: Any file.
+- [Batch rename files](https://pdfwithlove.in/tools/batch-rename/): Give files a numbered prefix and keep their extensions in a new ZIP. Input: Any file.
+- [Create ZIP archive](https://pdfwithlove.in/tools/zip-create/): Package files together in a compressed ZIP archive. Input: Any file.
+- [ZIP browser](https://pdfwithlove.in/tools/zip-browser/): List file paths in a ZIP archive without running or opening its contents. Input: ZIP, DOCX, XLSX, PPTX, EPUB.
+- [Folder inspector](https://pdfwithlove.in/tools/folder-inspector/): Choose a local folder and list relative file names, sizes and a total. File contents stay on this device. Input: Folder.
+
+## [Data and CSV tools](https://pdfwithlove.in/tools/category/data/)
+
+- [CSV analyzer](https://pdfwithlove.in/tools/csv-analyzer/): Count rows, columns, unique values and missing cells for every column.
+- [CSV validator](https://pdfwithlove.in/tools/csv-validator/): Check row widths, quoting and header names in comma-separated text.
+- [CSV cleaner](https://pdfwithlove.in/tools/csv-cleaner/): Trim cell spaces, discard fully blank rows and export clean CSV.
+- [Find duplicate CSV rows](https://pdfwithlove.in/tools/csv-duplicates/): Export any rows that repeat along with their occurrence counts.
+- [CSV missing values](https://pdfwithlove.in/tools/csv-missing/): Show which fields are blank in each data row.
+- [Split a CSV column](https://pdfwithlove.in/tools/csv-split-column/): Divide a column into multiple fields at a literal separator.
+- [Merge CSV columns](https://pdfwithlove.in/tools/csv-merge-columns/): Combine two columns with a chosen separator and keep other fields.
+- [CSV formatter](https://pdfwithlove.in/tools/csv-formatter/): Quote every CSV field and standardize line endings.
+- [CSV to TSV](https://pdfwithlove.in/tools/csv-to-tsv/): Convert comma-separated values to a tab-separated table.
+- [TSV to CSV](https://pdfwithlove.in/tools/tsv-to-csv/): Convert tab-separated data into comma-separated rows.
+- [CSV delimiter converter](https://pdfwithlove.in/tools/csv-delimiter-converter/): Change between comma, tab, semicolon and pipe delimiters.
+- [CSV to SQL](https://pdfwithlove.in/tools/csv-to-sql/): Build a SQL INSERT statement from a table with a header row.
+- [Markdown table generator](https://pdfwithlove.in/tools/markdown-table-generator/): Format a CSV table for a Markdown document, escaping pipe characters.
+- [Sort JSON keys](https://pdfwithlove.in/tools/json-sort-keys/): Sort nested object keys alphabetically while maintaining array order.
+- [Flatten JSON](https://pdfwithlove.in/tools/json-flatten/): Convert nested data into a map of JSON Pointer paths and values.
+- [Unflatten JSON](https://pdfwithlove.in/tools/json-unflatten/): Rebuild JSON Pointer paths. Consecutive numeric keys become arrays.
+- [JSON path lookup](https://pdfwithlove.in/tools/json-path/): Read a nested value using dot notation and numeric array indices.
+- [JSON difference](https://pdfwithlove.in/tools/json-diff/): Compare nested structures by JSON Pointer path, ignoring object key order.
+- [JSON Schema generator](https://pdfwithlove.in/tools/json-schema/): Infer object properties, required keys and array item types from a JSON sample.
+- [JSON to TypeScript](https://pdfwithlove.in/tools/json-to-typescript/): Infer a TypeScript type with nested arrays and object properties.
+- [JSON to SQL](https://pdfwithlove.in/tools/json-to-sql/): Convert an array of flat JSON objects to a SQL INSERT statement.
+- [SQL IN clause](https://pdfwithlove.in/tools/sql-in-clause/): Turn one literal per line into a quoted SQL list.
+- [CSV bar chart](https://pdfwithlove.in/tools/csv-chart/): Draw a bar chart from category labels and nonnegative values. Include a header row.
+
+## [Design and layout tools](https://pdfwithlove.in/tools/category/design/)
+
+- [Aspect ratio resizer](https://pdfwithlove.in/tools/aspect-ratio/): Scale a design to a new width while preserving its original ratio.
+- [Pixels to REM](https://pdfwithlove.in/tools/px-to-rem/): Convert pixel sizes into CSS rem and relative percentages.
+- [Viewport units](https://pdfwithlove.in/tools/viewport-calculator/): Convert a pixel length into viewport width and height units.
+- [Grid column width](https://pdfwithlove.in/tools/grid-calculator/): Find usable column width after margins and gutters.
+- [Spacing scale](https://pdfwithlove.in/tools/spacing-calculator/): Generate eight multiples of a base spacing unit.
+- [Type scale](https://pdfwithlove.in/tools/type-scale/): Generate heading and body sizes using a modular scale.
+- [Color contrast checker](https://pdfwithlove.in/tools/contrast-checker/): Compare two colors against WCAG AA and AAA text contrast levels.
+- [Color contrast matrix](https://pdfwithlove.in/tools/wcag-contrast-matrix/): Compare all pairs of six-digit HEX colors for text readability.
+- [Gradient generator](https://pdfwithlove.in/tools/gradient-generator/): Build a linear CSS gradient with two colors and a custom angle.
+- [CSS border radius](https://pdfwithlove.in/tools/border-radius/): Round the four corners of a box independently.
+- [Box shadow](https://pdfwithlove.in/tools/css-shadow/): Set a CSS box shadow with custom offset, blur and opacity.
+- [Text shadow](https://pdfwithlove.in/tools/text-shadow-generator/): Set a CSS text shadow with custom offset, blur and opacity.
+- [Glass panel CSS](https://pdfwithlove.in/tools/glassmorphism-generator/): Generate a translucent panel with adjustable blur and rounded edges.
+- [Button CSS](https://pdfwithlove.in/tools/css-button-generator/): Generate a colored button with text, padding and corner controls.
+- [Bold outline CSS](https://pdfwithlove.in/tools/neo-brutalism-generator/): Create a solid outline and offset shadow with two colors.
+- [Soft relief CSS](https://pdfwithlove.in/tools/neumorphism-generator/): Make a raised panel with opposing light and dark shadows.
+- [Organic shape CSS](https://pdfwithlove.in/tools/css-blob-generator/): Shape a rounded asymmetric element with adjustable curves.
+- [Repeating stripe CSS](https://pdfwithlove.in/tools/css-pattern-generator/): Create a repeating two-tone striped background.
+- [CSS grid builder](https://pdfwithlove.in/tools/css-grid-builder/): Choose columns, rows and gaps for a responsive CSS grid.
+- [Fluid font clamp](https://pdfwithlove.in/tools/clamp-generator/): Scale font size between two viewport widths using a CSS clamp rule.
+- [Tailwind color shades](https://pdfwithlove.in/tools/tailwind-color-shades/): Create eleven custom CSS color variables from light 50 to dark 950.
+- [Color palette](https://pdfwithlove.in/tools/palette-generator/): Interpolate a series of HEX colors between two chosen endpoints.
+- [Placeholder image](https://pdfwithlove.in/tools/placeholder-image/): Make a labeled image of a specific size for a layout.
+- [Text favicon](https://pdfwithlove.in/tools/text-favicon/): Draw one or two letters in a square PNG for a site icon.
+- [Gradient background](https://pdfwithlove.in/tools/background-generator/): Create a downloadable PNG with a two-color gradient.
+- [Mesh gradient background](https://pdfwithlove.in/tools/mesh-gradient-generator/): Blend three adjustable colors into a soft PNG background.
+- [Dot pattern generator](https://pdfwithlove.in/tools/pattern-generator/): Create a dotted PNG in two custom colors with adjustable spacing.
+- [Noise texture](https://pdfwithlove.in/tools/noise-texture-generator/): Generate random grayscale texture at a custom size and opacity.
+- [CODE128 barcode](https://pdfwithlove.in/tools/barcode-generator/): Create a printable CODE128 barcode from letters and numbers.
+- [EAN13 barcode](https://pdfwithlove.in/tools/ean-barcode/): Create a printable EAN13 barcode from 12 or 13 digits.
+- [UPC barcode](https://pdfwithlove.in/tools/upc-barcode/): Create a printable UPC barcode from 11 or 12 digits.
+- [Code to image](https://pdfwithlove.in/tools/code-to-image/): Render a short code sample on a dark canvas. The code is displayed as text.
+- [Responsive font size](https://pdfwithlove.in/tools/responsive-font-calculator/): Calculate an interpolated font size at one screen width between minimum and maximum limits.
+- [Color vision preview](https://pdfwithlove.in/tools/color-blindness-simulator/): Estimate how a color may appear using a simplified RGB simulation.
+- [Image color vision preview](https://pdfwithlove.in/tools/image-color-blindness/): Apply a simplified color vision simulation to an entire picture. Input: PNG, JPG, JPEG, WEBP, BMP, GIF, AVIF.
+- [Shorts layout guide](https://pdfwithlove.in/tools/shorts-safe-zone-checker/): Draw a 9∶16 framing guide with adjustable margins for overlay controls.
+- [Font pairing preview](https://pdfwithlove.in/tools/font-pairing/): Compare title and body typefaces in a downloadable specimen. Fonts depend on your device.
+- [Font metrics inspector](https://pdfwithlove.in/tools/font-inspector/): Measure the width, ascent and descent of text in a browser font.
+- [Social post maker](https://pdfwithlove.in/tools/social-image-maker/): Create a simple share image with a headline, subheading and background colors.
+- [CSS noise generator](https://pdfwithlove.in/tools/css-noise-generator/): Generate a repeating noise texture as an embedded PNG in a CSS background.
+
+## [Sound generators](https://pdfwithlove.in/tools/category/sound/)
+
+- [Tone generator](https://pdfwithlove.in/tools/tone-generator/): Generate a short sine, square or triangle wave at a chosen frequency.
+- [Frequency sweep](https://pdfwithlove.in/tools/frequency-sweep/): Generate a linear sweep between two frequencies.
+- [White noise generator](https://pdfwithlove.in/tools/noise-generator/): Create a short mono white noise recording as WAV.
+- [Stereo tone pair](https://pdfwithlove.in/tools/binaural-beats/): Generate a stereo file with a frequency difference between left and right channels.
+- [Metronome track](https://pdfwithlove.in/tools/metronome/): Create an evenly spaced click track at a chosen tempo.
+- [DTMF tone generator](https://pdfwithlove.in/tools/dtmf-generator/): Synthesize the two frequencies of one telephone keypad button.

@@ -72,3 +72,9 @@ button.toTop:focus-visible{outline:3px solid #181818;outline-offset:4px}
  @keyframes pdHeart{40%,60%{transform:rotate(0)}50%{transform:rotate(12deg) scale(1.12)}}
 }
 body.working:not(:has(.startdesk)) .toTop{display:none}
+
+@media(min-width:1001px){
+ .pd-links.pd-info{grid-template-columns:1fr 1.15fr 1.15fr 1.45fr minmax(150px,.9fr)}
+}
+.pd-resources a[href$=".txt"]{font-family:ui-monospace,monospace;font-size:.95em}
+.pd-info .pd-resources a{line-height:1.4}

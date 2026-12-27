@@ -1,0 +1,62 @@
+# PDFWITHLOVE
+
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 619 tools in 22 categories. No account is required to use the tools.
+
+Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
+
+## Start here
+
+- [PDFWITHLOVE](https://pdfwithlove.in/)
+- [All tools](https://pdfwithlove.in/tools/)
+- [How-to guides](https://pdfwithlove.in/guides/)
+- [Frequently asked questions](https://pdfwithlove.in/faq/)
+- [Privacy policy](https://pdfwithlove.in/privacy-policy/)
+- [Storage policy](https://pdfwithlove.in/storage-policy/)
+- [Contact](https://pdfwithlove.in/contact-us/)
+
+## Comparisons
+
+- [iLovePDF alternative](https://pdfwithlove.in/ilovepdf-alternative/)
+- [Smallpdf alternative](https://pdfwithlove.in/smallpdf-alternative/)
+- [Local vs cloud tool matrix](https://pdfwithlove.in/local-vs-cloud-tool-matrix/)
+- [PDFWITHLOVE vs cloud tools](https://pdfwithlove.in/pdfwithlove-vs-cloud-tools/)
+
+## Popular tools
+
+- [PDF editor](https://pdfwithlove.in/tools/pdfedit/): Edit PDF text online, sign forms, highlight words and draw on pages with the free PDF editor.
+- [Word editor](https://pdfwithlove.in/tools/docedit/): Edit existing Word paragraphs and table cells. Change text size, font and color.
+- [Compress PDF](https://pdfwithlove.in/tools/compress/): Reduce PDF size for email or upload limits. Aim for 100 KB, 200 KB, 500 KB, 1 MB or a custom file size.
+- [PDF to Word](https://pdfwithlove.in/tools/pdfdoc/): Convert PDF text to editable Word paragraphs or keep page layouts as images.
+- [Scan to PDF](https://pdfwithlove.in/tools/scanpdf/): Scan documents with your camera or gallery. Rotate, reorder and save photos as one color or black-and-white PDF.
+- [Merge PDF](https://pdfwithlove.in/tools/merge/): Combine PDF files into one document. Reorder the files and download your merged PDF.
+- [Split PDF](https://pdfwithlove.in/tools/split/): Split a PDF into equal page groups and download the parts together as a ZIP.
+- [Scan to text](https://pdfwithlove.in/tools/ocr/): Extract printed English text from images and scanned PDFs with OCR. Read up to 15 PDF pages at a time.
+
+## Categories
+
+- [Organize PDF pages](https://pdfwithlove.in/tools/category/pdf-pages/): Merge or split PDFs, extract selected pages, change their order and rotate scans before sharing.
+- [PDF editing tools](https://pdfwithlove.in/tools/category/pdf-editing/): Edit PDF text, sign a form, highlight a paragraph or add dates, notes and watermarks.
+- [File compression and PDF optimization](https://pdfwithlove.in/tools/category/compression/): Compress PDFs, images and Office files for upload limits, or flatten a PDF for sharing.
+- [Document security tools](https://pdfwithlove.in/tools/category/document-security/): Protect a PDF with a password, redact matching text, check file fingerprints and inspect metadata.
+- [PDF and Office converters](https://pdfwithlove.in/tools/category/document-converters/): Convert Word, PowerPoint, Excel and images to PDF. Scan paper documents or turn PDF text into an editable Word file.
+- [Word document tools](https://pdfwithlove.in/tools/category/word/): Edit DOCX paragraphs and tables, create Word documents, replace text or extract images.
+- [PowerPoint tools](https://pdfwithlove.in/tools/category/powerpoint/): Edit presentation slides, replace text, extract speaker notes or create a new PowerPoint file.
+- [Excel and spreadsheet tools](https://pdfwithlove.in/tools/category/spreadsheets/): Edit workbook cells, move data between Excel and CSV and convert JSON records into spreadsheets.
+- [Image and photo tools](https://pdfwithlove.in/tools/category/images/): Crop, rotate, resize and compress photos. Convert image formats and prepare document scans.
+- [Study and office tools](https://pdfwithlove.in/tools/category/study-office/): Make flashcards, plan revision, estimate reading time and turn meeting notes into action lists.
+- [Video and audio tools](https://pdfwithlove.in/tools/category/media/): Trim video clips, save thumbnails, mute recordings and edit audio files on your device.
+- [Developer tools](https://pdfwithlove.in/tools/category/developer/): Format and validate JSON, transform code and convert developer data between common formats.
+- [QR code tools](https://pdfwithlove.in/tools/category/qr-codes/): Generate QR codes for websites, text and Wi-Fi details or read a code from a saved image.
+- [Text tools](https://pdfwithlove.in/tools/category/text/): Clean up pasted text, remove empty lines, change letter case and sort or rearrange lines.
+- [Social media writing tools](https://pdfwithlove.in/tools/category/social/): Split long posts into threads, format hashtags and check character counts for social platforms.
+- [Unit and number converters](https://pdfwithlove.in/tools/category/unit-converters/): Convert lengths, weights, temperatures, speeds and file sizes or write numbers in words.
+- [Online calculators](https://pdfwithlove.in/tools/category/calculators/): Calculate percentages, compare ratios and solve everyday math problems with values you enter.
+- [Business calculators and tools](https://pdfwithlove.in/tools/category/business/): Calculate discounts, profit margins, markups and salary equivalents for business planning.
+- [File inspection and archive tools](https://pdfwithlove.in/tools/category/files/): Inspect file types and sizes, view bytes in hexadecimal or organize a collection of files in a ZIP archive.
+- [Data and CSV tools](https://pdfwithlove.in/tools/category/data/): Check rows and columns, validate CSV files, clean up tabular data and convert records between formats.
+- [Design and layout tools](https://pdfwithlove.in/tools/category/design/): Calculate aspect ratios, convert pixels to REM and work out responsive sizes for web layouts.
+- [Sound generators](https://pdfwithlove.in/tools/category/sound/): Generate tones, frequency sweeps and noise samples directly in your browser.
+
+## Optional
+
+- [Full tool reference](https://pdfwithlove.in/llms-full.txt)

@@ -26,7 +26,7 @@ update('dist/toolbox.js',['expression-worker.js','assets/syntax.js','assets/loca
 await import('./catalog.mjs')
 update('dist/engine.js', ['scanner.js','toolbox.js','utilities.js','targets.js','word-scan.js','scan.js','markup.js','webfiles.js'])
 update('dist/workshop.js', ['feedback.js','scan.js','markup.js','sign.js','engine.js'])
-update('dist/footer.js', ['language.js'])
+update('dist/footer.js', ['language.js','resources.js'])
 update('dist/guide.js', ['categories.js','feedback.js','language.js','icons.js'])
 update('dist/directory.js', ['feedback.js','language.js','icons.js','guide.js','catalog.json'])
 update('dist/sign.html',['sign.js','polish.css'])
