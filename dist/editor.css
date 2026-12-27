@@ -26,11 +26,21 @@
 .workbench .commands button { -webkit-tap-highlight-color:transparent }
 .workbench .findbar button {color:var(--tool-fg)}
 .workbench .findbar input:focus {border-color:var(--tool-edge)}
-.workbench .bar #export,.workbench .bar #export:hover,
-.workbench .props #apply,.workbench .props #apply:hover {
+.workbench .bar #export,.workbench .bar #export:hover {
  color:var(--paper);background:var(--ink);border-color:transparent;box-shadow:none
 }
-.workbench .bar #export:hover,.workbench .props #apply:hover {opacity:.87}
+.workbench .bar #export:hover {opacity:.87}
+.workbench :is(#apply,#applyScan) {
+ background:#dc2626;color:#fff;border-color:transparent;box-shadow:none
+}
+.workbench :is(#apply,#applyScan):enabled:hover {background:#bf1d1d}
+.workbench :is(#apply,#applyScan):enabled:active {background:#a81818}
+.workbench :is(#apply,#applyScan):disabled {opacity:.7;cursor:not-allowed}
+.workbench .props #resetText {
+ background:#090909;color:#fff;border:1px solid #444;box-shadow:none
+}
+.workbench .props #resetText:hover {background:#272727}
+.workbench .props #resetText:active {background:#000}
 /* The download action stays red in both themes, including the compact icon. */
 .workbench .bar:not(:has(#openEditor)) #export {
  color:#fff;background:#dc2626;border-color:#dc2626;opacity:1
@@ -45,32 +55,27 @@
  display:none;position:sticky;top:0;left:0;z-index:13;
  height:0;justify-content:center;align-items:center;pointer-events:none;
 }
-/* Only an active OCR job can display the editor badge. Avoid flashing
-   on quick reads. The page sweep and status continue on longer jobs. */
+/* Skip flashes for short OCR jobs. The status stays visible until the
+   current page finishes scanning, even on a slow device. */
 .workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {
- display:flex;animation:ocrBadge 2.4s linear both;
+ display:flex;animation:ocrBadge .12s .15s ease-out backwards;
 }
-@keyframes ocrBadge {
- 0%,7%,100% {opacity:0;visibility:hidden}
- 12%,93% {opacity:1;visibility:visible}
-}
+@keyframes ocrBadge {from{opacity:0}to{opacity:1}}
 .workbench .loadingBadge {
  display:inline-flex;align-items:center;gap:10px;padding:0 15px;
  height:40px;flex:none;border-radius:999px;background:#404040;color:#fff;
  font:650 15px/1.2 system-ui,sans-serif;letter-spacing:0;
  box-shadow:0 3px 11px #0003;white-space:nowrap;user-select:none;
 }
-.loadingBadge::before {
- content:"";width:19px;height:19px;border-radius:50%;
- background:conic-gradient(from 270deg,transparent 12%,#fb9700 90%);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
- mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
- animation:ocrSpin .85s linear infinite;
+/* Rotate the asymmetric arc independently of the sticky label and page. */
+.workbench .loadingBadge .loadingRing {
+ display:block;flex:none;transform-origin:50% 50%;transform-box:view-box;
+ will-change:transform;animation:ocrSpin .75s linear infinite;
 }
 @media(max-width:800px){
  .workbench .surface:has(.loadingRail){padding-top:24px}
  .workbench .loadingBadge{height:34px;font-size:13px;gap:8px;padding:0 13px}
- .loadingBadge::before{width:18px;height:18px}
+ .workbench .loadingBadge .loadingRing{width:19px;height:19px}
 }
 .ocrPreview {
  position:relative;
@@ -110,11 +115,10 @@
  background:linear-gradient(transparent 0%,rgb(255 255 255 / .16) 44%,rgb(0 0 0 / .05) 49%,rgb(0 0 0 / .26) 50%,rgb(255 255 255 / .24) 51%,transparent 100%) no-repeat 0 0 / 100% 14%;
  animation:ocrSweep 2.8s ease-in-out infinite alternate;
 }
-@keyframes ocrSpin {to{transform:rotate(360deg)}}
+@keyframes ocrSpin {from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes ocrSweep {from{background-position:0 -8%}to{background-position:0 108%}}
 @media(prefers-reduced-motion:reduce) {
- .workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {animation-timing-function:step-end}
- .loadingBadge::before,.ocrPreview[aria-busy=true]::before {animation:none}
+ .workbench .loadingBadge .loadingRing,.ocrPreview[aria-busy=true]::before {animation:none;will-change:auto}
  :is(#paper,.ocrPreview)[aria-busy=true]::after {display:none}
 }
 

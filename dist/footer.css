@@ -58,20 +58,10 @@ footer.pd-footer{background:rgba(255,255,255,.72);color:#181818;border-top:1px s
 [data-theme=dark] .pd-footer .pd-base,[data-theme=dark] .pd-base small{color:#a5a6b4}
 [data-theme=dark] .pd-base>div span{color:#585967}
 [data-theme=dark] .pd-select select{color-scheme:dark;color:white;background:#28293e;border-color:#52526a}
-button.toTop{position:fixed;z-index:19;right:clamp(15px,2.5vw,34px);bottom:calc(20px + env(safe-area-inset-bottom));width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;border:none;color:#181818;background:#ffffff;box-shadow:0 6px 20px rgba(15,23,42,.20)}
-button.toTop[hidden]{display:none}
-button.toTop .toTopRing{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-button.toTop .ringTrack{fill:none;stroke:rgba(24,24,24,.12);stroke-width:2.5}
-button.toTop .ringFill{fill:none;stroke:#2563eb;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:109.96;stroke-dashoffset:calc(109.96 * (1 - var(--scroll-p,0)));transition:stroke-dashoffset .08s linear}
-button.toTop .toTopArrow{width:17px;height:17px;position:relative;z-index:1}
-button.toTop:focus-visible{outline:3px solid #181818;outline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
- button.toTop{transition:transform .2s}
- button.toTop:hover{transform:translateY(-4px)}
  .pd-base svg{animation:pdHeart 4s ease-in-out infinite}
  @keyframes pdHeart{40%,60%{transform:rotate(0)}50%{transform:rotate(12deg) scale(1.12)}}
 }
-body.working:not(:has(.startdesk)) .toTop{display:none}
 
 .pd-resources a[href$=".txt"]{font-family:ui-monospace,monospace;font-size:.95em}
 .pd-info .pd-resources a{line-height:1.4}

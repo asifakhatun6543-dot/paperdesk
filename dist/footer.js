@@ -127,32 +127,8 @@ const topics={
 function topicsFor(...ids){
  return ids.map(id=>`<a href="${new URL(id+'/',local?'https://pdfwithlove.in/':root)}">${tr(...topics[id])}</a>`).join('')
 }
-const topButton=document.createElement('button')
-topButton.type='button'
-topButton.className='toTop'
-topButton.innerHTML=`<svg class="toTopRing" viewBox="0 0 40 40" aria-hidden="true"><circle class="ringTrack" cx="20" cy="20" r="17.5"/><circle class="ringFill" cx="20" cy="20" r="17.5"/></svg><svg class="toTopArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v14"/></svg>`
-document.body.append(topButton)
-function updateTop(){
- const pane=document.querySelector('.workbench .startdesk')
- const working=document.body.classList.contains('working')
- const top=working?(pane?pane.scrollTop:0):window.scrollY
- const max=working?(pane?pane.scrollHeight-pane.clientHeight:0):(document.documentElement.scrollHeight-window.innerHeight)
- const pct=max>0?Math.max(0,Math.min(1,top/max)):0
- topButton.style.setProperty('--scroll-p',pct.toFixed(4))
- topButton.hidden=working?!pane||top<200:top<200
-}
-document.addEventListener('scroll',updateTop,{capture:true,passive:true})
-new MutationObserver(updateTop).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true})
-updateTop()
-topButton.onclick=()=>{
- const pane=document.querySelector('.workbench .startdesk')
- ;(pane||window).scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
- ;(pane?.querySelector('button')||document.querySelector('header .brand, #brand, main a'))?.focus({preventScroll:true})
-}
 function render(){
  footer.lang=language()
- topButton.title=tr('Back to top','ऊपर जाएँ')
- topButton.setAttribute('aria-label',topButton.title)
  footer.innerHTML=`<div class="pd-wrap">
  <div class="pd-head"><a href="${root}" class="pd-name"><img width="36" height="36" src="${new URL('mark.svg',assets)}" alt="">PDFWITHLOVE</a>
  <a class="pd-all" href="${all}">${tr('All tools','सभी टूल')} ${icon('M5 12h14m-6-6 6 6-6 6')}</a></div>

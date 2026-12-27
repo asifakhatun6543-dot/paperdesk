@@ -13,7 +13,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#262626',viewToken=0,exportUrl=null,searchQuery='',searchOpen=false
  const isViewer=()=>['pdfview','docxview','pptview','xlsxview'].includes(tool.id)
- const loader=()=>isViewer()?'':'<div class="loadingRail"><span class="loadingBadge" role="status">Loading…</span></div>'
+ const loader=()=>isViewer()?'':'<div class="loadingRail"><span class="loadingBadge" role="status"><svg class="loadingRing" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke-width="3"><circle cx="12" cy="12" r="9" stroke="#ffffff38"/><path d="M12 3a9 9 0 1 1-8.46 12.08" stroke="#ffa51b" stroke-linecap="round"/></svg>Loading…</span></div>'
  const editorMap={pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'}
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
  const mainBar=()=>state?`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename">${esc(state.file.name)}<small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`:`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div>`
@@ -389,7 +389,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    <div class="wrow"><label class="field">Size (pt)<input type="number" min="1" max="300" step=".1" id="size" value="${esc(r.size||'')}" placeholder="Auto"></label><label class="field">Color<input id="wColor" type="color" value="${esc(r.color||'#24273a')}"></label></div>
    <div class="wrow weights">${['bold','italic'].map(name=>`<button id="${name}" aria-pressed="${!!r[name]}" class="${r[name]?'active':''}">${name==='bold'?'<b>Bold</b>':'<em>Italic</em>'}</button>`).join('')}</div>
    ${pdf?`<div class="wrow"><label class="field">Left<input type="number" id="left" step="1" value="${Math.round(r.x)}"></label><label class="field">Baseline<input type="number" id="base" step="1" value="${Math.round(r.baseline)}"></label></div>`:''}`}
-   ${r.readonly?'':`<button class="primary" id="apply" ${draft?'':'disabled'}>${ic('check',18)} Apply changes</button><button class="reset" id="resetText">${r.added?'Delete text':'Restore original'}</button>`}
+   ${r.readonly?'':`<button class="primary" id="apply" ${draft?'':'disabled'}>${ic('check',18)} Apply changes</button><button class="reset" id="resetText">${r.added?'Delete text':'Reset'}</button>`}
    <p class="note">${pdf?'Review the exported layout. Edited pages are flattened with a basic Latin search layer.':'Changes stay in this tab until you download a copy.'}</p>`
   $('unselect').onclick=()=>{if(apply(false)){selected=null;inspector();paint()}}
   if(r.readonly)return
