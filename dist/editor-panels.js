@@ -90,7 +90,7 @@ export function cropPanel({dialog,ic,s,pageRange,canvas,preview,submit}){
  }
 }
 
-export function finishPanel({dialog,ic,esc,fmt,file,kind,asPdf,convert,download,printDocument,action,alive}){
+export function finishPanel({dialog,withWait,ic,esc,fmt,file,kind,asPdf,convert,download,printDocument,action,alive}){
  const d=dialog('finishDesk','What would you like to do?')
  const icons={download:'M12 3v11m-4-4 4 4 4-4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',envelope:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 7l8 6 8-6',pen:'M4 16l1-4 10-10 4 4L9 16l-5 1zM13 4l4 4M3 21q4-4 8-1t9-2',print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',share:'M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',phone:'M6 2h12v20H6zM11 19h2',fax:'M6 9V3h12v6M3 9h18v12H3zM7 13v4m4-4h1m4 0h1m-6 4h1m4 0h1'}
  const tile=([id,title,icon])=>`<button data-task="${id}">${icons[icon]?'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[icon]+'"/></svg>':ic(icon,21)}${title}</button>`
@@ -162,7 +162,7 @@ export function finishPanel({dialog,ic,esc,fmt,file,kind,asPdf,convert,download,
   try{
    if(['request','email','fill','share','phone','fax'].includes(id))return await send(id)
    show('Preparing your file on this device…')
-   const out=id===kind?file:await convert(id,await asPdf(file))
+   const out=id===kind?file:await withWait(async()=>convert(id,await asPdf(file)))
    if(!d.open||!alive())return
    const ext=out.name.split('.').pop()
    download(out,name+(id==='compress'?'-compressed':'')+'.'+ext,id===kind)

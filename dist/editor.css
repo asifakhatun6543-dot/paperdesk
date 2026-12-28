@@ -202,9 +202,11 @@ button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;paddi
 .wideEdit :is(.pageActions,.railCaption,.deskMenu,.editorDesk .panelHead) button:enabled:hover {background:var(--tool-hover)}
 .wideEdit .editorDesk button {margin-top:0;width:auto}
 .wideEdit .editorDesk .panelHead button {width:28px}
-.wideEdit .editorDesk {background:var(--desk-card);color:var(--ink);padding:0;margin:auto;border:none;border-radius:18px;max-width:100vw;max-height:100dvh;box-shadow:0 16px 70px #0003;backdrop-filter:none}
+.editorProgress{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;user-select:none;background:#10132224}
+.workbench:has(dialog[open]) .editorProgress{display:none}
+.wideEdit .editorDesk,.editorProgress .editorDesk {background:var(--desk-card,var(--paper));color:var(--ink);padding:0;margin:auto;border:none;border-radius:18px;max-width:100vw;max-height:100dvh;box-shadow:0 16px 70px #0003;backdrop-filter:none}
 .wideEdit .editorDesk::backdrop {background:#10132255}
-.wideEdit .editorDesk.waitDesk {width:238px;padding:30px;text-align:center}
+.workbench .editorDesk.waitDesk {width:min(238px,90vw);padding:30px;text-align:center}
 .waitDesk small {display:block;color:var(--muted);margin-top:5px}
 .wideEdit .editorDesk.confirmCopy {width:400px;padding:26px}
 .confirmCopy p,.cropForm p {font-size:14px;color:var(--muted);line-height:1.55;margin:12px 0 20px}

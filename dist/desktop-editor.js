@@ -1,9 +1,45 @@
 import {orientLayer,turnedCanvas} from './turns.js?v=17237e8e60a6'
 import {organize,officeOrder} from './organize.js?v=085c65409453'
 import {changePages,pageRange} from './page-actions.js?v=e24ab006e353'
-import {cropPanel,finishPanel} from './editor-panels.js?v=f06ffbb8db15'
+import {cropPanel,finishPanel} from './editor-panels.js?v=0349c7225b44'
 
-export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
+const waitMessage='<strong>Working on it…</strong><small>Please wait</small>'
+
+// Unlike the modal used for Done, navigation must leave scrolling, focus and
+// text selection alone. Keep overlapping jobs in a single status popup.
+export function editorProgress(root){
+ const jobs=new Set()
+ const overlay=document.createElement('div')
+ overlay.className='editorProgress'
+ overlay.setAttribute('role','status')
+ overlay.setAttribute('aria-atomic','true')
+ overlay.innerHTML='<div class="editorDesk waitDesk">'+waitMessage+'</div>'
+ let timer,until=0
+ function mount(){
+  if(jobs.size&&!overlay.isConnected)root.append(overlay)
+ }
+ function reset(){
+  clearTimeout(timer);jobs.clear();overlay.remove()
+ }
+ function start(){
+  clearTimeout(timer)
+  const job=Symbol()
+  jobs.add(job);mount()
+  // Keep a fast transition legible without delaying the operation itself.
+  until=performance.now()+320
+  return ()=>{
+   if(!jobs.delete(job)||jobs.size)return
+   timer=setTimeout(()=>overlay.remove(),Math.max(0,until-performance.now()))
+  }
+ }
+ async function run(work){
+  const finish=start()
+  try{return await work()}finally{finish()}
+ }
+ return {start,run,mount,reset}
+}
+
+export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
  const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper')
  let rail=root.querySelector('.rail')
  const controller=new AbortController(),{signal}=controller,alive=()=>!signal.aborted
@@ -43,11 +79,15 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   root.append(d);d.showModal()
   return d
  }
- function busy(text='Working on it…'){
-  const d=dialog('waitDesk',text)
+ function busy(){
+  const d=dialog('waitDesk','Working on it…')
   d.onclick=null;d.oncancel=e=>e.preventDefault()
-  d.innerHTML='<strong>'+text+'</strong><small>Please wait</small>'
+  d.innerHTML=waitMessage
   return d
+ }
+ async function withWait(work){
+  const d=busy()
+  try{return await work()}finally{if(d.open)d.close()}
  }
  async function task(fn,output,wait=false){
   if(!alive()||s.busy||!apply())return
@@ -127,7 +167,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   setTimeout(()=>URL.revokeObjectURL(url),30000)
   if(native){s.exportSize=file.size;save()}else exported()
  }
- done.onclick=()=>task(currentFile,file=>finishPanel({dialog,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}),true)
+ done.onclick=()=>task(currentFile,file=>finishPanel({dialog,withWait,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}),true)
  const fileButton=$('switch'),originalOpen=fileButton.onclick
  const upload=make('input','uploadInput')
  upload.type='file';upload.accept='.'+s.kind;upload.hidden=true;root.append(upload)
@@ -156,7 +196,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   if(!alive()||s.busy)return
   if(id==='merge'&&!data)return input.click()
   if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
-  if(id==='rotate')return rotate({[index]:90})
+  if(id==='rotate')return progress.run(()=>rotate({[index]:90}))
   if(id==='arrange')return task(currentFile,source=>organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active:index,s,alive,rotate,turn,nativeOrder:officeOrder(source,s.kind)}))
   if(s.kind!=='pdf'){
    if(id==='crop')return task(async()=>{
@@ -177,7 +217,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   if(id==='crop'){
    if(index!==s.index)await move(index)
    if(s.index!==index||!apply())return
-   await paint()
+   await progress.run(()=>paint())
    if(!alive())return
    const angle=+paper.dataset.angle,preview=turnedCanvas(paper.querySelector('canvas'),angle)
    const data=angle%180?{w:s.data.h,h:s.data.w}:s.data
@@ -249,8 +289,8 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   root.dataset.pages=value?'open':'closed'
   pages.classList.toggle('active',value)
   pages.setAttribute('aria-pressed',String(value))
-  if(value&&s.kind!=='pdf')officeThumbs()
-  paint()
+  if(value)progress.run(()=>Promise.all([paint(),s.kind==='pdf'?null:officeThumbs()]))
+  else paint()
  }
  const studio=root.querySelector('.studio')
  if(!rail){
@@ -259,14 +299,15 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
  }
  let wordPage=0,railCount=s.kind==='docx'?1+s.data.layout.filter(p=>p.pageBreak).length:s.count
  function navigate(index){
-  if(index<0||index>=railCount)return
+  if(index<0||index>=railCount||s.busy)return
   if(s.kind==='docx'){
+   const finish=index!==wordPage?progress.start():null
    wordPage=index
    const slot=surface.querySelector('.pageSlot')
    const breaks=paper.querySelectorAll('.explicitBreak')
    const top=breaks[index-1]?.getBoundingClientRect().top
    surface.scrollTop=index&&top!=null?surface.scrollTop+top-surface.getBoundingClientRect().top-38:(slot?.offsetTop||0)+paper.getBoundingClientRect().height*index/railCount
-   sync()
+   sync();finish?.()
   }else move(index)
   if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
  }
@@ -493,7 +534,33 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    requestAnimationFrame(()=>ignoreScroll=false)
   }
  }
- if(pdf)surface.addEventListener('scroll',()=>{
+ // Only react to actual canvas movement. A single gesture can deliver many
+ // wheel/touch events, and layout and focus changes can scroll the same box.
+ let userScrollUntil=0,scrollEnd,finishScroll
+ function intent(){userScrollUntil=performance.now()+400}
+ for(const event of ['wheel','touchmove'])surface.addEventListener(event,intent,{signal,passive:true})
+ surface.addEventListener('keydown',e=>{
+  if(['PageDown','PageUp','ArrowUp','ArrowDown','Home','End'].includes(e.key))intent()
+ },{signal})
+ function settled(){
+  userScrollUntil=0
+  if(s.kind==='docx'&&railCount>1&&surface.scrollHeight>surface.clientHeight&&!s.busy){
+   const page=paper.getBoundingClientRect(),box=surface.getBoundingClientRect()
+   const breaks=paper.querySelectorAll('.explicitBreak')
+   const y=box.top+box.height*.35
+   const next=breaks.length===railCount-1&&+paper.dataset.angle===0
+    ?Array.from(breaks).filter(b=>b.getBoundingClientRect().top<=y).length
+    :Math.floor((y-page.top)/Math.max(1,page.height)*railCount)
+   wordPage=Math.max(0,Math.min(railCount-1,next));sync()
+  }
+  finishScroll?.();finishScroll=null
+ }
+ surface.addEventListener('scroll',()=>{
+  if(!ignoreScroll&&!s.busy&&(finishScroll||performance.now()<userScrollUntil)){
+   finishScroll??=progress.start()
+   clearTimeout(scrollEnd);scrollEnd=setTimeout(settled,180)
+  }
+  if(!pdf)return
   clearTimeout(scrollTimer)
   if(ignoreScroll||current<0||s.busy||anchor)return
   scrollTimer=setTimeout(()=>{
@@ -502,13 +569,16 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    // threshold. Closing its inline field must not jump to the next page.
    const active=slots[current]?.getBoundingClientRect()
    if(active&&active.top>=rect.top-1&&active.bottom<=rect.bottom+1)return
-   const i=slots.findIndex(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>=y})
+   // At the end of a swipe a short last page may never reach the 40% line.
+   const bottom=finishScroll&&surface.scrollTop+surface.clientHeight>=surface.scrollHeight-1
+   const i=bottom?slots.length-1:slots.findIndex(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>=y})
    if(i>=0&&i!==s.index&&!paper.querySelector('#inlineValue,#selectionRing')&&!$('scanDock')?.children.length)activate(i)
   },150)
  },{signal})
  function dispose(){
   controller.abort();observer.disconnect();resizeFace.disconnect()
   clearTimeout(scrollTimer);clearTimeout(warningTimer);dismiss()
+  clearTimeout(scrollEnd);finishScroll?.()
   for(const d of root.querySelectorAll('dialog.editorDesk'))d.remove()
   root.classList.remove('wideEdit','showPages')
   fileButton.onclick=originalOpen;fileButton.removeAttribute('aria-expanded')

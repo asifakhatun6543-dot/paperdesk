@@ -1,5 +1,5 @@
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor} from './desktop-editor.js?v=455ac60696c2'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=f33547fbf65e'
 import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
@@ -11,7 +11,7 @@ const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdan
 export function workshop({focusText,guide,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
  const urls=new Map()
  const root=document.createElement('div'),controller=new AbortController()
- const snapshots=new WeakMap()
+ const snapshots=new WeakMap(),progress=editorProgress(root)
  let desktop,exportSnapshot
  root.className='workbench'
  document.body.append(root);document.body.classList.add('working')
@@ -28,6 +28,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  }
  const editing=()=>mode==='select'||mode==='edit'
  function clear(){
+  progress.reset()
   desktop?.dispose();desktop=null;exportSnapshot=null
   clearTimeout(renderTimer)
   state?.ocr.abort()
@@ -65,6 +66,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   $('wStatus').textContent=s;$('wStatus').classList.toggle('problem',bad)
  }
  async function load(f){
+  const finish=isViewer()?null:progress.start()
   const example=!f,v=++seq;info('Opening document…')
   try{
    if(!f){
@@ -90,6 +92,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    else scanPage()
    if(focus&&v===seq&&state?.index===focus.page&&currentItem(focus.key))await select(focus.key)
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
+  finally{finish?.()}
  }
  function board(){
   desktop?.dispose();desktop=null
@@ -120,6 +123,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   <section id="props" class="props"></section>
   </div>
   <div class="deskfoot"><div id="paging">${state.count>1?'<button id="earlier">Prev</button>':''}<span id="counter"></span>${state.count>1?'<button id="later">Next</button>':''}</div><div id="wStatus" role="status"></div><div class="grow"></div><span id="changed"></span></div>`
+  progress.mount()
   paintTheme()
   const strip=root.querySelector('.commands')
   strip.addEventListener('wheel',e=>{
@@ -249,7 +253,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   desktop?.dispose()
   desktop=null
   if(isViewer())return
-  desktop=desktopEditor({root,s:state,tools,ic,esc,fmt,move,paint,printDocument,
+  desktop=desktopEditor({root,progress,s:state,tools,ic,esc,fmt,move,paint,printDocument,
    open:file=>requestExit(()=>{choose(tool.id,false);load(file)}),
    apply:()=>apply(false),currentFile,replaceFile,rotate,
    turn:i=>angles()[i]||0,
@@ -276,7 +280,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const data=await browserJob(source.tool,[source.file],{page:kind==='pptx'?0:index},'inspect')
   if(state!==s)return
   revision++;viewToken++
-  s.ocr.abort();s.releasePrint?.()
+  s.ocr.abort();s.finishScan?.();s.releasePrint?.()
   selected=null;draft=null;mode='select';picked=null;searchQuery='';searchOpen=false
   tool=source.tool
   snapshots.get(changes()).index=s.index
@@ -359,16 +363,21 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  async function move(index){
   if(index<0||index>=state.count||!apply(false)){toolbar();return}
   selected=null;mode='select';picked=null
-  const s=state,v=++revision;info('Opening page…')
+  const s=state,v=++revision
+  const finish=desktop&&index!==s.index?progress.start():null
+  info('Opening page…')
   try{
    if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(tool,[s.file],{page:index},'inspect'))
    if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index,!isViewer())))
    if(state!==s||revision!==v)return
    s.index=index;s.data=s.models.get(index)||s.data
-   inspector();toolbar();await paint(true);info(state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
+   inspector();toolbar();await paint(true)
+   if(state!==s||revision!==v)return
+   info(s.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
    scanPage()
    root.querySelector('[data-page="'+index+'"]')?.scrollIntoView({block:'nearest'})
-  }catch(e){info(e.message,true)}
+  }catch(e){if(state===s&&revision===v)info(e.message,true)}
+  finally{finish?.()}
  }
  function commit(next,turns=angles()){
   rotations.set(next,turns)
@@ -393,7 +402,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   commit({...changes(),[selected]:e})
   if(redraw){
    if(!e.added||e.removed)selected=null
-   inspector();paint();info('Applied. Select any item to edit again.')
+   inspector();progress.run(()=>paint());info('Applied. Select any item to edit again.')
   }
   return true
  }
@@ -408,7 +417,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
     const before=state
     before.busy=true;root.inert=true
     try{
-     await replaceFile(snapshot.file,snapshot.index??0,pos)
+     await progress.run(()=>replaceFile(snapshot.file,snapshot.index??0,pos))
      record(tool.id,step<0?'undo':'redo')
     }catch(err){info(err.message,true)}
     finally{before.busy=false;root.inert=false}
@@ -418,7 +427,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }
   record(tool.id,step<0?'undo':'redo')
   if(selected&&(!currentItem(selected)||changes()[selected]?.removed))selected=null
-  toolbar();inspector();paint()
+  toolbar();inspector();await progress.run(()=>paint())
  }
  async function select(k,offsets){
   if(isViewer()){selected=k;toolbar();inspector();await paint();return}
@@ -720,7 +729,10 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(state!==s)return
   const region=root.querySelector('[data-mode="region"]')
   if(region)region.hidden=s.kind!=='pdf'&&!pictures(s).length&&!pageRows(s).length
-  $('paper').setAttribute('aria-busy',String(s.reading===s.index||s.regions>0))
+  const reading=s.reading===s.index||s.regions>0
+  $('paper').setAttribute('aria-busy',String(reading))
+  if(reading)s.finishScan??=progress.start()
+  else if(s.finishScan){s.finishScan();s.finishScan=null}
  }
  async function scanSource(s,part){
   if(!part)return s.cache?.base
@@ -1362,6 +1374,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  async function printDocument(){
   if(!state||state.busy||!apply())return
   const s=state,edits=changes(),source=tool
+  const finish=desktop?progress.start():null
   const printButton=$('printDocument')
   s.busy=true
   printButton.disabled=true
@@ -1380,6 +1393,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   }catch(e){
    if(s===state)info(e.message||'Could not prepare this document for printing.',true)
   }finally{
+   finish?.()
    if(s===state){
     s.busy=false
     $('printDocument').disabled=false
@@ -1391,6 +1405,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  async function download(){
   if(state.busy||!apply())return
   const s=state,at=changes(),viewer=isViewer()
+  const finish=desktop?progress.start():null
   s.busy=true;$('export').disabled=true;info('Preparing your download…')
   try{
    // Reuse the local result until the edit history changes. No file transfer.
@@ -1406,7 +1421,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    a.download=viewer?s.file.name:s.file.name.replace(/\.[^.]+$/,'')+'-edited.'+s.kind
    root.append(a);a.click();a.remove();record(tool.id,'download');saved=at;toolbar();info('Local copy ready · '+fmt(s.exportSize))
   }catch(e){if(s===state)info(e.message,true)}
-  finally{if(s===state){s.busy=false;$('export').disabled=false}}
+  finally{finish?.();if(s===state){s.busy=false;$('export').disabled=false}}
  }
  window.addEventListener('keydown',e=>{
   if(!state||state.busy||document.querySelector('dialog[open]')||e.defaultPrevented)return
