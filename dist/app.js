@@ -1,6 +1,6 @@
 import {chooseAction} from './file-choice.js?v=66347320ae3a'
 import {mountRepair} from './repair.js?v=0ddf97d5013a'
-import {overview,mountWalkthrough} from './overview.js?v=002019761318'
+import {overview,mountWalkthrough} from './overview.js?v=3c14d22e3eec'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {categoryPath} from './categories.js?v=c65050d1437d'
 import {homepage,searchMeta,benefits} from './search-meta.js?v=a915f4974838'
