@@ -1,5 +1,5 @@
 // The visual crop rectangle uses fractions of the visible, rotated page.
-export function cropPanel({dialog,ic,s,pageRange,canvas,submit}){
+export function cropPanel({dialog,ic,s,pageRange,canvas,preview,submit}){
  const {w,h}=s.data
  const d=dialog('cropDesk','Crop and resize')
  d.innerHTML=`<div class="cropView"><div class="cropSheet"><div class="cropFrame">
@@ -22,7 +22,7 @@ export function cropPanel({dialog,ic,s,pageRange,canvas,submit}){
   </div><div class="cropFoot"><button type="button" data-reset>Reset</button><button type="button" data-close>Cancel</button><button class="accent">${canvas?'Apply as PDF':'Apply'}</button></div>
  </form>`
  const sheet=d.querySelector('.cropSheet'),frame=d.querySelector('.cropFrame'),form=d.querySelector('form'),f=form.elements
- const original=canvas||document.querySelector('#paper canvas'),c=document.createElement('canvas')
+ const original=preview||canvas||document.querySelector('#paper canvas'),c=document.createElement('canvas')
  c.width=original.width;c.height=original.height;c.getContext('2d').drawImage(original,0,0)
  sheet.prepend(c)
  sheet.style.aspectRatio=w+'/'+h

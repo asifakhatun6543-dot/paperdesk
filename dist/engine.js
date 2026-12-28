@@ -1,4 +1,5 @@
-import {wordScan} from './word-scan.js?v=5c50d6bad32f'
+import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
+import {wordScan} from './word-scan.js?v=2bb6accd2434'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
 import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=3a0b17b0ff42'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
@@ -234,7 +235,7 @@ async function table(f,k,o,action){
     const width=rows.reduce((max,r)=>Math.max(max,r.length),0)
     const columns=Array.from({length:width},(_,i)=>i).filter(i=>!hidden.some(c=>i+1>=+at(c,'min')&&i+1<=+at(c,'max')))
     check(width*rows.length<=200000,'Worksheet too large to print.')
-    if((columns.length&&rows.length)||overlays.length)printable.push({rows,columns,overlays})
+    if((columns.length&&rows.length)||overlays.length)printable.push({page,rows,columns,overlays})
     continue
    }
    return {items,overlays,count:sheets.length,sheetNames}
@@ -592,11 +593,15 @@ async function printDoc(z,doc){
 function editRuns(xml,slide,idx,id,o,items){
  const tag=slide?'a:':'w:'
  all(xml,tag+'p').forEach((p,i)=>{
-  let j=0
-  for(const r of all(p,tag+'r'))for(const n of (r.elements||[]).filter(n=>n.name===tag+'t')){
+  let j=0,boundary=0
+  for(const r of all(p,tag+'r'))for(const n of r.elements||[]){
+   if(n.name!==tag+'t'){
+    if(['w:tab','w:br','w:cr','w:drawing','w:fldChar','w:pict','w:sym'].includes(n.name))boundary++
+    continue
+   }
    const key=idx+'.'+i+'.'+j++,text=val(n),e=o.edits?.[key],prop=child(r,tag+'rPr')
    const flag=s=>slide?at(prop,s)==='1':!!child(prop,'w:'+s)&&at(child(prop,'w:'+s),'w:val')!=='0'
-   if(text)items.push({key,text,bold:flag('b'),italic:flag('i'),size:(slide?Number(at(prop,'sz'))/100:Number(at(child(prop,'w:sz'),'w:val'))/2)||'',font:slide?at(child(prop,'a:latin'),'typeface'):at(child(prop,'w:rFonts'),'w:ascii'),color:colorOf(slide?at(first(prop,'a:srgbClr'),'val'):at(child(prop,'w:color'),'w:val'))})
+   if(text)items.push({key,text,line:i+':'+boundary,bold:flag('b'),italic:flag('i'),size:(slide?Number(at(prop,'sz'))/100:Number(at(child(prop,'w:sz'),'w:val'))/2)||'',font:slide?at(child(prop,'a:latin'),'typeface'):at(child(prop,'w:rFonts'),'w:ascii'),color:colorOf(slide?at(first(prop,'a:srgbClr'),'val'):at(child(prop,'w:color'),'w:val'))})
    if(id==='docclean')set(n,text.replace(/[ \t]+/g,' '))
    if(['docfind','pptfind'].includes(id))set(n,text.split(o.find).join(o.replace))
    const change=id==='docfont'?o:e
@@ -652,8 +657,13 @@ async function office(id,o,files,action){
   }
   return pack(out)
  }
+ if(id==='docedit'&&o.edits){
+  const original=[]
+  editRuns(doc,false,0,id,{},original)
+  o={...o,edits:wordChanges(wordLines(original),o.edits)}
+ }
  editRuns(doc,false,0,id,o,items)
- if(action==='inspect')return {items,layout:await wordLayout(doc,z)}
+ if(action==='inspect')return {items:wordLines(items),layout:await wordLayout(doc,z)}
  if(id==='docedit'){
   await patchPictures(z,path,doc,o.edits,0)
   await officeMarks(z,path,doc,o.edits)
@@ -1484,7 +1494,7 @@ async function extension(k,f,o,action){
  if(k==='imgdpi')return pngDpi(f,o.dpi)
  if(k.includes('2'))return convertOffice(k,f)
  if(k==='searchpdf')return searchable(f,o)
- if(k==='pdfedit')return action==='inspect'?readPDF(f,d=>pageModel(d,o.page||0)):editedPDF(f,o.edits||{})
+ if(k==='pdfedit')return action==='inspect'?readPDF(f,d=>pageModel(d,o.page||0,!o.viewer)):editedPDF(f,o.edits||{})
  if(k==='pdfimgs')return extractPictures(f)
  if(k==='pdfxls')return pdfTables(f)
  if(k==='unlock'){
@@ -1689,9 +1699,15 @@ async function searchable(f,options){
 }
 
 export const fontCSS=r=>(r.italic?'italic ':'')+(r.bold?'bold ':'')+r.size+'px '+(r.font||'Arial')+',sans-serif'
-export async function pageModel(doc,index){
- const {OPS,Util}=await import('./assets/pdf.min.mjs'),page=await doc.getPage(index+1),view=page.getViewport({scale:1})
+export async function pageModel(doc,index,editing=false){
+ const {OPS,Util}=await import('./assets/pdf.min.mjs'),page=await doc.getPage(index+1)
  const list=await page.getOperatorList(),content=await page.getTextContent(),ops=[],stack=[]
+ // Keep the page rotation outside the text/scan coordinate system. Some
+ // producers store sideways glyphs and use /Rotate to make them upright.
+ const runs=content.items.filter(t=>t.str?.trim()&&t.width)
+ const horizontal=runs.filter(t=>t.transform[0]>0&&Math.abs(t.transform[1])<.1)
+ const displayRotation=editing&&horizontal.length*2>=runs.length?page.rotate:0
+ const view=page.getViewport({scale:1,rotation:page.rotate-displayRotation})
  let state={color:'#202438',invisible:false}
  for(const [n,fn] of list.fnArray.entries()){
   let a=list.argsArray[n]
@@ -1725,10 +1741,10 @@ export async function pageModel(doc,index){
   items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:'#202438',ops:[]})
  }
  linkTextOps(items,ops)
- return {hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
+ return {displayRotation,renderRotation:view.rotation,hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
 }
 export async function pdfSurface(doc,model,changes={},scale=1.6){
- const p=await doc.getPage(model.index+1),view=p.getViewport({scale}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
+ const p=await doc.getPage(model.index+1),view=p.getViewport({scale,rotation:model.renderRotation??p.rotate}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
  const edited=model.items.filter(r=>changes[r.key])
  const skip=new Set(edited.flatMap(r=>r.ops))
  await p.render({canvasContext:g,viewport:view,background:'white',operationsFilter:skip.size?i=>!skip.has(i):undefined}).promise
@@ -1802,13 +1818,14 @@ async function editedPDF(f,edits){
  await readPDF(f,async doc=>{
   for(let i=0;i<doc.numPages;i++){
    if(!Object.keys(edits).some(k=>k.startsWith(i+'.'))){out.addPage((await out.copyPages(src,[i]))[0]);continue}
-   const m=await pageModel(doc,i)
+   const m=await pageModel(doc,i,true)
    for(const e of Object.values(edits))if(e.scan&&e.page===i)m.items.push({...e,ops:[]})
    const scale=Math.min(2.6,Math.sqrt(15500000/(m.w*m.h))),c=await pdfSurface(doc,m,edits,scale),g=c.getContext('2d')
    const marks=activeMarks(m,edits)
    g.scale(scale,scale);drawMarks(g,marks)
    const img=await out.embedPng(await bytes(await encode(c)))
    const p=out.addPage([m.w,m.h]);p.drawImage(img,{width:m.w,height:m.h})
+   if(m.displayRotation)p.setRotation(degrees(m.displayRotation))
    const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:Math.min(r.added?Infinity:r.w,g.measureText(r.text).width)}})]
    searchLayer(p,font,layer.sort((a,b)=>a.baseline-b.baseline||a.x-b.x),m.h)
    c.width=0

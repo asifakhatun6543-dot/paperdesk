@@ -179,7 +179,9 @@ dialog#scanCamera{background:var(--panel);width:min(94vw,580px);margin:auto;padd
 #moveUp svg,#pageUp svg{transform:rotate(180deg)}
 .canvasFrame {min-height:0;min-width:0;position:relative;flex:1;isolation:isolate}
 .deskStack {min-width:100%;width:max-content;padding:0 16px}
-.pageSlot {margin:0 auto;width:var(--sheet-width,max-content);max-width:none}
+.turnViewport{position:relative;margin:auto;overflow:clip;overflow-clip-margin:8px}
+.pageFace{position:absolute;width:max-content;height:max-content;transform-origin:center}
+.pageSlot {min-width:144px;margin:0 auto;width:var(--sheet-width,max-content);max-width:none}
 .pageStrip {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:34px;font-size:13px;color:var(--ink);user-select:none}
 .pageStrip>div{display:flex;justify-content:flex-end}
 .pageStrip button,.pageDock button {color:inherit;display:flex;align-items:center;justify-content:center;min-width:30px;height:28px;gap:5px;border-radius:6px;padding:0 6px}
@@ -288,7 +290,7 @@ button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;paddi
 .wideEdit .props:has(.helper){display:none}
 .wideEdit .studio:has(#inlineValue) .pageDock{display:none}
 @media(min-width:891px){
- .wideEdit .studio .props{position:absolute;z-index:26;inset:12px 12px auto auto;max-height:calc(100% - 24px);width:252px;border:var(--desk-line);border-radius:14px;background:var(--desk-card);box-shadow:0 6px 28px #0002;padding:16px}
+ .wideEdit .studio .props{position:absolute;z-index:26;inset:46px 12px auto auto;max-height:calc(100% - 58px);width:252px;border:var(--desk-line);border-radius:14px;background:var(--desk-card);box-shadow:0 6px 28px #0002;padding:16px}
  .wideEdit .studio .props.dockLeft{left:12px;right:auto}
  .wideEdit.showPages .props.dockLeft{left:192px}
 }

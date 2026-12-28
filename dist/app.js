@@ -1,6 +1,6 @@
 import {chooseAction} from './file-choice.js?v=66347320ae3a'
 import {mountRepair} from './repair.js?v=0ddf97d5013a'
-import {overview,mountWalkthrough} from './overview.js?v=6467a235bdd7'
+import {overview,mountWalkthrough} from './overview.js?v=002019761318'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {categoryPath} from './categories.js?v=c65050d1437d'
 import {homepage,searchMeta,benefits} from './search-meta.js?v=a915f4974838'
@@ -196,13 +196,13 @@ async function startWorkshop(id,file,sample=false,focusText=null){
   // Fetch the editor alongside the runtime. Evaluate it once PDFLib is ready.
   if(!runtime && !document.querySelector('link[data-workshop]')){
    const link=document.createElement('link')
-   link.rel='modulepreload';link.href=new URL('./workshop.js?v=e0d778b6baa7',import.meta.url)
+   link.rel='modulepreload';link.href=new URL('./workshop.js?v=b05a3122ffe3',import.meta.url)
    link.dataset.workshop=''
    document.head.append(link)
   }
   await ensureDocuments()
   if(v!==version)return
-  const {workshop}=await import('./workshop.js?v=e0d778b6baa7')
+  const {workshop}=await import('./workshop.js?v=b05a3122ffe3')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -367,7 +367,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=6c3d0d41511a')
+ const {browserJob}=await import('./engine.js?v=bc5edf40c78e')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }

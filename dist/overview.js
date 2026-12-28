@@ -119,9 +119,19 @@ export function overview(total,icon){
  <div class="aboutLead"><div><span class="aboutBadge">100% ON-DEVICE · ZERO UPLOADS</span><h2 id="aboutHeading">What is PDFWITHLOVE?</h2><p>PDFWITHLOVE is a private, local-first toolkit of ${total} browser tools for PDFs, Office documents, images, media, and developer workflows — no installation or account needed.</p></div>
  <div class="examplePath"><b>Try a document workflow</b><div><button data-open="docx2pdf">Word to PDF</button><span class="flowArrow" aria-hidden="true">→</span><button data-open="pdfedit">Edit &amp; sign</button></div></div></div>
  ${walkthrough(icon)}
- <figure class="securityRefs">
-  <div><img src="./security-references.webp?v=882e644a1e41" loading="lazy" decoding="async" width="810" height="110" alt="ISO 27001, Secure SSL Encryption and PDF Association"></div>
-  <figcaption>For reference only. PDFWITHLOVE does not claim ISO certification or PDF Association membership.</figcaption>
- </figure>
+ <nav class="securityRefs" aria-label="Security and PDF resources">
+  <a href="https://www.iso.org/standard/27001" target="_blank" rel="noopener noreferrer" aria-label="Read the ISO 27001 standard" title="Read the ISO 27001 standard">
+   <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="7.5" ry="15"/><path d="M4 13h28M4 23h28M7 8q11 4 22 0M7 28q11-4 22 0M18 3v30"/></svg>
+   <span><b>ISO 27001</b><small>Standard ↗</small></span>
+  </a>
+  <a href="/security/" aria-label="Read about connection security" title="PDFWITHLOVE security">
+   <svg viewBox="0 0 36 36" aria-hidden="true"><path stroke-width="3.5" d="M9.5 16v-5a8.5 8.5 0 1 1 17 0v5"/><rect x="4" y="14" width="28" height="20" rx="4" fill="currentColor" stroke="none"/><path stroke="var(--paper)" stroke-width="2.7" d="m12 24 4 4 8-8"/></svg>
+   <span><b>HTTPS</b><small>Connection</small></span>
+  </a>
+  <a href="https://pdfa.org/" target="_blank" rel="noopener noreferrer" aria-label="Visit the PDF Association" title="Visit the PDF Association">
+   <svg viewBox="0 0 36 36" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M2 24h9v9H2zm11-11h9v9h-9zM24 2h9v9h-9zM13 24h9v9h-9zm11-11h9v9h-9z"/></svg>
+   <span><b>PDF</b><small>Association ↗</small></span>
+  </a>
+ </nav>
  </section>`
 }

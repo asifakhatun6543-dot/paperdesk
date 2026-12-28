@@ -1,9 +1,10 @@
-import {desktopEditor} from './desktop-editor.js?v=15bbb8fb9907'
+import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
+import {desktopEditor} from './desktop-editor.js?v=455ac60696c2'
 import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=6c3d0d41511a'
+import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=bc5edf40c78e'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -74,7 +75,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    const kind=f.name.split('.').pop().toLowerCase()
    if(kind!==tool.editor)throw Error("Choose a "+tool.editor.toUpperCase()+" file for this "+(isViewer()?"viewer":"editor")+".")
    if(!f.size)throw Error('Choose a nonempty PDF, DOCX, PPTX or XLSX.')
-   const data=await browserJob(tool,[f],{page:0},'inspect')
+   const data=await browserJob(tool,[f],{page:0,viewer:isViewer()},'inspect')
    if(v!==seq)return
    saved={}
    state={showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
@@ -227,13 +228,32 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   adapt();toolbar();inspector();info(viewer?'Read-only view. Zoom, search or copy text, or switch to Editor.':state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
  }
  const changes=()=>state.history[state.pos]
+ const rotations=new WeakMap(),angles=()=>rotations.get(changes())||{}
+ const currentCopies=new WeakSet()
+ async function rotate(changesByPage){
+  if(!apply(false))return
+  const next={...angles()}
+  for(const [key,delta] of Object.entries(changesByPage)){
+   const i=state.kind==='docx'?0:key
+   next[i]=((next[i]||0)+delta)%360
+   if(state.kind==='docx')break
+  }
+  commit({...changes()},next)
+  if(selected&&changes()[selected]?.removed)selected=null
+  inspector()
+  if(selected&&editing()&&!picked)await select(selected)
+  else await paint(true)
+  if(state.kind!=='pdf')info('View rotated. Save as PDF to keep the rotation. The Office file stays editable.')
+ }
  function adapt(){
   desktop?.dispose()
   desktop=null
   if(isViewer())return
   desktop=desktopEditor({root,s:state,tools,ic,esc,fmt,move,paint,printDocument,
    open:file=>requestExit(()=>{choose(tool.id,false);load(file)}),
-   apply:()=>apply(false),currentFile,replaceFile,
+   apply:()=>apply(false),currentFile,replaceFile,rotate,
+   turn:i=>angles()[i]||0,
+   rotateFile:(file,pdf,sheets)=>currentCopies.has(file)?rotatedPDF(pdf,angles(),state.kind==='docx',sheets):pdf,
    save:()=>{saved=changes();record(tool.id,'download');toolbar()},
    exported:()=>record(tool.id,'download'),
    scale:value=>{if(apply(false)){state.zoom=S(value,.1,4);toolbar();paint()}},
@@ -243,9 +263,12 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const s=state,at=changes()
   const result=Object.keys(at).length?await browserJob(tool,[s.file],{edits:at}):s.file
   if(s!==state||at!==changes())throw Error('The document changed. Please try again.')
-  return new File([result],s.file.name,{type:result.type})
+  const out=new File([result],s.file.name,{type:result.type})
+  if(s.kind==='pdf')return rotatedPDF(out,angles())
+  currentCopies.add(out)
+  return out
  }
- async function replaceFile(file,index,position,outputKind='pdf'){
+ async function replaceFile(file,index,position,outputKind='pdf',turns={}){
   const s=state
   const at=position==null?{}:s.history[position]
   const source=position==null?{tool:tools[editorMap[outputKind]],file}:snapshots.get(at)
@@ -259,6 +282,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   snapshots.get(changes()).index=s.index
   const history=s.history
   if(position==null){
+   rotations.set(at,turns)
    history.splice(s.pos+1);history.push(at)
    if(history.length>101)history.shift()
    position=history.length-1
@@ -274,7 +298,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   if(state?.file===source.file){thumbnails(state);scanPage()}
  }
  function toolbar(){
-  const s=state,n=Object.keys(changes()).length,viewer=isViewer()
+  const s=state,n=Object.keys(changes()).length+Object.values(angles()).filter(Boolean).length,viewer=isViewer()
   if($('undo')){$('undo').disabled=!draft&&s.pos===0;$('redo').disabled=!!draft||s.pos===s.history.length-1}
   desktop?.sync()
   $('zoom').textContent=Math.round(s.zoom*100)+'%'
@@ -338,7 +362,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const s=state,v=++revision;info('Opening page…')
   try{
    if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(tool,[s.file],{page:index},'inspect'))
-   if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index)))
+   if(s.kind==='pdf'&&!s.models.has(index))s.models.set(index,await readPDF(s.file,d=>pageModel(d,index,!isViewer())))
    if(state!==s||revision!==v)return
    s.index=index;s.data=s.models.get(index)||s.data
    inspector();toolbar();await paint(true);info(state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
@@ -346,7 +370,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    root.querySelector('[data-page="'+index+'"]')?.scrollIntoView({block:'nearest'})
   }catch(e){info(e.message,true)}
  }
- function commit(next){
+ function commit(next,turns=angles()){
+  rotations.set(next,turns)
   const s=state
   snapshots.set(next,snapshots.get(changes()))
   s.history.splice(s.pos+1);s.history.push(next);s.pos++
@@ -524,12 +549,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    for(const k of ['left','top','width','height'])ring.style[k]=target.style[k]
    frame.append(ring);return
   }
-  Object.assign(ring.style,{
-   left:(rect.left-box.left)/z+'px',
-   top:(rect.top-box.top)/z+'px',
-   width:rect.width/z+'px',
-   height:rect.height/z+'px'
-  })
+  const {x,y,w,h}=localRect(rect,box,+paper.dataset.angle,z)
+  Object.assign(ring.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
   paper.append(ring)
  }
  // A native Office run remains in the paragraph flow. Its XML key stays
@@ -546,11 +567,24 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const hit=searchQuery.trim()&&(r.text||'').toLowerCase().includes(searchQuery.trim().toLowerCase())
   b.className='piece'+(selected===key||hit?' selected':'')+(changes()[key]?' revised':'')
   b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
+  if(r.parts?.length>1&&!changes()[key]){
+   b.replaceChildren()
+   for(const part of r.parts){
+    const span=document.createElement('span')
+    span.textContent=part.text;styleText(span,part);b.append(span)
+   }
+  }
   b.setAttribute('aria-label',(r.readonly?'Formula ':'Edit ')+(r.address?r.address+' ':'')+(r.text||'empty text').slice(0,80))
   b.onclick=()=>{
    const sel=getSelection()
-   const within=native&&sel&&!sel.isCollapsed&&sel.anchorNode===b.firstChild&&sel.focusNode===b.firstChild
-   select(key,within?[Math.min(sel.anchorOffset,sel.focusOffset),Math.max(sel.anchorOffset,sel.focusOffset)]:null)
+   let offsets
+   if(native&&sel?.rangeCount&&!sel.isCollapsed&&b.contains(sel.anchorNode)&&b.contains(sel.focusNode)){
+    const range=sel.getRangeAt(0),prefix=document.createRange()
+    prefix.selectNodeContents(b);prefix.setEnd(range.startContainer,range.startOffset)
+    const start=prefix.toString().length
+    offsets=[start,start+range.toString().length]
+   }
+   select(key,offsets)
   }
   return b
  }
@@ -615,7 +649,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   input.id='inlineValue';input.rows=1;input.value=r.text
   input.setAttribute('aria-label',r.address?'Edit cell '+r.address:'Edit document text')
   const cs=getComputedStyle(b),rect=b.getBoundingClientRect(),box=paper.getBoundingClientRect()
-  const z=+paper.dataset.zoom||1,x=(rect.left-box.left)/z,y=(rect.top-box.top)/z,rw=rect.width/z,rh=rect.height/z
+  const z=+paper.dataset.zoom||1,{x,y,w:rw,h:rh}=localRect(rect,box,+paper.dataset.angle,z)
   const exact=!!r.scan||state.kind==='pdf'
   const left=exact?x:Math.max(1,Math.min(x,paper.offsetWidth-125))
   const width=Math.min(paper.offsetWidth-left-2,r.address?rw:Math.max(120,rw+12))
@@ -909,18 +943,19 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   const s=state,v=++viewToken,box=$('surface'),paper=$('paper'),model=s.data
   const pdf=s.kind==='pdf',ppt=s.kind==='pptx',sheet=s.kind==='xlsx'
   const W=pdf?model.w:ppt?model.layouts[s.index].w:612,H=pdf?model.h:ppt?model.layouts[s.index].h:792
-  const scale=s.zoom*(sheet?1:Math.min(2.4,(box.clientWidth-(window.innerWidth<650?26:65))/W,ppt?(box.clientHeight-72)/H:Infinity))
+  const angle=desktop?((model.displayRotation||0)+(angles()[s.index]||0))%360:0
+  const scale=s.zoom*(sheet?1:Math.min(2.4,(box.clientWidth-(window.innerWidth<650?26:65))/(angle%180?H:W),ppt?(box.clientHeight-72)/(angle%180?W:H):Infinity))
   const az=Math.max(.12,scale)
   const redraw=()=>{
    $('scanDock')?.replaceChildren()
    paper.replaceChildren();paper.className='page-'+s.kind+(s.showText&&(editing()||mode==='region')?' showText':'');paper.removeAttribute('style')
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
-   paper.dataset.zoom=String(az)
+   paper.dataset.zoom=String(az);paper.dataset.angle=String(angle)
    if(reset){box.scrollTop=0;box.scrollLeft=0}
    desktop?.layout(az,W,H,reset)
   }
   if(!pdf){
-   redraw();officePaper(s,paper)
+   redraw();officePaper(s,paper);desktop?.orient()
    if(selected)inlineField(paper)
    if(editing()&&!Object.values(changes()).some(m=>m.added&&m.page===s.index))return
    const w=paper.offsetWidth,h=paper.offsetHeight
@@ -951,8 +986,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    drawMarks(g,marks)
    const thumb=$('mini'+s.index)
    if(thumb&&!draft&&!inline){
-    const tiny=document.createElement('canvas');tiny.width=165;tiny.height=Math.ceil(165*H/W)
-    tiny.getContext('2d').drawImage(c,0,0,tiny.width,tiny.height);thumb.replaceChildren(tiny);thumb.dataset.fresh='yes';desktop?.thumbnail(s.index)
+    thumb.dataset.turn=String(angles()[s.index]||0)
+    const tiny=turnedCanvas(c,angle,165);thumb.replaceChildren(tiny);thumb.dataset.fresh='yes';desktop?.thumbnail(s.index)
    }
    if(editing()||mode==='region'){
     const candidates=model.items.filter(r=>!values[r.key]?.removed||r.key===selected)
@@ -1009,22 +1044,23 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    }
    items=state.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>({...t,...changes()[t.key]}))
   }else{
-   const scale=paper.offsetWidth/box.width
+   const scale=+paper.dataset.zoom||1
    bg=hex(getComputedStyle(paper).backgroundColor.match(/\d+/g))
    for(const node of paper.querySelectorAll('.piece')){
     const r=node.getBoundingClientRect()
-    items.push({x:(r.left-box.left)*scale,y:(r.top-box.top)*scale,w:r.width*scale,h:r.height*scale,color:hex(getComputedStyle(node).color.match(/\d+/g))})
+    items.push({...localRect(r,box,+paper.dataset.angle,scale),color:hex(getComputedStyle(node).color.match(/\d+/g))})
    }
   }
   return dateColor(items,x,y,bg,sample)
  }
  function bind(c,W,H,marks,reset){
   const g=c.getContext('2d'),s=state,paper=$('paper')
-  const zoom=c.getBoundingClientRect().width/W
+  const angle=+paper.dataset.angle||0,zoom=uprightSize(c.getBoundingClientRect(),angle)[0]/W
   const redraw=items=>{reset();drawMarks(g,items)}
   const pos=e=>{
    const box=c.getBoundingClientRect()
-   return [S((e.clientX-box.left)*W/box.width,0,W),S((e.clientY-box.top)*H/box.height,0,H)]
+   const [x,y]=localPoint(e.clientX,e.clientY,box,angle),[w,h]=uprightSize(box,angle)
+   return [S(x*W/w,0,W),S(y*H/h,0,H)]
   }
   const save=m=>{
    picked=m.key;selected=null
@@ -1101,20 +1137,25 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    if(m.added&&(mode!=='edit'||m.kind==='text'))targetFor(m)
   }
   function officeHits(x,y,X,Y){
-   const r=c.getBoundingClientRect(),sx=r.width/W,sy=r.height/H
+   const r=c.getBoundingClientRect()
    const l=Math.min(x,X),t=Math.min(y,Y),bottom=Math.max(y,Y),right=Math.max(x,X)
    const hits=[],point=right-l+bottom-t<5
-   function coords(box){return {x:(box.left-r.left)/sx,y:(box.top-r.top)/sy,w:box.width/sx,h:box.height/sy}}
+   function coords(box){return localRect(box,r,angle,zoom)}
    const intersects=a=>a.x<=right&&a.y<=bottom&&a.x+a.w>=l&&a.y+a.h>=t
    for(const node of paper.querySelectorAll('.piece[data-item]')){
     const hit=Array.from(node.getClientRects(),coords).find(intersects)
     if(!hit)continue
     const result={...hit,key:node.dataset.item}
     // A box around one word should not select the entire paragraph.
-    if(!point&&mode==='region'&&node.tagName==='SPAN'&&node.firstChild?.nodeType===3){
-     const range=document.createRange(),n=node.firstChild
-     for(const m of n.data.matchAll(/\S+/gu)){
-      range.setStart(n,m.index);range.setEnd(n,m.index+m[0].length)
+    if(!point&&mode==='region'&&node.tagName==='SPAN'){
+     const range=document.createRange(),walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT)
+     let n=walker.nextNode(),offset=0
+     function locate(index){
+      while(n&&index>offset+n.length){offset+=n.length;n=walker.nextNode()}
+      return [n,index-offset]
+     }
+     for(const m of node.textContent.matchAll(/\S+/gu)){
+      range.setStart(...locate(m.index));range.setEnd(...locate(m.index+m[0].length))
       if(Array.from(range.getClientRects(),coords).some(intersects)){
        result.offsets=[result.offsets?.[0]??m.index,m.index+m[0].length]
       }
@@ -1144,16 +1185,17 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
    let slot=-1
    const current=viewToken
    if(s.kind!=='pdf'){
-    const rect=c.getBoundingClientRect(),cx=rect.left+(l+w/2)*rect.width,cy=rect.top+(t+h/2)*rect.height
+    const rect=c.getBoundingClientRect(),cx=(l+w/2)*W,cy=(t+h/2)*H
+    const bounds=el=>localRect(el.getBoundingClientRect(),rect,angle,zoom)
     const frame=[...paper.querySelectorAll('[data-slot]')].reverse().find(el=>{
-     const a=el.getBoundingClientRect()
-     return cx>=a.left&&cx<=a.right&&cy>=a.top&&cy<=a.bottom
+     const a=bounds(el)
+     return cx>=a.x&&cx<=a.x+a.w&&cy>=a.y&&cy<=a.y+a.h
     })
     if(!frame){info('Drag inside a document picture or select existing text.');return}
-    const a=frame.getBoundingClientRect()
+    const a=bounds(frame)
     slot=+frame.dataset.slot
-    l=(rect.left+l*rect.width-a.left)/a.width;t=(rect.top+t*rect.height-a.top)/a.height
-    w*=rect.width/a.width;h*=rect.height/a.height
+    l=(l*W-a.x)/a.w;t=(t*H-a.y)/a.h
+    w*=W/a.w;h*=H/a.h
     try{await scanSource(s,pictures(s).find(p=>p.slot===slot))}catch{info('This picture could not be opened.',true);return}
     if(current!==viewToken||s!==state)return
    }
@@ -1328,8 +1370,9 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=1cc48a8afaeb')
-   const job=await preparePrint(s,source,edits,tools,message=>{if(s===state)info(message)})
+   const {preparePrint}=await import('./print.js?v=770d673ba1f2')
+   const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
+   const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}
    s.releasePrint=job.release
    job.print()
@@ -1352,7 +1395,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   try{
    // Reuse the local result until the edit history changes. No file transfer.
    if(!exportUrl||exportSnapshot!==at){
-    const f=viewer||!Object.keys(at).length?s.file:await browserJob(tool,[s.file],{edits:at})
+    const f=viewer?s.file:await currentFile()
     if(s!==state)return
     if(exportUrl)URL.revokeObjectURL(exportUrl)
     exportUrl=URL.createObjectURL(f);exportSnapshot=at

@@ -113,7 +113,8 @@ export function joinFragments(words){
    const gap=t.x-last.x-last.w,h=Math.max(last.h,t.h)
    const number=/\d[.,:/-]?$/.test(text)&&/^[.,:/-]?\d/.test(t.text)
    const tight=/^[,.:;!?%)]/.test(t.text)||/[(]$/.test(text)
-   if(gap>h*(tight ? .45 : number ? .31 : .16))text+=' '
+   const separator=/^[&/]$/.test(t.text)||/^[&/]$/.test(last.text)
+   if(gap>h*(tight ? .45 : number ? .31 : separator ? .10 : .16))text+=' '
   }
   text+=t.text;last=t
  }
@@ -147,7 +148,7 @@ function groupOutside(words,cells){
   let line
   for(const t of row.words.sort((a,b)=>a.x-b.x)){
    const gap=line?t.x-line.x-line.w:Infinity
-   if(!line||gap>1.6*Math.max(line.h,t.h)||cells.some(c=>intersects(c,{...line,w:t.x+t.w-line.x}))){
+   if(!line||gap>(/[&:/-]$/.test(line.words.at(-1).text)||/^[&:/-]/.test(t.text)?3:2)*Math.max(line.h,t.h)||cells.some(c=>intersects(c,{...line,w:t.x+t.w-line.x}))){
     line={...t,words:[t]};lines.push(line)
    }else{
     line.w=Math.max(line.w,t.x+t.w-line.x)
@@ -191,16 +192,20 @@ async function readStrips(lines,source,recognize){
    const b=batch.find(b=>mid>=b.y-4&&mid<=b.y+b.h+4)
    if(b)b.words.push(t)
   }
-  for(const {l,words} of batch){
+  for(const {l,words,w,h} of batch){
    l.text=joinFragments(words)
    // Sparse single characters and short numbers can disappear from a block
    // recognition pass. Retry just that strip in single-line mode.
-   if(!l.text&&retries>0){
+   const missesEdge=words.length&&(words[0].x-16>h*.65||16+w-words.at(-1).x-words.at(-1).w>h*.65)
+   const missesMiddle=words.some((word,i)=>i&&word.x-words[i-1].x-words[i-1].w>h*1.6)
+   if((!l.text||missesEdge||missesMiddle)&&retries>0){
     retries--
     const scale=Math.min(6,40/l.h,1800/l.w)
     const crop=bitmap(Math.ceil(l.w*scale)+32,Math.ceil(l.h*scale)+32)
     crop.drawImage(source,l.x,l.y,l.w,l.h,16,16,l.w*scale,l.h*scale)
-    l.text=joinFragments(await recognize(crop.canvas,'7'))
+    const candidate=joinFragments(await recognize(crop.canvas,'7'))
+    const readable=t=>t.replace(/[^\p{L}\p{N}&:/-]/gu,'').length
+    if(!l.text||readable(candidate)>readable(l.text)&&[...l.text.matchAll(/[&:/-]/g)].every(m=>candidate.includes(m[0])))l.text=candidate
     crop.canvas.width=0
    }
   }

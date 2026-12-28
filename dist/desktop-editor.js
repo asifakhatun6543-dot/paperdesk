@@ -1,8 +1,9 @@
-import {organize,officeOrder} from './organize.js?v=467743a7b527'
+import {orientLayer,turnedCanvas} from './turns.js?v=17237e8e60a6'
+import {organize,officeOrder} from './organize.js?v=085c65409453'
 import {changePages,pageRange} from './page-actions.js?v=e24ab006e353'
-import {cropPanel,finishPanel} from './editor-panels.js?v=649284532f69'
+import {cropPanel,finishPanel} from './editor-panels.js?v=f06ffbb8db15'
 
-export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
+export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
  const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper')
  let rail=root.querySelector('.rail')
  const controller=new AbortController(),{signal}=controller,alive=()=>!signal.aborted
@@ -63,7 +64,10 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   }catch(e){if(alive())warn(e.message||'Could not process the document.')}
   finally{s.busy=false;if(d.open)d.close()}
  }
- async function asPdf(file){
+ async function asPdf(file,sheets=[]){
+  return rotateFile(file,await convertPdf(file,sheets),sheets)
+ }
+ async function convertPdf(file,sheets){
   const ext=file.name.split('.').pop().toLowerCase()
   if(ext==='pdf')return file
   const name=file.name.replace(/\.[^.]+$/,'.pdf')
@@ -74,7 +78,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   // selection so hidden data stays out of a shared copy of a workbook.
   const {PDFDocument}=window.PDFLib
   const pdf=await PDFDocument.create()
-  for(const {rows,columns,overlays} of await printSheets(file)){
+  for(const {page:sheet,rows,columns,overlays} of await printSheets(file)){
    const first=pdf.getPageCount()
    for(let col=0;col<columns.length;col+=12){
     const band=columns.slice(col,col+12)
@@ -84,6 +88,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
     for(const page of await pdf.copyPages(source,source.getPageIndices()))pdf.addPage(page)
    }
    if(overlays.length&&first===pdf.getPageCount())pdf.addPage()
+   while(sheets.length<pdf.getPageCount())sheets.push(sheet)
    for(const overlay of overlays){
     const page=pdf.getPage(first),image=await pdf.embedPng(await overlay.arrayBuffer())
     const {width,height}=image.scaleToFit(page.getWidth()-96,page.getHeight()-96)
@@ -151,7 +156,8 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   if(!alive()||s.busy)return
   if(id==='merge'&&!data)return input.click()
   if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
-  if(id==='arrange')return task(currentFile,source=>organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active:index,s,alive,nativeOrder:officeOrder(source,s.kind)}))
+  if(id==='rotate')return rotate({[index]:90})
+  if(id==='arrange')return task(currentFile,source=>organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active:index,s,alive,rotate,turn,nativeOrder:officeOrder(source,s.kind)}))
   if(s.kind!=='pdf'){
    if(id==='crop')return task(async()=>{
     const pdf=await asPdf(await currentFile())
@@ -172,7 +178,10 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    if(index!==s.index)await move(index)
    if(s.index!==index||!apply())return
    await paint()
-   if(alive())cropPanel({dialog,ic,s,pageRange,submit:options=>action('resize',index,options)})
+   if(!alive())return
+   const angle=+paper.dataset.angle,preview=turnedCanvas(paper.querySelector('canvas'),angle)
+   const data=angle%180?{w:s.data.h,h:s.data.w}:s.data
+   cropPanel({dialog,ic,s:{index:s.index,count:s.count,data},preview,pageRange,submit:options=>action('resize',index,options)})
    return
   }
   return task(async()=>transform(await currentFile(),index,id,data))
@@ -190,7 +199,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   const next=await changePages(pdf,index,id==='resize'?'crop':id,data)
   if(alive())await replaceFile(next.file,next.index)
  }
- let menu,trigger
+ let menu,trigger,menuAnchor
  function dismiss(){
   menu?.remove();menu=null
   trigger?.setAttribute('aria-expanded','false');trigger=null
@@ -208,6 +217,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   }
   root.append(menu)
   const a=anchor.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight
+  menuAnchor=a
   menu.style.left=Math.max(8,Math.min(innerWidth-w-8,a.left<240?a.left:a.right-w))+'px'
   menu.style.top=Math.max(8,a.bottom+h+10>innerHeight?a.top-h-5:a.bottom+5)+'px'
   menu.querySelector('button:enabled')?.focus({preventScroll:true})
@@ -222,7 +232,11 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    choices[(choices.indexOf(document.activeElement)+(e.key==='ArrowUp'?-1:1)+choices.length)%choices.length].focus()
   }
  },{signal})
- root.addEventListener('scroll',dismiss,{capture:true,signal})
+ root.addEventListener('scroll',()=>{
+  if(!trigger)return
+  const r=trigger.getBoundingClientRect()
+  if(Math.abs(r.top-menuAnchor.top)>2||Math.abs(r.left-menuAnchor.left)>2)dismiss()
+ },{capture:true,signal})
  window.addEventListener('resize',dismiss,{signal})
  fileButton.onclick=()=>pop(fileButton,[['open','Upload new document','extract'],['merge','Merge with current','pages2']],id=>id==='open'?upload.click():action(id))
  const pageMenu=(anchor,i)=>pop(anchor,[
@@ -407,14 +421,20 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   }
  }
  function thumbnail(i,force=false){
-  const b=previews[i],mini=$('mini'+i),c=mini?.querySelector('canvas')
+  const b=previews[i],mini=$('mini'+i)
+  let c=mini?.querySelector('canvas')
   if(!b||!c)return
+  const delta=(turn(i)-Number(mini.dataset.turn||0)+360)%360
+  if(delta){
+   c=turnedCanvas(c,delta,165);mini.replaceChildren(c)
+   mini.dataset.turn=String(turn(i));b.dataset.changed='1'
+  }
   if(i!==s.index){
    // Late thumbnail measurements above the viewport must not move the
    // active page, especially in files mixing landscape and portrait pages.
    const visible=slots[current]
    const before=i<current?visible.getBoundingClientRect().top:0
-   const width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(s.pageSizes?.[i]?.width||Infinity)*2.4)*s.zoom
+   const width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(s.pageSizes?.[i]?.[turn(i)%180?'height':'width']||Infinity)*2.4)*s.zoom
    slots[i].style.width=width+'px'
    slots[i].style.setProperty('--ratio',c.width+'/'+c.height)
    if(i<current)surface.scrollTop+=visible.getBoundingClientRect().top-before
@@ -433,13 +453,22 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   anchor={index:i,offset:slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top}
   try{await move(i)}finally{anchor=null}
  }
+ const face=make('div','pageFace'),viewport=make('div','turnViewport')
+ paper.before(viewport);face.append(paper);viewport.append(face)
+ function orient(){
+  if(!alive()||!slots[current]||!viewport.isConnected)return
+  orientLayer(viewport,face,+paper.dataset.angle||0)
+  slots[current].style.width=viewport.style.width
+ }
+ const resizeFace=new ResizeObserver(orient)
+ resizeFace.observe(face)
  function layout(az,w,h,reset){
   const i=s.index
   if(!pdf&&!slots[i]){stack.replaceChildren();slots.length=0;makePage(i)}
   if(current!==i){
    if(previews[current])previews[current].hidden=false
    if(previews[i])previews[i].hidden=true
-   slots[i].append(paper)
+   slots[i].append(viewport)
    current=i
   }
   if(pdf){
@@ -447,14 +476,16 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    const before=slots[i].getBoundingClientRect().top
    for(let j=0;j<slots.length;j++){
     if(j===i)continue
+    const mini=$('mini'+j)
+    if(mini&&Number(mini.dataset.turn||0)!==turn(j))thumbnail(j,true)
     const measure=s.pageSizes?.[j]
-    slots[j].style.width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(measure?.width||Infinity)*2.4)*s.zoom+'px'
+    slots[j].style.width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(measure?.[turn(j)%180?'height':'width']||Infinity)*2.4)*s.zoom+'px'
    }
    if(!reset&&zoomValue===s.zoom)surface.scrollTop+=slots[i].getBoundingClientRect().top-before
-   slots[i].style.setProperty('--ratio',w+'/'+h)
+   slots[i].style.setProperty('--ratio',+paper.dataset.angle%180?h+'/'+w:w+'/'+h)
   }
-  if(s.kind!=='xlsx')slots[i].style.width=Math.ceil(w*az)+'px'
-  else slots[i].style.minWidth=Math.max(300,surface.clientWidth-(innerWidth<650?26:65))+'px'
+  orient()
+  if(s.kind==='xlsx')slots[i].style.minWidth=Math.max(300,surface.clientWidth-(innerWidth<650?26:65))+'px'
   if(reset||zoomValue!==s.zoom){
    ignoreScroll=true
    surface.scrollTop+=slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top-(anchor?.index===i?anchor.offset:0)
@@ -467,12 +498,16 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   if(ignoreScroll||current<0||s.busy||anchor)return
   scrollTimer=setTimeout(()=>{
    const rect=surface.getBoundingClientRect(),y=rect.top+rect.height*.4
+   // A short landscape page can fit entirely above the auto-activation
+   // threshold. Closing its inline field must not jump to the next page.
+   const active=slots[current]?.getBoundingClientRect()
+   if(active&&active.top>=rect.top-1&&active.bottom<=rect.bottom+1)return
    const i=slots.findIndex(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>=y})
    if(i>=0&&i!==s.index&&!paper.querySelector('#inlineValue,#selectionRing')&&!$('scanDock')?.children.length)activate(i)
   },150)
  },{signal})
  function dispose(){
-  controller.abort();observer.disconnect()
+  controller.abort();observer.disconnect();resizeFace.disconnect()
   clearTimeout(scrollTimer);clearTimeout(warningTimer);dismiss()
   for(const d of root.querySelectorAll('dialog.editorDesk'))d.remove()
   root.classList.remove('wideEdit','showPages')
@@ -485,5 +520,5 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   for(const n of nodes)n.remove()
  }
  if(root.classList.contains('showPages')&&s.kind!=='pdf')queueMicrotask(officeThumbs)
- return {layout,thumbnail,sync,warn,dispose,minZoom:.1}
+ return {layout,orient,asPdf,thumbnail,sync,warn,dispose,minZoom:.1}
 }

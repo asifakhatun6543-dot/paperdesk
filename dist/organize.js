@@ -31,7 +31,7 @@ export async function assemble(pages,name){
  return new File([await out.save()],name,{type:'application/pdf'})
 }
 
-export async function organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active,s,alive,nativeOrder}){
+export async function organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active,s,alive,rotate,turn,nativeOrder}){
  const d=dialog('organizer','Organize pages')
  const commands=[['undo','undo','Undo'],['redo','redo','Redo'],['rotate','redo','Rotate'],['duplicate','pages','Duplicate'],['to','order','Move to'],['left','back','Move left'],['right','arrow','Move right'],['delete','delete','Delete']]
  const heading=s.kind==='pptx'?'slides':s.kind==='xlsx'?'worksheets':'pages'
@@ -58,6 +58,13 @@ export async function organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,r
    return result
   })
  }
+ // A visible sheet can occupy several PDF pages. Hidden sheets have none.
+ const sheets=[]
+ const sourceIndex=i=>s.kind==='docx'?0:(sheets[i]??i)
+ function turnsOnly(){
+  return pos>0&&pages.length===steps[0].length&&pages.every((p,i)=>p.file===pdf&&p.page===i)
+   &&pages.every((p,i)=>!i||sourceIndex(i)!==sourceIndex(i-1)||p.rotation===pages[i-1].rotation)
+ }
  function nativePossible(){
   return canNative&&pages.length===steps[0]?.length&&new Set(pages.map(p=>p.id)).size===pages.length&&pages.every(p=>p.file===pdf&&!p.rotation&&steps[0].includes(p))
  }
@@ -74,7 +81,7 @@ export async function organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,r
   }
   to.max=Math.max(1,pages.length-count+1)
   for(const b of grid.querySelectorAll('[data-id]'))b.setAttribute('aria-pressed',String(chosen.has(+b.dataset.id)))
-  const copy=s.kind!=='pdf'&&!nativePossible()
+  const copy=s.kind!=='pdf'&&!nativePossible()&&!turnsOnly()
   $('[data-op=apply]').textContent=copy?'Apply as PDF':'Apply'
   status.textContent=locked?'Preparing pages…':count+' selected · '+pages.length+' pages'+(copy?' · Saves a PDF copy':'')
  }
@@ -181,10 +188,16 @@ export async function organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,r
   else if(op==='go'){if(to.reportValidity()&&to.value)update(reorder(pages,chosen,+to.value-1),ids)}
   else if(op==='split')run(split)
   else if(op==='apply')run(async()=>{
+   if(turnsOnly()){
+    await rotate(Object.fromEntries(pages.map((p,i)=>[sourceIndex(i),p.rotation])))
+    d.close()
+    return
+   }
    const native=nativePossible()
    const result=native?await nativeOrder(pages.map(p=>p.page)):await assemble(pages,pdf.name)
    const target=Math.max(0,pages.findIndex(p=>has(p)||(!chosen.size&&p.page===active)))
-   if(d.open&&alive())await replaceFile(result,native&&s.kind==='docx'?0:target,undefined,native?s.kind:'pdf')
+   const turns=native?Object.fromEntries(pages.map((p,i)=>[sourceIndex(i),turn(sourceIndex(p.page))])):{}
+   if(d.open&&alive())await replaceFile(result,native?sourceIndex(target):target,undefined,native?s.kind:'pdf',turns)
   })
  }
  for(const b of d.querySelectorAll('[data-op]'))b.onclick=()=>command(b.dataset.op)
@@ -196,7 +209,7 @@ export async function organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,r
   if(op){e.preventDefault();$('[data-op='+op+']').click()}
  }
  await run(async()=>{
-  pdf=await asPdf(source)
+  pdf=await asPdf(source,sheets)
   const initial=await inspect(pdf,source.name)
   canNative=nativeOrder&&await nativeOrder(null,initial.length)
   if(d.open&&initial.length)update(initial)
