@@ -4,7 +4,7 @@ import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=bc5edf40c78e'
+import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=b4c2bcd5a79c'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -1383,7 +1383,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=770d673ba1f2')
+   const {preparePrint}=await import('./print.js?v=fe33cc3e6fcf')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 621 tools in 22 categories. No account is required to use the tools.
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 627 tools in 22 categories. No account is required to use the tools.
 
 Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
 
@@ -25,7 +25,7 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 
 ## Popular tools
 
-- [PDF editor](https://pdfwithlove.in/tools/pdfedit/): Edit PDF text online, sign forms, highlight words and draw on pages with the free PDF editor.
+- [PDF editor](https://pdfwithlove.in/tools/pdfedit/): Select editable horizontal text, change its style or add a label. Review the edited page and save a PDF copy.
 - [Word editor](https://pdfwithlove.in/tools/docedit/): Edit existing Word paragraphs and table cells. Change text size, font and color.
 - [Compress PDF](https://pdfwithlove.in/tools/compress/): Reduce PDF size for email or upload limits. Aim for 100 KB, 200 KB, 500 KB, 1 MB or a custom file size.
 - [PDF to Word](https://pdfwithlove.in/tools/pdfdoc/): Convert PDF text to editable Word paragraphs or keep page layouts as images.

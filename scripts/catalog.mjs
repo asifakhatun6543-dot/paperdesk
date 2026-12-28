@@ -26,6 +26,30 @@ const removers=['photo','video'].map(kind=>{
 })
 catalog.tools=catalog.tools.filter(t=>!removers.some(r=>r.id===t.id))
 catalog.tools.splice(catalog.tools.findIndex(t=>t.group==='Media'),0,...removers)
+extend('docx2odt',['doc'])
+extend('pptx2odp',['ppt'])
+const tool=id=>catalog.tools.find(t=>t.id===id)
+tool('docx2odt').details='Convert DOCX text, headings and table values or plain body text from Word 97–2003 DOC. Images and detailed formatting are omitted.'
+tool('pptx2odp').details='Rebuild PPTX or PowerPoint 97–2003 PPT slides from text. Images, animation and layout are omitted.'
+tool('nup').fields[0].options=['2','3','4','6','8']
+tool('nup').details='Place 2, 3, 4, 6 or 8 pages on each sheet. Use upright pages. Interactive elements are omitted.'
+const num=(name,label,value,low,high)=>({kind:'number',name,label,value,low,high})
+const pick=(name,label,...options)=>({kind:'select',name,label,value:options[0],options})
+const raster=' Selected pages become images. Keep the original for searchable text.'
+catalog.tools=catalog.tools.filter(t=>!t.pdfKit)
+function add(id,title,symbol,details,settings,out='pdf'){
+ const visual=out==='pdf',group=visual?'PDF editing':'Convert'
+ const fields=[{name:'pages',label:'Pages · all or 1,3-5',kind:'text',value:'all'},...settings]
+ catalog.tools.splice(catalog.tools.findLastIndex(t=>t.group===group)+1,0,{group,id,title,accept:['pdf'],out,details,fields,many:false,need:'',editor:'',examples:null,samples:['sample.pdf'],symbol,pdfKit:visual?'visual':'text'})
+}
+add('pdf-background-remover','PDF Background Remover','clean','Whiten plain paper backgrounds and check faint ink in the preview.'+raster,[
+ pick('paperTone','Background','Auto','Light','Dark'),num('threshold','White threshold',195,50,255),pick('ink','Colored marks','Keep color','Process all')])
+add('pdf-brightness-contrast','PDF Brightness & Contrast','sun','Adjust light and contrast on scanned pages.'+raster,[num('brightness','Brightness (%)',10,-100,100),num('contrast','Contrast (%)',10,-95,95)])
+add('pdf-border-maker','PDF Border Maker','rect','Draw a frame inside the page without flattening the text. There are 72 points per inch.',[
+ {kind:'color',name:'color',label:'Line color',value:'#243757'},num('weight','Thickness (pt)',2,1,50),num('inset','Inset (pt)',18,0,200)])
+add('mirror-pdf','Mirror PDF','mirror','Reflect page contents horizontally or vertically.'+raster,[pick('axis','Direction','Left to right','Top to bottom')])
+add('pdf-email-extractor','PDF Email Extractor','list','Review unique email addresses from selectable PDF text. For scanned documents, run OCR first.',[pick('format','Save as','TXT','CSV')],'txt')
+add('pdf-to-srt','PDF to SRT','text','Review captions from a text PDF. Untimed scripts receive estimated cue times. For scanned pages, run OCR first.',[num('seconds','Seconds per untimed cue',4,1,60)],'srt')
 const ids=new Set()
 for(const t of catalog.tools){
  if(ids.has(t.id)||!/^[a-z0-9-]{1,30}$/.test(t.id))throw Error('Check id '+t.id)

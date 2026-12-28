@@ -100,7 +100,7 @@ for(const t of tools){
  if(!/^[a-z0-9-]+$/.test(t.id))throw Error('Invalid id')
  const formats=t.folder?'folder':t.accept.includes('*')?'local':t.accept.map(x=>x.toUpperCase()).join(', ')
  const related=tools.filter(x=>x.group===t.group&&x.id!==t.id).slice(0,6)
- const {title,description,summary}=searchMeta(t)
+ const {title,description,summary,question,answer}=searchMeta(t)
  const steps=t.id==='scanpdf'?'<li>Open your camera to capture a page or select pictures from your gallery.</li>':t.folder?'<li>Choose a folder on your device.</li>':t.accept.length?`<li>Open the workspace and choose your ${esc(formats)} file${t.many?'s':''}.</li>`:'<li>Open the workspace and enter your values.</li>'
  const guide=steps+(t.id==='scanpdf'?'<li>Review the page order, rotation, paper size and colors.</li><li>Choose Create PDF to download a single document.</li>':'<li>Review the available settings and make your changes.</li><li>Export your result and check it before sharing.</li>')
  const chapter=chapterByTool.get(t.id)
@@ -109,11 +109,12 @@ for(const t of tools){
  const body=`<main class="single" data-tool="${t.id}"><nav class="crumbtrail" aria-label="Breadcrumb"><a href="/">PDFWITHLOVE</a> / <a href="/tools/">All tools</a> / ${groupLink(t.group)}${more}</nav>
 <section class="introTool"><div><div class="eyebrow">${esc(t.group)}</div><h1>${esc(t.title)}</h1>
 <p>${esc(summary)}</p>${t.accept.length?`<small class="benefits">${esc(promiseFor(t))}</small>`:''}<form action="/" method="get"><input type="hidden" name="tool" value="${t.id}"><button class="action primary">Open ${esc(t.title)} →</button></form></div><span class="spot" data-icon="${t.id}">${esc(t.out.toUpperCase())}</span></section>
-${targets(t)}<div id="instructions">${t.details===summary?'':'<p>'+esc(t.details)+'</p>'}<div data-nosnippet><h2>How to use</h2><ol>${guide}</ol></div><h2>Related tools</h2><ul>${related.map(x=>'<li>'+link(x)+'</li>').join('')}</ul></div></main>`
+${targets(t)}<div id="instructions">${t.details===summary?'':'<p>'+esc(t.details)+'</p>'}<div data-nosnippet><h2>How to use</h2><ol>${guide}</ol></div>${question?'<h2>'+esc(question)+'</h2><p>'+esc(answer)+'</p>':''}<h2>Related tools</h2><ul>${related.map(x=>'<li>'+link(x)+'</li>').join('')}</ul></div></main>`
  output('tools/'+t.id+'/index.html',shell(title,description,url(t),body,structured))
 }
 const filters=groups.map((g,i)=>`<a data-filter="g${i}" href="#group-${i}">${esc(g)}</a>`).join('')
-const card=t=>`<a href="/tools/${t.id}/"><span class="markslot" data-icon="${t.id}"></span><span><strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></span><b>↗</b></a>`
+import {topics} from '../dist/search-topics.js'
+const card=t=>`<a ${topics[t.id]?'data-search="'+esc(topics[t.id].keywords.join(' '))+'" ':''}href="/tools/${t.id}/"><span class="markslot" data-icon="${t.id}"></span><span><strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></span><b>↗</b></a>`
 const shelves=groups.map((g,i)=>{
  const list=tools.filter(t=>t.group===g)
  return `<section class="shelf" id="group-${i}" data-group="g${i}"><h2>${groupLink(g)} <small>${list.length}</small></h2><div class="shelfGrid">${list.map(card).join('')}</div></section>`

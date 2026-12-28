@@ -200,7 +200,12 @@ const summaries={
  htmlword:'Turn HTML headings and text into an editable Word document.',
  texthtml:'Convert plain text to a standalone HTML page with line breaks preserved.',
 }
+import {topics} from './search-topics.js?v=471c76cba548'
 export function searchMeta(t){
+ if(topics[t.id]){
+  const {title,summary,question,answer}=topics[t.id]
+  return {title,summary,question,answer,description:summary+' '+promiseFor(t)}
+ }
  const summary=summaries[t.id]||(t.action?t.details:'')
  if(!summary)throw Error('Missing search copy for '+t.id)
  const name=names[t.id]||t.title.replace(/ [a-z][a-z]*\b/g,s=>[' to',' or',' a',' and',' per',' on'].includes(s)?s:' '+s[1].toUpperCase()+s.slice(2))+' Online Free'

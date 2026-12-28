@@ -11,7 +11,7 @@ const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressi
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
 import {htmlDocument,htmlBlocks} from './webfiles.js?v=78d724189af9'
-const types={html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
+const types={odt:'application/vnd.oasis.opendocument.text',odp:'application/vnd.oasis.opendocument.presentation',html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
  const k=t.id,f=files[0],o={...opts},g=t.group
@@ -29,6 +29,7 @@ export async function browserJob(t,files,opts={},action='run'){
   o[x]=v
  }
  if(['alternate','compare','verify','imgdiff','stamp','docletter'].includes(k))check(files.length===2,'Please choose exactly two files.')
+ if(t.pdfKit)return (await import('./pdf-kit.js?v=5a4bac1028f6')).runPDF(t,f,o,action,{readPDF,render,pageList,insertPage})
  if(['joinrows','merge'].includes(k))check(files.length>1,'Please choose at least two files.')
  if(k==='stamp')check(ext(f)==='pdf'&&['jpg','png','jpeg'].includes(ext(files[1])),'Place a PDF first and an image second.')
  if(k==='docletter')check(ext(f)==='docx'&&ext(files[1])==='csv','Place a Word file first and a CSV second.')
@@ -903,7 +904,9 @@ async function pdfJob(id,o,files){
  if(['nup','resize','cut'].includes(id)){
   const out=await PDF.create()
   let [W,H]=({letter:[612,792],legal:[612,1008],a3:[842,1191]})[o.paper]||[595,842],per=+o.per||1,p
-  if(o.orientation==='Landscape'||per===2)[W,H]=[H,W]
+  const cols=({1:1,2:2,3:3,4:2,6:3,8:4})[per]
+  check(cols,'Choose an available page layout.')
+  if(o.orientation==='Landscape'||[2,3,6,8].includes(per))[W,H]=[H,W]
   for(const [i,pg] of pages.entries()){
    check(pg.getRotation().angle===0,'Use upright pages or rasterize the PDF first.')
    const {width:w,height:h}=pg.getSize()
@@ -913,8 +916,8 @@ async function pdfJob(id,o,files){
    }
    if(i%per===0)p=out.addPage([W,H])
    if(!pg.node.Contents())continue
-   let cw=per>1?W/2:W,ch=per===4?H/2:H,[dw,dh]=fit(w,h,cw,ch)
-   p.drawPage(await out.embedPage(pg),{x:(i%per%2)*cw+(cw-dw)/2,y:H-Math.floor(i%per/2)*ch-(ch+dh)/2,width:dw,height:dh})
+   let cw=W/cols,ch=H/(per/cols),[dw,dh]=fit(w,h,cw,ch)
+   p.drawPage(await out.embedPage(pg),{x:(i%per%cols)*cw+(cw-dw)/2,y:H-Math.floor(i%per/cols)*ch-(ch+dh)/2,width:dw,height:dh})
   }
   return out.save()
  }
@@ -1336,12 +1339,20 @@ function odGrid(rows,name){
 }
 async function convertOffice(k,f){
  if(k==='xlsx2ods')return odPackage('spreadsheet',odGrid(await table(f,k,{}),'Sheet1'))
- const z=await archive(f)
+ const suffix=ext(f)
+ const legacy=(k==='docx2odt'&&suffix==='doc'||k==='pptx2odp'&&suffix==='ppt')?await import('./legacy-office.js?v=274d0597cd71'):null
+ if(legacy&&suffix==='doc')return odPackage('text',legacy.legacyDoc(await bytes(f)).map(s=>'<text:p>'+escape(s)+'</text:p>').join(''))
+ const z=legacy?null:await archive(f)
  if(k==='pptx2odp'){
-  const path='ppt/presentation.xml',deck=await read(z,path),links=await rels(z,path),out=[]
-  for(const s of all(deck,'p:sldId')){
-   const slide=await read(z,links[at(s,'r:id')])
-   const [title,...body]=all(first(slide,'p:spTree'),'a:p').map(p=>textOf(p,'a:t')).filter(Boolean)
+  const slides=legacy?legacy.legacyPpt(await bytes(f)):[],out=[]
+  if(!legacy){
+   const path='ppt/presentation.xml',deck=await read(z,path),links=await rels(z,path)
+   for(const s of all(deck,'p:sldId')){
+    const slide=await read(z,links[at(s,'r:id')])
+    slides.push(all(first(slide,'p:spTree'),'a:p').map(p=>textOf(p,'a:t')).filter(Boolean))
+   }
+  }
+  for(const [title,...body] of slides){
    const box=(y,style,txt)=>`<draw:frame svg:x="2cm" svg:y="${y}cm" svg:width="29cm" svg:height="${y===2?3:12}cm"><draw:text-box>${txt.map(x=>'<text:p text:style-name="'+style+'">'+escape(x)+'</text:p>').join('')}</draw:text-box></draw:frame>`
    out.push(`<draw:page draw:name="Slide ${out.length+1}" draw:master-page-name="Main">${box(2,'Title',[title||''])}${box(5,'Body',body)}</draw:page>`)
   }

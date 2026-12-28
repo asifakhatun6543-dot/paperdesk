@@ -1,4 +1,5 @@
 // Catalog and browser preferences. History is an allowlist of event codes, never user files.
+import {topics} from './search-topics.js?v=471c76cba548'
 const popular=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','scanpdf','pdfppt','pptx2pdf','lock','qrcode','jsonformat','ocr','pdfhtml','htmlpdf','rotate','pdfxls','xlsx2pdf','redact','imgsize','newdoc','newppt','count','plan','attendance','average','minutes']
 export const features=['pdfedit','docedit','pptedit','sheetedit']
 export const viewers=['pdfview','docxview','pptview','xlsxview']
@@ -8,7 +9,7 @@ export function visibleTools(catalog,group,query,sort,stars){
  const home=group==='Home'&&!words.length
  const items=catalog.filter(t=>{
   if(words.length){
-   const text=[t.title,t.group,...t.accept,t.out,t.details].join(' ').toLowerCase()
+   const text=[t.title,t.group,...t.accept,t.out,t.details,...(topics[t.id]?.keywords||[])].join(' ').toLowerCase()
    return words.every(word=>text.includes(word))
   }
   if(home)return !features.includes(t.id)

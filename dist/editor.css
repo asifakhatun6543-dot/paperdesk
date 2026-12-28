@@ -376,3 +376,11 @@ dialog.signBox .row .soft{margin-right:auto}
  .wideEdit .pinnedTools svg{width:24px;height:24px;padding:3px}
  .wideEdit .finishNote{max-height:22dvh}
 }
+
+.pdfReview{margin:12px 0;min-width:0;width:100%;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.pdfReview :is(h3,p){margin:0}
+.pdfReview canvas{display:block;width:auto;max-width:100%;max-height:55vh;margin:auto;border:1px solid #8797b24a;box-shadow:0 3px 14px #10234414}
+.pdfReview textarea{display:block;width:100%;resize:vertical;padding:12px;font:14px/1.55 monospace;color:inherit;background:transparent;border:1px solid #8797b284;border-radius:10px}
+.pdfReview label{display:flex;align-items:center;gap:6px;font-size:14px}
+.pdfReview input[type=checkbox]{width:16px;height:16px}
+#form input[type=range]{padding:0;min-height:24px;accent-color:var(--blue,#2055ef)}

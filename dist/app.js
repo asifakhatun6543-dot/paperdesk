@@ -3,7 +3,7 @@ import {mountRepair} from './repair.js?v=0ddf97d5013a'
 import {overview,mountWalkthrough} from './overview.js?v=3c14d22e3eec'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {categoryPath} from './categories.js?v=c65050d1437d'
-import {homepage,searchMeta,benefits} from './search-meta.js?v=a915f4974838'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=9d8b6c939381'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -33,7 +33,7 @@ function ensureDocuments(){
  return runtime
 }
 import {mountScanner} from './scanner.js?v=06eacc9e61cf'
-import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=0f18d1ae7fce'
+import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=c01c33e29da3'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,13 +196,13 @@ async function startWorkshop(id,file,sample=false,focusText=null){
   // Fetch the editor alongside the runtime. Evaluate it once PDFLib is ready.
   if(!runtime && !document.querySelector('link[data-workshop]')){
    const link=document.createElement('link')
-   link.rel='modulepreload';link.href=new URL('./workshop.js?v=acdb0b1a0620',import.meta.url)
+   link.rel='modulepreload';link.href=new URL('./workshop.js?v=cf283236809b',import.meta.url)
    link.dataset.workshop=''
    document.head.append(link)
   }
   await ensureDocuments()
   if(v!==version)return
-  const {workshop}=await import('./workshop.js?v=acdb0b1a0620')
+  const {workshop}=await import('./workshop.js?v=cf283236809b')
   if(v!==version||document.body.classList.contains('working'))return
   pageMeta(byId[id])
   workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
@@ -241,7 +241,7 @@ function busy(flag,msg=''){
  working=flag;if(!$('run'))return;
  scanner?.busy(flag)
  $('run').disabled=flag||!!(current.need&&!caps[current.need]);
- for(const x of document.querySelectorAll('#sample,#pick,.file button,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
+ for(const x of document.querySelectorAll('#sample,#pick,.file button,#reviewText,#editor button,#editor input,#editor select,#editor textarea,#form [data-limit],#form input,#form textarea,#form select'))x.disabled=flag||x.dataset.fixed==='true';
  repair?.busy(flag)
  const feedback=$('status');if(feedback)feedback.setAttribute('aria-busy',String(flag));
  if(flag)setStatus(msg,'busy');else if($('status').className==='busy')setStatus()
@@ -249,6 +249,7 @@ function busy(flag,msg=''){
 function field(f){
  const name='f-'+f.name,id=`id="${name}"`;
  let html=`<input ${id} type="${f.kind}" value="${esc(f.value)}" ${f.kind==='number'?`min="${f.low}" max="${f.high}"`:''} autocomplete="off">`;
+ if(['brightness','contrast'].includes(f.name)&&current.id==='pdf-brightness-contrast')html+='<input type="range" aria-label="'+esc(f.label)+' slider" min="'+f.low+'" max="'+f.high+'" value="'+f.value+'">'
  if(f.kind==='area')html=`<textarea ${id} rows="5">${esc(f.value)}</textarea>`;
  if(f.kind==='select')html=`<select ${id}>${f.options.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`;
  return `<label>${esc(f.label)}${html}</label>`;
@@ -300,6 +301,15 @@ function openTool(id){
    try{
     const set=await Promise.all(t.samples.map(async name=>{const res=await fetch('./samples/'+name);if(!res.ok)throw Error('Sample unavailable. Reload and try again.');return new File([await res.blob()],name)}));
     if(v!==version)return;
+    if(t.pdfKit==='text'){
+     await ensureDocuments()
+     const doc=await window.PDFLib.PDFDocument.create()
+     const p=doc.addPage([480,360])
+     const lines=id==='pdf-email-extractor'?['Support team: help@example.org','press@example.org','Help@example.org']:['Welcome to the workshop.','Today we will prepare a short transcript.','Check the timing before exporting.']
+     lines.forEach((s,i)=>p.drawText(s,{x:30,y:300-i*40,size:16}))
+     set[0]=new File([await doc.save()],'example.pdf',{type:'application/pdf'})
+     if(v!==version)return
+    }
     if(id==='gif-frames'){
      const gif=Uint8Array.from(atob('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='),x=>x.charCodeAt(0))
      set.push(new File([gif],'sample.gif',{type:'image/gif'}))
@@ -324,10 +334,16 @@ function openTool(id){
  }
  setupLimit(id,$('form'))
  $('form').oninput=e=>{resetResult();setStatus();if(e.target.id==='f-tone')scanner?.render(files)};
+ if(t.id==='pdf-brightness-contrast')for(const bar of $('form').querySelectorAll('input[type=range]')){
+  const field=bar.previousElementSibling
+  bar.oninput=()=>field.value=bar.value
+  field.oninput=()=>bar.value=field.value
+ }
  $('run').onclick=execute;
  busy(false);
  window.scrollTo(0,0)
 }
+import {reviewPDF} from './pdf-review.js?v=323089e1018e'
 function inputFiles(set,replace=false,action='input'){
  const t=current;
  if(set.some(f=>!f.size))return err(Error('This file is empty. Choose a file with content.'));
@@ -341,6 +357,10 @@ function inputFiles(set,replace=false,action='input'){
  if(scanner){scanner.render(files);return}
  repair?.load(files[0])
  $('filelist').innerHTML=files.map((f,i)=>`<div class="file"><span>${i+1}. ${esc(f.name)}</span><small>${fmt(f.size)}</small>${i>0?`<button class="iconbtn" data-up="${i}" aria-label="Move up">${ic('menu',16)}</button>`:''}<button class="iconbtn" data-remove="${i}" aria-label="Remove file">${ic('close',16)}</button></div>`).join('');
+ if(t.pdfKit){
+  $('run').disabled=!files.length
+  if(files.length)reviewPDF(t,work,()=>{resetResult();setStatus()})
+ }
  if(files.length&&isScanTool(t))execute()
 }
 function isScanTool(t){return t.id==='ocr'||t.id==='searchpdf'}
@@ -367,7 +387,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=bc5edf40c78e')
+ const {browserJob}=await import('./engine.js?v=b4c2bcd5a79c')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }
@@ -396,6 +416,10 @@ async function execute(){
  if(t.accept.length&&!files.length)return err(Error('Choose a file or try a sample.'));
  if(t.editor&&!Object.keys(edits).length)return err(Error('Select a text item and make a change before exporting.'));
  const opts={edits};
+ if(t.pdfKit==='text'){
+  if(!$('reviewText'))return err(Error('Review the extracted text first.'))
+  opts.reviewText=$('reviewText').value
+ }
  if(repair){
   try{opts.marks=repair.selection()}catch(e){return err(e)}
  }
@@ -533,7 +557,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=5a70a402440e');
+ const res=await fetch('./catalog.json?v=ed8c01aa6e01');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();
