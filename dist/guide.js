@@ -1,9 +1,34 @@
 import {categoryPath} from './categories.js?v=c65050d1437d'
-import {feedback} from './feedback.js?v=1cf9ec6e8d43'
-import {languages,language,setLanguage,translateUI} from './language.js?v=a5a361d312e7'
+import {feedback} from './feedback.js?v=05c0c5b1d33f'
+import {languages,language,setLanguage,translateUI} from './language.js?v=19139625d55d'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
+// All links stay searchable and keyboard reachable. Build the detailed SVG
+// badges only as they approach the viewport, including inside the menus.
+const pendingBadges=new WeakMap()
+const badgeObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const {isIntersecting,target} of entries){
+  if(!isIntersecting)continue
+  badgeObserver.unobserve(target)
+  const paint=pendingBadges.get(target)
+  pendingBadges.delete(target)
+  if(target.isConnected)paint?.(target)
+ }
+},{rootMargin:'700px 0px'}):null
+export function paintNearby(nodes,paint){
+ for(const node of nodes){
+  if(!badgeObserver){paint(node);continue}
+  pendingBadges.set(node,paint)
+  badgeObserver.observe(node)
+ }
+}
+export function forgetBadges(parent){
+ if(!badgeObserver)return
+ for(const node of parent.querySelectorAll('[data-lazy-badge]')){
+  badgeObserver.unobserve(node);pendingBadges.delete(node)
+ }
+}
 const buckets=(items,key)=>{
  const sets=new Map()
  for(const t of items){
@@ -23,17 +48,17 @@ function conversion(t){
 export function navigation(catalog,features,groups,esc){
  const header=document.querySelector('.stage header')
  const menu=(name,html,kind)=>`<details class="${kind}"><summary>${name}</summary><div class="fly">${html}</div></details>`
- const buttons=items=>items.map(t=>`<a href="/tools/${t.id}/" data-open="${t.id}">${badge(t,groups)}<span>${esc(t.title)}</span></a>`).join('')
- const block=([name,list])=>`<section><h3>${esc(name)}</h3>${buttons(list)}</section>`
+ const buttons=(items,lazy=false)=>items.map(t=>`<a href="/tools/${t.id}/" data-open="${t.id}">${lazy?'<span class="menuBadge" aria-hidden="true"></span>':badge(t,groups)}<span>${esc(t.title)}</span></a>`).join('')
+ const block=([name,list],lazy)=>`<section><h3>${esc(name)}</h3>${buttons(list,lazy)}</section>`
  const all=buckets(catalog,t=>t.group==='Convert'?conversion(t):t.group)
  const convert=buckets(catalog.filter(t=>t.group==='Convert'||/2pdf$/.test(t.id)),conversion)
  // Keep each category with its heading, even on short desktop screens.
- const columns=sections=>{
+ const columns=(sections,lazy=false)=>{
   const lanes=Array.from({length:5},()=>({weight:0,html:''}))
   for(const section of sections){
    const lane=lanes.reduce((a,b)=>a.weight<=b.weight?a:b)
    lane.weight+=section[1].length+1
-   lane.html+=block(section)
+   lane.html+=block(section,lazy)
   }
   return lanes.map(l=>'<div>'+l.html+'</div>').join('')
  }
@@ -42,14 +67,22 @@ export function navigation(catalog,features,groups,esc){
  const directory=new URL('../tools/',import.meta.url).pathname
  header.insertAdjacentHTML('afterbegin',`<nav class="wide mainnav" aria-label="Document tools"><a href="/" class="brand" data-nav="Home"><img src="${new URL('mark.svg',import.meta.url)}" width="33" alt="">PDFWITHLOVE</a><a href="/tools/compress/" data-open="compress" aria-label="Compress PDF">Compress</a>
  ${menu('Editor',buttons(editors),'editmenu')}
- ${menu('Convert tools',columns(convert),'convertmenu')}
- ${menu('Media tools',buttons(catalog.filter(t=>t.group==='Media')),'mediaMenu')}
+ ${menu('Convert tools',columns(convert,true),'convertmenu')}
+ ${menu('Media tools',buttons(catalog.filter(t=>t.group==='Media'),true),'mediaMenu')}
  ${menu('All tools',`<div class="menuhead"><a href="${directory}">View all ${catalog.length} tools ↗</a><span>Browse by category</span>${['Developer','QR codes'].map(name=>`<a href="${categoryPath(name)}">${name} ↗</a>`).join('')}</div>`+'<template></template>','allmenu')}</nav>`)
  // Keep the full directory on /tools/. Expand the large interactive menu on demand.
+ const byId=new Map(catalog.map(t=>[t.id,t]))
+ const paintMenu=menu=>paintNearby(menu.querySelectorAll('.menuBadge'),el=>{
+  el.outerHTML=badge(byId.get(el.parentElement.dataset.open),groups)
+ })
+ paintMenu(header)
  const allMenu=header.querySelector('.allmenu')
  allMenu.addEventListener('toggle',()=>{
   const slot=allMenu.querySelector('template')
-  if(allMenu.open&&slot){slot.outerHTML=columns(all);translateUI()}
+  if(!allMenu.open||!slot)return
+  slot.outerHTML=columns(all,true)
+  paintMenu(allMenu)
+  translateUI(allMenu)
  })
  const menuLang=`<details class="locale" id="langTop"><summary aria-label="Language">${ic('globe',17)}<span></span><i></i></summary><div class="localePanel" role="group" aria-label="Language">${Object.entries(languages).map(([code,name])=>`<button lang="${code}" data-locale="${code}"><i>✓</i><bdi>${name}</bdi></button>`).join('')}</div></details>`
  header.insertAdjacentHTML('beforeend',menuLang+`<nav class="wide apps">${menu('<span class="dots" aria-label="Quick links"></span>',quick+'<a href="'+directory+'">All tools ↗</a>'+buttons(catalog.filter(t=>['qrcode','jsonformat'].includes(t.id)))+buttons(editors),'quickmenu')}</nav>`)
@@ -85,7 +118,7 @@ export function navigation(catalog,features,groups,esc){
  document.addEventListener('paperdesk-language',sync)
 
  const menus=header.querySelectorAll('details')
- document.addEventListener('click',e=>menus.forEach(m=>{if(!m.querySelector('summary').contains(e.target))m.open=false}))
+ document.addEventListener('click',e=>menus.forEach(m=>{if(m.open&&!m.querySelector('summary').contains(e.target))m.open=false}))
  document.addEventListener('keydown',e=>{if(e.key==='Escape')menus.forEach(m=>{if(m.open)m.querySelector('summary').focus();m.open=false})})
  translateUI()
 }

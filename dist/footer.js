@@ -1,5 +1,5 @@
 import {resourceLinks} from './resources.js?v=df888ec78e07'
-import {languages,language, setLanguage, tr} from './language.js?v=a5a361d312e7'
+import {languages,language, setLanguage, tr} from './language.js?v=19139625d55d'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'
@@ -132,17 +132,29 @@ topButton.type='button'
 topButton.className='toTop'
 topButton.innerHTML=`<svg class="toTopRing" viewBox="0 0 40 40" aria-hidden="true"><circle class="ringTrack" cx="20" cy="20" r="17.5"/><circle class="ringFill" cx="20" cy="20" r="17.5"/></svg><svg class="toTopArrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v14"/></svg>`
 document.body.append(topButton)
+let topFrame=0
 function updateTop(){
- const pane=document.querySelector('.workbench .startdesk')
+ topFrame=0
  const working=document.body.classList.contains('working')
+ const pane=working&&document.querySelector('.workbench .startdesk')
  const top=working?(pane?pane.scrollTop:0):window.scrollY
- const max=working?(pane?pane.scrollHeight-pane.clientHeight:0):(document.documentElement.scrollHeight-window.innerHeight)
- const pct=max>0?Math.max(0,Math.min(1,top/max)):0
- topButton.style.setProperty('--scroll-p',pct.toFixed(4))
- topButton.hidden=working?!pane||top<200:top<200
+ if(top<200){
+  if(!topButton.hidden)topButton.hidden=true
+  return
+ }
+ const max=pane?pane.scrollHeight-pane.clientHeight:document.documentElement.scrollHeight-window.innerHeight
+ const pct=(max>0?Math.min(1,top/max):0).toFixed(3)
+ if(topButton.style.getPropertyValue('--scroll-p')!==pct)topButton.style.setProperty('--scroll-p',pct)
+ if(topButton.hidden)topButton.hidden=false
 }
-document.addEventListener('scroll',updateTop,{capture:true,passive:true})
-new MutationObserver(updateTop).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true})
+function scheduleTop(){
+ if(!topFrame)topFrame=requestAnimationFrame(updateTop)
+}
+document.addEventListener('scroll',event=>{
+ if(event.target===document||event.target.classList?.contains('startdesk'))scheduleTop()
+},{capture:true,passive:true})
+window.addEventListener('resize',scheduleTop,{passive:true})
+new MutationObserver(scheduleTop).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true})
 updateTop()
 topButton.onclick=()=>{
  const pane=document.querySelector('.workbench .startdesk')

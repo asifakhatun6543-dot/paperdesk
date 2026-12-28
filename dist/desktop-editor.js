@@ -89,7 +89,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   const d=busy()
   try{return await work()}finally{if(d.open)d.close()}
  }
- async function task(fn,output,wait=false){
+ async function task(fn,output){
   if(!alive()||s.busy||!apply())return
   const d=busy()
   s.busy=true
@@ -97,7 +97,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
    // Paint a feedback frame even when serialization runs on the main thread.
    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
    if(!alive())return
-   const [result]=await Promise.all([fn(),wait?new Promise(resolve=>setTimeout(resolve,360)):null])
+   const result=await fn()
    if(!alive())return
    d.close();s.busy=false
    if(output)await output(result)
@@ -167,7 +167,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   setTimeout(()=>URL.revokeObjectURL(url),30000)
   if(native){s.exportSize=file.size;save()}else exported()
  }
- done.onclick=()=>task(currentFile,file=>finishPanel({dialog,withWait,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}),true)
+ done.onclick=()=>task(currentFile,file=>finishPanel({dialog,withWait,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}))
  const fileButton=$('switch'),originalOpen=fileButton.onclick
  const upload=make('input','uploadInput')
  upload.type='file';upload.accept='.'+s.kind;upload.hidden=true;root.append(upload)

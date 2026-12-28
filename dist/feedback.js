@@ -140,8 +140,18 @@ export function contactPanel(){
 }
 export function mountContact(form,tools,from){
  const [one,two]=form.querySelectorAll('fieldset'),fields=form.elements,progress=form.querySelector('.formProgress')
- for(const t of tools)fields.tool.add(new Option(t.title,t.title,false,t.id===from))
+ // The contact form sits below the homepage. Keep its hundreds of native
+ // options out of first paint, while preserving links with a preselection.
+ const select=fields.tool
+ function fillOptions(){
+  if(select.options.length>1)return
+  const options=document.createDocumentFragment()
+  for(const t of tools)options.append(new Option(t.title,t.title,false,t.id===from))
+  select.append(options)
+  if(from)select.value=tools.find(t=>t.id===from)?.title||''
+ }
  function step(second){
+  if(second)fillOptions()
   one.hidden=one.disabled=second
   two.hidden=two.disabled=!second
   progress.classList.toggle('second',second)

@@ -1,7 +1,7 @@
-import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
-import {navigation,guide,badge} from './guide.js?v=4f91c5cfefe0'
+import {mountRating} from './feedback.js?v=05c0c5b1d33f'
+import {paintNearby,navigation,guide,badge} from './guide.js?v=98209c2e596e'
 import {ic} from './icons.js?v=a99a0a72a796'
-import {translateUI} from './language.js?v=a5a361d312e7'
+import {translateUI} from './language.js?v=19139625d55d'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -36,7 +36,8 @@ if(directory){
   for(const {node,cards} of shelves){
    let count=0
    for(const {card,terms} of cards){
-    card.hidden=!words.every(word=>terms.includes(word))
+    const hide=!words.every(word=>terms.includes(word))
+    if(card.hidden!==hide)card.hidden=hide
     if(!card.hidden)count++
    }
    node.hidden=!count||!!chosen.dataset.filter&&node.dataset.group!==chosen.dataset.filter
@@ -70,10 +71,10 @@ async function load(){
   if(b?.dataset.open)location.href='/?tool='+b.dataset.open
   if(b?.dataset.nav)location.href=b.dataset.nav==='Home'?'/':'/?view='+b.dataset.nav
  })
- for(const el of document.querySelectorAll('[data-icon]')){
+ paintNearby(document.querySelectorAll('[data-icon]'),el=>{
   const t=byId.get(el.dataset.icon)
   if(t)el.innerHTML=badge(t,groups)
- }
+ })
  const source=byId.get(new URLSearchParams(location.search).get('from'))
  const mail=document.querySelector('.infoPage .mailLink')
  if(mail&&source)mail.href+='?subject='+encodeURIComponent('Help with '+source.title)

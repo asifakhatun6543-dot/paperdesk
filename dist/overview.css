@@ -101,6 +101,9 @@
 .walkAction button:hover {background:#0034c9;box-shadow:0 6px 18px #003ccc35}
 .pdfWalk button:focus-visible {outline:3px solid var(--walk-blue);outline-offset:3px}
 .walkPreview {
+  /* Isolate the animated illustration from surrounding scrolling text. */
+  contain:paint;
+  transform:translateZ(0);
   grid-area:preview;
   width:100%;
   color:#090b10;
@@ -109,8 +112,8 @@
   background:linear-gradient(115deg,#dae8ff,#94baff 31%,#a1ceff 64%,#97afff 81%,#d0eaff);
 }
 .walkPreview>svg {width:100%;height:auto;display:block}
-.walkWindow {filter:drop-shadow(0 14px 14px #103b9e57) drop-shadow(0 3px 4px #00369e36)}
-.walkPaper {filter:drop-shadow(0 6px 10px #1f355e33)}
+.walkWindow {filter:drop-shadow(0 9px 8px #103b9e4a)}
+.walkPaper {filter:drop-shadow(0 4px 5px #1f355e2b)}
 .walkPointer,.walkToast {filter:drop-shadow(0 7px 9px #102b674d)}
 .walkPen {color:#0745eb}
 .pdfWalk:not([data-step="2"]) .walkSelection,.pdfWalk[data-step="1"] .walkInk {display:none}

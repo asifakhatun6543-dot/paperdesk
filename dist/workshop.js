@@ -1,6 +1,5 @@
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor,editorProgress} from './desktop-editor.js?v=f33547fbf65e'
-import {mountRating} from './feedback.js?v=1cf9ec6e8d43'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=74cc0aa1e272'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
@@ -8,19 +7,17 @@ import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurf
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
-export function workshop({focusText,guide,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
+export function workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools,features,formatInfo,formatIcon,ic,esc,fmt,home,file,sample,paintTheme,record}){
  const urls=new Map()
- const root=document.createElement('div'),controller=new AbortController()
+ const controller=new AbortController()
  const snapshots=new WeakMap(),progress=editorProgress(root)
  let desktop,exportSnapshot
- root.className='workbench'
- document.body.append(root);document.body.classList.add('working')
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#262626',viewToken=0,exportUrl=null,searchQuery='',searchOpen=false
  const isViewer=()=>['pdfview','docxview','pptview','xlsxview'].includes(tool.id)
  const editorMap={pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'}
  const btn=(id,icon,text,title=text)=>`<button type="button" id="${id}" title="${esc(title)}" aria-label="${esc(title)}">${ic(icon,18)}${text?'<span>'+esc(text)+'</span>':''}</button>`
  const printButton=`<button type="button" id="printDocument" aria-label="Print document" title="Print document"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 11h1"/></svg></button>`
- const mainBar=()=>state?`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename" title="${esc(state.file.name)}"><span>${esc(state.file.name)}</span><small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${printButton}${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`:`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div>`
+ const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename" title="${esc(state.file.name)}"><span>${esc(state.file.name)}</span><small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${printButton}${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`
  const backButton=()=>btn('leave','back','Back','Back to previous screen')
  function requestExit(next,back=false){
   if(!isViewer()&&state&&(back||draft||saved!==changes()))editorDialog(root,'leave',next)
@@ -44,21 +41,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  function choose(id=tool.id,logOpen=true){
   clear();tool=tools[id]
   if(logOpen)record(tool.id,'open')
-  root.innerHTML=mainBar()+`<section class="startdesk"><div class="entry-back">${backButton()}</div><h1>${esc(tool.title)}</h1>
-  <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
-  <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
-  <small>or drop here</small><small class="deviceLine">Processed on your device · Free · No login</small>
-  <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,Object.values(tools),esc)}</section>`
-  mountRating(root)
-  paintTheme()
-  $('leave').onclick=()=>requestExit(close,true);translateUI()
-  root.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();close();openTool(b.dataset.open)})
-  $('browse').onclick=()=>$('loadfile').click()
-  $('loadfile').onchange=e=>load(e.target.files[0])
-  $('example').onclick=()=>load()
-  $('wDrop').ondragover=e=>{e.preventDefault();$('wDrop').classList.add('over')}
-  $('wDrop').ondragleave=()=>$('wDrop').classList.remove('over')
-  $('wDrop').ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])}
+  showEntry(root,tool,handlers)
  }
  function info(s,bad=false){
   if(!$('wStatus'))return
@@ -147,7 +130,7 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
   if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
-  translateUI()
+  translateUI(root)
   let findIdx=-1
   const findMatches=()=>{
    const q=searchQuery.trim().toLowerCase()
@@ -1440,7 +1423,8 @@ export function workshop({focusText,guide,translateUI,openTool,tool,tools,featur
  let resizeTimer
  window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state&&!document.activeElement?.isContentEditable&&document.activeElement?.id!=='inlineValue'&&!document.querySelector('dialog[open]'))paint()},140)},{signal:controller.signal})
  window.addEventListener('beforeunload',e=>{if(state&&(draft||changes()!==saved)){e.preventDefault();e.returnValue=''}},{signal:controller.signal})
- choose()
+ handlers.close=close
+ handlers.load=load
  if(file||sample)load(file)
 }
 

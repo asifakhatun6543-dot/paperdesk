@@ -4,12 +4,18 @@ const popular=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','scanpdf'
 export const features=['pdfedit','docedit','pptedit','sheetedit']
 export const viewers=['pdfview','docxview','pptview','xlsxview']
 
+const searchIndex=new WeakMap()
+const ranks=new Map(popular.map((id,i)=>[id,i]))
+function searchable(t){
+ if(!searchIndex.has(t))searchIndex.set(t,[t.title,t.group,...t.accept,t.out,t.details,...(topics[t.id]?.keywords||[])].join(' ').toLowerCase())
+ return searchIndex.get(t)
+}
 export function visibleTools(catalog,group,query,sort,stars){
  const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean)
  const home=group==='Home'&&!words.length
  const items=catalog.filter(t=>{
   if(words.length){
-   const text=[t.title,t.group,...t.accept,t.out,t.details,...(topics[t.id]?.keywords||[])].join(' ').toLowerCase()
+   const text=searchable(t)
    return words.every(word=>text.includes(word))
   }
   if(home)return !features.includes(t.id)
@@ -17,7 +23,7 @@ export function visibleTools(catalog,group,query,sort,stars){
   if(group==='Favorites')return stars.has(t.id)
   return t.group===group
  })
- const rank=t=>popular.includes(t.id)?popular.indexOf(t.id):1000
+ const rank=t=>ranks.get(t.id)??1000
  items.sort((a,b)=>!home&&sort==='A–Z'?a.title.localeCompare(b.title):rank(a)-rank(b))
  return home?items.slice(0,12):items
 }

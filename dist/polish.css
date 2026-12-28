@@ -599,3 +599,27 @@ a[href*="/contact-us/"]{color:#2563eb}
  *::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important }
  *::-webkit-scrollbar-corner { background:transparent }
 }
+
+/* Scrollable surfaces use tinted fills. No backdrop sampling on each card
+   or beneath sticky controls while the document is moving. */
+:root:not([data-theme=dark]) body{background:#f2f5fa}
+:root :is(.stage header,aside,.card,.editorlink,.panel,.output,.hero,.bar,.commands,.deskfoot,.props,.rail,.openpanel,.formats button,.categoryBar a,.collection,.introTool,.pd-footer,.stage .mainnav .fly,.stage .apps .fly,.localePanel,.findbar,.secondary,.search,#menu,#theme,.bar .theme,button.toTop,.aboutLead,.examplePath button,.choiceGrid article,.compareBox){
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+:root:not([data-theme=dark]) :is(.stage header,aside,.bar,.commands,.deskfoot,.props,.rail,.localePanel,.stage .mainnav .fly,.stage .apps .fly,.findbar){background-color:#fafbfd}
+:root[data-theme=dark] :is(.stage header,aside,.bar,.commands,.deskfoot,.props,.rail,.localePanel,.stage .mainnav .fly,.stage .apps .fly,.findbar){background-color:#18191d}
+:root .card:not(:hover),:root .editorlink:not(:hover){box-shadow:0 2px 7px #16254509}
+:where(a,button,summary,select,label,[role=button]){touch-action:manipulation}
+.grid .cardBatch{grid-column:1/-1;display:grid;grid-template-columns:inherit;gap:inherit;min-width:0}
+.wide .menuBadge{width:25px;height:25px;flex:none}
+@supports(content-visibility:auto){
+ .cardBatch{content-visibility:auto;contain-intrinsic-block-size:auto 540px;overflow-clip-margin:14px}
+ .directory .shelfGrid>a{content-visibility:auto;contain-intrinsic-block-size:auto 88px;overflow-clip-margin:10px}
+ @media(max-width:1100px){.cardBatch{contain-intrinsic-block-size:auto 730px}}
+ @media(max-width:740px){.cardBatch{contain-intrinsic-block-size:auto 1080px}}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.pwlLoading) :is(.hero,.editorlinks,.workspace,.single,.directory,.openpanel,.infoPage,.rateNote:not([hidden]),.output:not([hidden])){animation-duration:.12s}
+ .locale[open] .localePanel,.stage details[open]>.fly{animation-duration:.12s}
+ .stage .editorlink,.stage .card,.shelfGrid>a,.drop,.openpanel,.stage .primary,.stage .secondary{transition-duration:.12s}
+}

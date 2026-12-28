@@ -12,9 +12,9 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact,mountRating} from './feedback.js?v=1cf9ec6e8d43'
-import {navigation,guide} from './guide.js?v=4f91c5cfefe0'
-import {translateUI} from './language.js?v=a5a361d312e7'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=05c0c5b1d33f'
+import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=98209c2e596e'
+import {translateUI} from './language.js?v=19139625d55d'
 // Only jobs and editors use the large PDF/Office bundle. Share in-flight
 // loads and retry after transient network errors.
 let runtime
@@ -33,7 +33,7 @@ function ensureDocuments(){
  return runtime
 }
 import {mountScanner} from './scanner.js?v=06eacc9e61cf'
-import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=c01c33e29da3'
+import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=16a95d1dcc42'
 import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -55,7 +55,7 @@ function paintTheme(){
 }
 function record(id,action){
  log.record(id,action)
- const count=document.querySelector('[data-nav="History"] .num')
+ const count=$('nav').querySelector('[data-nav="History"] .num')
  if(count)count.textContent=log.events.length
 }
 function confirmClearHistory(){
@@ -103,11 +103,10 @@ function activityScreen(){
  $('clearLog').onclick=confirmClearHistory
  $('pauseLog').onclick=()=>{log.pause(!log.paused);draw()}
 }
-let catalog,groups,token,caps,byId,group='Home',sort='Popular',current,files=[],edits={},resultUrl,editing,version=0,working=false;
+let catalog,groups,categoryCounts,token,caps,byId,group='Home',sort='Popular',current,files=[],edits={},resultUrl,editing,version=0,working=false;
 const storage={get(){try{return JSON.parse(localStorage.paperdeskStars||'[]')}catch{return []}},save(x){try{localStorage.paperdeskStars=JSON.stringify(x)}catch{}}};
 const savedStars=storage.get()
 let stars=new Set(Array.isArray(savedStars)?savedStars:[]);
-let returnY=0
 const closeMenu=()=>document.body.classList.remove('menu-open');
 const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(2)+' MB':(n/1073741824).toFixed(2)+' GB';
 function chip(t){return toolIcon(t,groups.indexOf(t.group),ic)}
@@ -120,18 +119,19 @@ function formatIcon(i){
 function nav(){
  const links=['Home','All tools','Favorites','History',...groups]
  const marks=['house','grid','star','history',...icons]
- const counts=['',catalog.length,stars.size,log.events.length]
+ const counts=['',catalog.length,stars.size,log.events.length,...categoryCounts]
  $('nav').innerHTML=links.map((g,i)=>{
   const selected=g===group&&!$('search').value.trim()
-  const count=counts[i]??catalog.filter(t=>t.group===g).length
+  const count=counts[i]
   const path=i===0?'/':i===1?'/tools/':i>=4?categoryPath(g):null
   const tag=path?'a':'button'
   return (i===4?'<div class="kicker">Categories</div>':'')+`<${tag}${path?' href="'+path+'"':''} class="navitem ${selected?'selected':''}" ${selected?'aria-current="page"':''} data-nav="${esc(g)}">${ic(marks[i])}${esc(g)}<span class="num">${count}</span></${tag}>`
  }).join('')
- translateUI()
+ translateUI($('nav'))
 }
 function star(t){return `<button class="iconbtn star ${stars.has(t.id)?'active':''}" data-star="${t.id}" aria-pressed="${stars.has(t.id)}" aria-label="Favorite ${esc(t.title)}">${ic('star',17)}</button>`}
 function draw(){
+ forgetBadges($('main'))
  pageMeta()
  nav();
  const query=$('search').value.trim().toLowerCase();
@@ -143,15 +143,24 @@ function draw(){
  const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
- const cards=items.map(t=>`<article class="card"><a href="/tools/${t.id}/" class="launch" data-open="${t.id}">${chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></a>${star(t)}</article>`).join('');
+ const lazy=items.length>36
+ const cards=items.map((t,i)=>`<article class="card"><a href="/tools/${t.id}/" class="launch" data-open="${t.id}">${lazy&&i>=12?'<span class="chip docicon" aria-hidden="true" data-lazy-badge></span>':chip(t)}<strong>${esc(t.title)}</strong><small>${esc(t.details)}</small></a>${star(t)}</article>`)
+ // Twelve cards form complete rows at all three responsive breakpoints.
+ const rows=[]
+ if(lazy){
+  for(let i=0;i<cards.length;i+=12)rows.push('<div class="cardBatch">'+cards.slice(i,i+12).join('')+'</div>')
+ }else rows.push(...cards)
  const title=query?'Search results':group;
 
  $('main').innerHTML=`${home?hero:`<section class="intro"><h1>${title==='All tools'?'<span class="librarymark">'+ic('grid',26)+'</span>':''}${esc(title)}</h1><p>${query?items.length+' matches for “'+esc($('search').value)+'”':group==='Favorites'?'Your starred tools are saved in this browser.':items.length+' tools · Choose a tool to begin.'}</p></section>`}
  <div class="sec"><h2>${home?'Popular tools':title==='All tools'?'Tool library':'Tools'}</h2>${home?`<a href="/tools/" class="seeall" data-nav="All tools">View all ${catalog.length} tools</a>`:`<div class="segment">${['Popular','A–Z'].map(x=>`<button class="${x===sort?'on':''}" data-sort="${x}" aria-pressed="${x===sort}">${x}</button>`).join('')}</div>`}</div>
- <section class="grid">${cards||'<div class="empty">No matching tools found. <button class="soft" data-nav="All tools">Show all tools</button></div>'}</section>
+ <section class="grid">${rows.join('')||'<div class="empty">No matching tools found. <button class="soft" data-nav="All tools">Show all tools</button></div>'}</section>
  ${home?overview(catalog.length,ic)+contactPanel():''}
 `
- translateUI()
+ if(lazy)paintNearby($('main').querySelectorAll('[data-lazy-badge]'),el=>{
+  el.outerHTML=chip(byId[el.parentElement.dataset.open])
+ })
+ translateUI($('main'));translateUI($('crumb'))
  if(home){
   mountWalkthrough($('why-choose'))
   mountContact($('contact').querySelector('form'),catalog,new URLSearchParams(location.search).get('from'))
@@ -177,7 +186,26 @@ function openAny(file){
   inputFiles([file],true)
  })
 }
-async function startWorkshop(id,file,sample=false,focusText=null){
+// Keep the file chooser interactive even on a cold connection. The large
+// document engine is only required once a file or sample has been selected.
+function showEntry(root,tool,handlers){
+  root.innerHTML=`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div><section class="startdesk"><div class="entry-back"><button type="button" id="leave" title="Back to previous screen" aria-label="Back to previous screen">${ic("back",18)}<span>Back</span></button></div><h1>${esc(tool.title)}</h1>
+  <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
+  <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
+  <small>or drop here</small><small class="deviceLine">Processed on your device · Free · No login</small>
+  <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,catalog,esc)}</section>`
+  mountRating(root)
+  $('leave').onclick=()=>handlers.close();translateUI(root)
+  root.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();handlers.close();openTool(b.dataset.open)})
+  $('browse').onclick=()=>$('loadfile').click()
+  $('loadfile').onchange=e=>{if(e.target.files.length)handlers.load(e.target.files[0])}
+  $('example').onclick=()=>handlers.load()
+  $('wDrop').ondragover=e=>{e.preventDefault();$('wDrop').classList.add('over')}
+  $('wDrop').ondragleave=()=>$('wDrop').classList.remove('over')
+  $('wDrop').ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])handlers.load(e.dataTransfer.files[0])}
+}
+function startWorkshop(id,file,sample=false,focusText=null){
+ if(document.body.classList.contains('working'))return
  closeMenu()
  const originY=window.scrollY,focus=document.activeElement
  const restore=()=>{
@@ -186,27 +214,45 @@ async function startWorkshop(id,file,sample=false,focusText=null){
   if(focus?.isConnected)focus.focus({preventScroll:true})
   window.scrollTo(0,originY)
  }
- const v=version
- try{
-  if(!document.querySelector('link[href*="penfaces.css"]')){
-   const link=document.createElement('link')
-   link.rel='stylesheet';link.href=new URL('./penfaces.css?v=179fad59650d',import.meta.url)
-   document.head.append(link)
+ const root=document.createElement('div'),tool=byId[id]
+ root.className='workbench'
+ document.body.append(root);document.body.classList.add('working')
+ pageMeta(tool);record(id,'open')
+ let loading=false
+ const handlers={close(){root.remove();document.body.classList.remove('working');restore()},load:begin}
+ showEntry(root,tool,handlers)
+ if(file||sample)begin(file)
+ async function begin(selected){
+  if(loading||!root.isConnected)return
+  loading=true
+  const status=$('wStatus')
+  $('loadfile').value=''
+  status.textContent='Opening document…';status.classList.remove('problem')
+  for(const id of ['browse','example'])$(id).disabled=true
+  try{
+   if(!document.querySelector('link[href*="penfaces.css"]')){
+    const link=document.createElement('link')
+    link.rel='stylesheet';link.href=new URL('./penfaces.css?v=179fad59650d',import.meta.url)
+    link.fetchPriority='low';document.head.append(link)
+   }
+   if(!document.querySelector('link[data-workshop]')){
+    const link=document.createElement('link')
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=eefcf9eb2ac7',import.meta.url)
+    link.dataset.workshop='';document.head.append(link)
+   }
+   await ensureDocuments()
+   if(!root.isConnected)return
+   const {workshop}=await import('./workshop.js?v=eefcf9eb2ac7')
+   if(!root.isConnected)return
+   for(const id of ['browse','example'])$(id).disabled=false
+   workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
+  }catch(e){
+   if(!root.isConnected)return
+   loading=false
+   for(const id of ['browse','example'])$(id).disabled=false
+   status.textContent='Unable to open the workshop. '+e.message;status.classList.add('problem')
   }
-  // Fetch the editor alongside the runtime. Evaluate it once PDFLib is ready.
-  if(!runtime && !document.querySelector('link[data-workshop]')){
-   const link=document.createElement('link')
-   link.rel='modulepreload';link.href=new URL('./workshop.js?v=cf283236809b',import.meta.url)
-   link.dataset.workshop=''
-   document.head.append(link)
-  }
-  await ensureDocuments()
-  if(v!==version)return
-  const {workshop}=await import('./workshop.js?v=cf283236809b')
-  if(v!==version||document.body.classList.contains('working'))return
-  pageMeta(byId[id])
-  workshop({focusText,guide,translateUI,openTool,tool:byId[id],tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file,sample,paintTheme,record})
- }catch(e){$('info').textContent='Unable to open the workshop. '+e.message;$('dialog').showModal()}
+ }
 }
 let mediaRequest,scanRequest,scanner,repair
 function closeScanner(){
@@ -254,10 +300,13 @@ function field(f){
  if(f.kind==='select')html=`<select ${id}>${f.options.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`;
  return `<label>${esc(f.label)}${html}</label>`;
 }
-function openTool(id){
+function openTool(id,source){
  if(features.includes(id)||viewers.includes(id))return startWorkshop(id);
+ const returnY=window.scrollY
+ const cardTop=source?.closest('.cardBatch .card')?.getBoundingClientRect().top
  closeScanner()
- returnY=window.scrollY;record(id,'open')
+ forgetBadges($('main'))
+ record(id,'open')
  version++;resetResult(); working=false;closeMenu();current=byId[id];files=[];edits={};editing=null;
  pageMeta(current)
  const t=current,src=t.accept.length>0,edit=!!t.editor;
@@ -277,8 +326,16 @@ function openTool(id){
  <section class="panel">${`<h2>${t.fields.length?'Settings':edit?'Editing':t.interactive?'Start':'Output'}</h2>`}<div id="form" class="form">${controls(id)}${t.fields.map(field).join('')||(t.interactive?'<p class="hint">Start here or save an offline copy below.</p>':'')||`<p class="hint">${edit?'Choose your document, then select a text item to change.':'A new '+out+' file will be created. The original stays intact.'}</p>`}${!edit?launch:''}</div>${notes}</section>
  ${t.action&&!src?`<section class="utilityTip">${chip(t)}<h2>${t.group!=='QR codes'?(t.fields.length?'Try an example':'Ready to start'):'Made for sharing'}</h2><p>${t.group!=='QR codes'?(t.fields.length?'Run the sample or change the values. Review the result below and save a copy.':'Select the action to begin. Your result appears below and can be saved on this device.'):'Choose a dark color and test the code with your camera before you share it. Anyone with the code can read its contents.'}</p></section>`:!src?'<div class="notice">Edit the example values to get started. Your result appears below, ready to download.</div>':''}</div>
  <section id="editor" class="editor" hidden></section>${edit?`<div class="row">${launch}</div>`:''}<div id="status" role="status"></div><section id="out" class="output" hidden></section>`;
- $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI();window.scrollTo(0,0)
- $('back').onclick=()=>{home(group,false);window.scrollTo(0,returnY)};
+ $('main').insertAdjacentHTML('beforeend',guide(t,catalog,esc));mountRating($('main'));translateUI($('main'));translateUI($('crumb'))
+ $('back').onclick=()=>{
+  home(group,false)
+  // Offscreen rows have estimated heights. Restore the clicked card, not
+  // just an old absolute offset, when returning to a large result set.
+  const anchor=cardTop!=null&&$('main').querySelector('.grid [data-open="'+id+'"]')
+  if(!anchor)return window.scrollTo(0,returnY)
+  anchor.scrollIntoView({block:'center',behavior:'instant'})
+  window.scrollBy(0,anchor.closest('.card').getBoundingClientRect().top-cardTop)
+ }
  if(src){
   $('sample').hidden=!t.samples.length&&!['gif-frames','epub-to-pdf'].includes(id)
   const zone=$('pick');
@@ -560,6 +617,7 @@ async function init(){
  const res=await fetch('./catalog.json?v=ed8c01aa6e01');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
+ categoryCounts=groups.map(g=>catalog.filter(t=>t.group===g).length)
  navigation(catalog,features,groups,esc);$('brand').onclick=()=>home();
  const ids=new Set(catalog.map(t=>t.id))
  stars=new Set([...stars].filter(id=>ids.has(id)))
@@ -581,7 +639,15 @@ async function init(){
  const openSearch=(focus=true)=>{$('searchlabel').classList.add('open');if(focus)requestAnimationFrame(()=>$('search').focus())}
  $('searchlabel').onclick=e=>{if(!$('searchlabel').classList.contains('open')){e.preventDefault();openSearch(true)}}
  $('search').onblur=()=>{if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
- $('search').oninput=()=>home(group,false);
+ // Coalesce rapid typing and IME updates without an artificial debounce.
+ let searchFrame
+ $('search').oninput=()=>{
+  cancelAnimationFrame(searchFrame)
+  const v=version
+  searchFrame=requestAnimationFrame(()=>{
+   if(v===version&&!document.body.classList.contains('working'))home(group,false)
+  })
+ }
  document.addEventListener('click',e=>{
   const contact=e.target.closest('a[href$="#contact"]')
   if(contact&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&contact.href===location.href&&(!current&&group!=='Home'||current||document.body.classList.contains('working')||!$('contact'))){
@@ -595,11 +661,13 @@ async function init(){
   const a=b.dataset;
   if(a.forget!==undefined){log.remove(Number(a.forget));draw();return}
   if(a.nav){home(a.nav);return}
-  if(a.open){openTool(a.open);return}
+  if(a.open){openTool(a.open,b);return}
   if(a.sort){sort=a.sort;draw()}
   if(a.star){
    if(stars.has(a.star))stars.delete(a.star);else stars.add(a.star);
-   storage.save([...stars]);record(a.star,stars.has(a.star)?'star':'unstar');nav();
+   storage.save([...stars]);record(a.star,stars.has(a.star)?'star':'unstar')
+   const count=$('nav').querySelector('[data-nav="Favorites"] .num')
+   if(count)count.textContent=stars.size
    if(!current&&group==='Favorites')draw();
    else b.outerHTML=star(byId[a.star])
   }
@@ -611,11 +679,11 @@ async function init(){
   if(document.body.classList.contains('working')||$('clearHistoryDialog')?.open)return; if(e.key==='Escape'){closeMenu();if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
   if(e.key==='/'&&$('searchlabel').offsetWidth&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&!$('dialog').open){e.preventDefault();openSearch(true)}
  });
- draw()
 }
 init().then(()=>{
  const params=new URLSearchParams(location.search)
  if(location.hash==='#contact'){
+  draw()
   const panel=$('contact')
   panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'})
   return
@@ -628,6 +696,10 @@ init().then(()=>{
   home('All tools',false)
   return
  }
+ if(id&&Object.hasOwn(byId,id)&&!features.includes(id)&&!viewers.includes(id)){
+  nav();return openTool(id)
+ }
+ draw()
  if(id&&Object.hasOwn(byId,id))return openTool(id)
  if(location.hash==='#why-choose') $('why-choose')?.scrollIntoView({block:'start'})
 }).catch(()=>{$('main').textContent='Could not load the tools. Check your connection and reload.'}).finally(()=>document.documentElement.classList.remove('pwlLoading'));
