@@ -49,34 +49,6 @@
 .workbench .bar:not(:has(#openEditor)) #export:active {background:#a81818}
 .workbench .bar:not(:has(#openEditor)) #export:disabled {opacity:.65;cursor:wait}
 
-/* Keep the badge outside the zoomed paper and all canvas exports. A zero-height
-   sticky rail follows the visible page while scrolling without moving its text. */
-.workbench .loadingRail {
- display:none;position:sticky;top:0;left:0;z-index:13;
- height:0;justify-content:center;align-items:center;pointer-events:none;
-}
-/* Skip flashes for short OCR jobs. The status stays visible until the
-   current page finishes scanning, even on a slow device. */
-.workbench .surface:has(> #paper[aria-busy=true]) .loadingRail {
- display:flex;animation:ocrBadge .12s .15s ease-out backwards;
-}
-@keyframes ocrBadge {from{opacity:0}to{opacity:1}}
-.workbench .loadingBadge {
- display:inline-flex;align-items:center;gap:10px;padding:0 15px;
- height:40px;flex:none;border-radius:999px;background:#404040;color:#fff;
- font:650 15px/1.2 system-ui,sans-serif;letter-spacing:0;
- box-shadow:0 3px 11px #0003;white-space:nowrap;user-select:none;
-}
-/* Rotate the asymmetric arc independently of the sticky label and page. */
-.workbench .loadingBadge .loadingRing {
- display:block;flex:none;transform-origin:50% 50%;transform-box:view-box;
- will-change:transform;animation:ocrSpin .75s linear infinite;
-}
-@media(max-width:800px){
- .workbench .surface:has(.loadingRail){padding-top:24px}
- .workbench .loadingBadge{height:34px;font-size:13px;gap:8px;padding:0 13px}
- .workbench .loadingBadge .loadingRing{width:19px;height:19px}
-}
 .ocrPreview {
  position:relative;
  width:fit-content;
@@ -89,36 +61,19 @@
 }
 .ocrPreview canvas {display:block;max-width:100%;max-height:44vh;width:auto;height:auto}
 /* The two layers are CSS-only, so the page, text targets and export stay untouched. */
-.ocrPreview[aria-busy=true]::before,
 :is(#paper,.ocrPreview)[aria-busy=true]::after {
  content:"";
  position:absolute;
  pointer-events:none;
  z-index:12;
 }
-.ocrPreview[aria-busy=true]::before {
- left:50%;
- top:10px;
- box-sizing:content-box;width:22px;height:22px;
- margin-left:-13px;
- border:2px solid #bcbcbc;
- border-top-color:#262626;
- border-right-color:#464646;
- border-radius:50%;
- box-shadow:0 0 0 4px #ffffffdb,0 2px 10px #0002,inset 0 0 0 2px #ffffffdb;
- transform-origin:center;
- z-index:13;
- animation:ocrSpin 850ms linear infinite;
-}
 :is(#paper,.ocrPreview)[aria-busy=true]::after {
  inset:0;
  background:linear-gradient(transparent 0%,rgb(255 255 255 / .16) 44%,rgb(0 0 0 / .05) 49%,rgb(0 0 0 / .26) 50%,rgb(255 255 255 / .24) 51%,transparent 100%) no-repeat 0 0 / 100% 14%;
  animation:ocrSweep 2.8s ease-in-out infinite alternate;
 }
-@keyframes ocrSpin {from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes ocrSweep {from{background-position:0 -8%}to{background-position:0 108%}}
 @media(prefers-reduced-motion:reduce) {
- .workbench .loadingBadge .loadingRing,.ocrPreview[aria-busy=true]::before {animation:none;will-change:auto}
  :is(#paper,.ocrPreview)[aria-busy=true]::after {display:none}
 }
 
@@ -203,14 +158,14 @@ dialog#scanCamera{background:var(--panel);width:min(94vw,580px);margin:auto;padd
 .wideEdit {--desk-card:var(--paper);--desk-line:1px solid var(--line)}
 .wideEdit .deskfoot,.wideEdit .bar :is(#switch,#export) span,.wideEdit .rail h3,.wideEdit .commands>i:last-child,.wideEdit:not(.showPages) .rail {display:none}
 .wideEdit.workbench .bar :is(#export,#switch){height:38px;width:40px;padding:0}
-.wideEdit.workbench .bar #finishEdit,.wideEdit .editorDesk .accent {background:#e1262b;color:white;border:0;border-radius:9px;padding:10px 25px;font-weight:700}
-.wideEdit.workbench .bar #finishEdit:hover,.wideEdit .editorDesk .accent:hover {background:#bf191f;color:white}
-.wideEdit.workbench .studio {grid-template-columns:minmax(0,1fr) 254px}
+.wideEdit.workbench .bar #finishEdit,.wideEdit .editorDesk .accent {background:#1665dd;color:white;border:0;border-radius:9px;padding:10px 25px;font-weight:700}
+.wideEdit.workbench .bar #finishEdit:hover,.wideEdit .editorDesk .accent:hover {background:#0e4ebc;color:white}
+.wideEdit.workbench .studio {grid-template-columns:minmax(0,1fr)}
 .wideEdit.workbench .studio:has(.props .helper) {grid-template-columns:minmax(0,1fr)}
-.wideEdit.workbench.showPages .studio.paged {grid-template-columns:168px minmax(0,1fr) 254px}
-.wideEdit.workbench.showPages .studio.paged:has(.props .helper) {grid-template-columns:168px minmax(0,1fr)}
-.wideEdit .rail {padding:0 12px 24px}
-.railCaption,.editorDesk>header,.cropForm>header {display:flex;justify-content:space-between;align-items:center}
+.wideEdit.workbench.showPages .studio.paged {grid-template-columns:184px minmax(0,1fr)}
+.wideEdit.workbench.showPages .studio.paged:has(.props .helper) {grid-template-columns:184px minmax(0,1fr)}
+.wideEdit .rail {padding:0 12px 24px;min-width:0}
+.railCaption,.editorDesk>.panelHead,.cropForm>.panelHead {display:flex;justify-content:space-between;align-items:center}
 .railCaption {position:sticky;top:0;z-index:2;background:var(--desk-card);padding:13px 2px;font-weight:650;font-size:14px}
 .wideEdit .rail .mini {width:104px}
 .wideEdit #thumbs {gap:16px;justify-content:center}
@@ -219,19 +174,16 @@ dialog#scanCamera{background:var(--panel);width:min(94vw,580px);margin:auto;padd
 .wideEdit #thumbs button[data-page].active::after{background:#2466e7;color:white}
 .wideEdit .active .mini {outline:2px solid #2466e7;outline-offset:0}
 .wideEdit #thumbs .pageActions {display:flex;margin-top:-42px;z-index:1;justify-content:center;align-self:end;box-shadow:0 -2px 10px #1111;border-radius:5px;background:var(--desk-card)}
-.wideEdit #thumbs .pageActions button,.railCaption button,.editorDesk header button {display:grid;place-items:center;width:26px;height:26px;color:var(--ink);border-radius:5px}
+.wideEdit #thumbs .pageActions button,.railCaption button,.editorDesk .panelHead button {display:grid;place-items:center;width:26px;height:26px;color:var(--ink);border-radius:5px}
 .wideEdit button:disabled {opacity:.4}
 #moveUp svg,#pageUp svg{transform:rotate(180deg)}
 .canvasFrame {min-height:0;min-width:0;position:relative;flex:1;isolation:isolate}
-.wideEdit .canvasFrame .surface {position:absolute;inset:0;background:#808184;padding:0 0 80px;overflow-anchor:none}
-[data-theme=dark] .wideEdit .canvasFrame .surface {background:#303136}
-.wideEdit .surface:has(#paper[aria-busy=true]) .loadingRail {display:flex;top:42px;animation:ocrBadge .12s .15s ease-out backwards}
 .deskStack {min-width:100%;width:max-content;padding:0 16px}
 .pageSlot {margin:0 auto;width:var(--sheet-width,max-content);max-width:none}
-.pageStrip {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:34px;font-size:13px;color:#fff;user-select:none}
+.pageStrip {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:34px;font-size:13px;color:var(--ink);user-select:none}
 .pageStrip>div{display:flex;justify-content:flex-end}
 .pageStrip button,.pageDock button {color:inherit;display:flex;align-items:center;justify-content:center;min-width:30px;height:28px;gap:5px;border-radius:6px;padding:0 6px}
-.pageStrip button:hover,.pageDock button:hover{background:#ffffff24}
+.pageStrip button:hover{background:var(--line)}.pageDock button:hover{background:#ffffff24}
 button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;padding:0;background:white;border-radius:0;overflow:hidden}
 .deskPreview canvas {width:100%;height:100%;pointer-events:none}
 .wideEdit [hidden] {display:none!important}
@@ -245,25 +197,22 @@ button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;paddi
 .deskMenu {position:fixed;z-index:50;padding:5px;background:var(--desk-card);border:var(--desk-line);border-radius:11px;box-shadow:0 6px 26px #1112,0 2px 6px #1111;min-width:195px}
 .deskMenu button {display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:7px;width:100%;color:var(--ink);font-size:14px}
 .deskMenu [data-item=arrange]{border-top:var(--desk-line);border-radius:0 0 7px 7px;margin-top:4px}
-.wideEdit :is(.pageActions,.railCaption,.deskMenu,.editorDesk header) button:enabled:hover {background:var(--tool-hover)}
+.wideEdit :is(.pageActions,.railCaption,.deskMenu,.editorDesk .panelHead) button:enabled:hover {background:var(--tool-hover)}
 .wideEdit .editorDesk button {margin-top:0;width:auto}
-.wideEdit .editorDesk header button {width:28px}
+.wideEdit .editorDesk .panelHead button {width:28px}
 .wideEdit .editorDesk {background:var(--desk-card);color:var(--ink);padding:0;margin:auto;border:none;border-radius:18px;max-width:100vw;max-height:100dvh;box-shadow:0 16px 70px #0003;backdrop-filter:none}
 .wideEdit .editorDesk::backdrop {background:#10132255}
 .wideEdit .editorDesk.waitDesk {width:238px;padding:30px;text-align:center}
-.waitDesk span {display:block;margin:0 auto 15px;width:36px;height:36px;border:3px solid var(--line);border-top-color:#f39419;border-radius:50%;animation:ocrSpin .68s linear infinite}
 .waitDesk small {display:block;color:var(--muted);margin-top:5px}
 .wideEdit .editorDesk.confirmCopy {width:400px;padding:26px}
 .confirmCopy p,.cropForm p {font-size:14px;color:var(--muted);line-height:1.55;margin:12px 0 20px}
 .confirmCopy>div,.cropFoot{display:flex;gap:14px;justify-content:flex-end;align-items:center}
 .wideEdit .editorDesk.finishDesk {margin:0 0 0 auto;height:100dvh;width:min(510px,90vw);border-radius:18px 0 0 18px;display:flex;flex-direction:column;animation:deskIn .24s ease-out}
 @keyframes deskIn {from{transform:translateX(100%);opacity:.3}}
-.editorDesk>header,.cropForm>header {font-size:19px;letter-spacing:-.025em;padding:20px 22px;background:transparent;border:0;position:static;min-height:0;height:auto;width:100%;box-shadow:none}
-.deskFile {display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);padding:0 22px 18px;border-bottom:var(--desk-line)}
-.deskFile span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.editorDesk>.panelHead,.cropForm>.panelHead {font-size:19px;letter-spacing:-.025em;padding:20px 22px;background:transparent;border:0;position:static;min-height:0;height:auto;width:100%;box-shadow:none}
 .finishBody {flex:1;overflow:auto;overscroll-behavior:contain}
 .finishBody section {padding:19px 22px 13px}
-.finishBody section:first-child{background:var(--tool-hover);padding-bottom:22px}
+.pinnedTools section{background:var(--tool-hover);padding-bottom:22px}
 .finishBody h3 {font-size:14px;margin:0 0 12px;font-weight:600}
 .finishBody section>div {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .finishBody button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px 3px;min-height:80px;font-size:12px;line-height:1.15;color:var(--ink);border:var(--desk-line);background:var(--desk-card);border-radius:10px;box-shadow:0 2px 3px #00000006;transition:transform .16s,box-shadow .16s}
@@ -274,7 +223,7 @@ button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;paddi
 .finishNote {border-top:var(--desk-line);padding:18px 22px;font-size:14px;line-height:1.55}
 .finishNote button {display:block;color:var(--ink);font-weight:650;margin:10px 0 0;text-decoration:underline}
 .workbench.wideEdit dialog.editorDesk.cropDesk {display:grid;grid-template-columns:minmax(0,1fr) 300px;width:100vw;height:100dvh;border-radius:0;background:#525357}
-.wideEdit .cropView {background:#626368;display:grid;min-width:0;place-items:center;padding:40px}
+.wideEdit .cropView {container-type:size;background:#626368;display:grid;min-width:0;place-items:center;padding:40px}
 .cropSheet{position:relative;box-shadow:0 3px 20px #0002;background:white}
 .cropSheet canvas{display:block;width:100%;height:100%}
 .cropFrame {position:absolute;outline:2px solid #2984ed;cursor:move;touch-action:none}
@@ -287,8 +236,8 @@ button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;paddi
 .cropFrame :is([data-edge=ne],[data-edge=sw]) {cursor:nesw-resize}
 .cropFrame :is([data-edge=n],[data-edge=s]) {width:36px;cursor:ns-resize}
 .cropFrame :is([data-edge=w],[data-edge=e]) {height:36px;cursor:ew-resize}
-.cropForm {background:var(--desk-card);padding:0 22px 22px;overflow:auto;font-size:14px}
-.cropForm>header {padding:20px 0;border-bottom:var(--desk-line)}
+.cropForm {display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--desk-card);padding:0 16px;min-height:0;overflow:hidden;font-size:14px}
+.cropForm>.panelHead {padding:20px 0;border-bottom:var(--desk-line)}
 .cropForm label {display:block;margin-bottom:16px}
 .cropForm :is(input:not([type=checkbox],[type=radio]),select) {display:block;width:100%;padding:9px;margin-top:6px;border:1px solid var(--tool-edge);border-radius:7px;background:var(--desk-card);color:var(--ink)}
 .cropForm input:is([type=radio],[type=checkbox]) {width:auto;padding:0;margin:0 6px 0 0;accent-color:#2466e7;vertical-align:middle}
@@ -298,5 +247,128 @@ button.deskPreview{display:block;aspect-ratio:var(--ratio, .77);width:100%;paddi
 .sizeFields label {min-width:0}
 .sizeFields svg {flex:none}
 .cropForm .accent {padding:10px 18px}
-.cropFoot {position:sticky;bottom:0;background:var(--desk-card);padding:12px 0;font-weight:600}
+.cropFoot {background:var(--desk-card);padding:12px 0;font-weight:600}
 @media(prefers-reduced-motion:reduce){.wideEdit .editorDesk.finishDesk {animation:none}}
+
+/* Anchor the inspector to the viewport so selecting text doesn't resize the paper. */
+.wideEdit .studio{position:relative;min-width:0}
+.wideEdit .canvasFrame .surface{position:absolute;inset:0;padding:0 0 84px;overflow-anchor:none}
+.wideEdit .pageStrip {min-width:144px}
+.wideEdit .pageStrip strong{font-weight:650}
+.wideEdit #shapePick{border:0;background-color:transparent;border-radius:0;box-shadow:none}
+.wideEdit .panelHead,.wideEdit .railCaption,.wideEdit .orgHead{display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:8px;align-items:center}
+.wideEdit .railCaption{font-size:14px;min-height:54px;padding:8px 0;z-index:3}
+.wideEdit .railCaption button,.wideEdit .editorDesk :is(.orgHead,.panelHead) button{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;position:static;padding:0;line-height:1;margin:0}
+.wideEdit .railCaption button:hover,.wideEdit .editorDesk :is(.orgHead,.panelHead) button:hover{background:var(--tool-hover)}
+.wideEdit .orgStart{display:flex;gap:6px;align-items:center;justify-content:center;border:var(--desk-line);padding:9px 3px;font-size:13px;font-weight:600;width:100%;margin:0 auto 14px;border-radius:8px}
+.wideEdit .orgStart:hover{background:var(--tool-hover)}
+.wideEdit #thumbs .pageActions{margin-top:-12px;border:var(--desk-line)}
+.wideEdit #thumbs .pageActions button{height:29px}
+.wideEdit #thumbs .pageActions button:hover{background:var(--tool-hover)}
+.wideEdit .cropScroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px}
+.wideEdit .cropForm>.panelHead{padding:12px 0;font-size:17px}
+.wideEdit .cropFoot{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:6px;border-top:var(--desk-line);padding:12px 0}
+.wideEdit .cropFoot button,.wideEdit .orgFoot button,.wideEdit .confirmCopy button{min-height:38px;border-radius:8px;background:var(--tool-hover);font-size:13px;font-weight:650;padding:9px 8px;white-space:nowrap}
+.wideEdit .editorDesk button.accent{background:#1665dd;color:white}
+.wideEdit .editorDesk button.accent:hover{background:#0e4ebc}
+.wideEdit .cropForm select{appearance:auto}
+.wideEdit .finishDesk .pinnedTools{flex:none;overflow:visible;border-bottom:var(--desk-line)}
+.wideEdit .finishDesk .pinnedTools section{padding:14px 20px 20px}
+.wideEdit .finishDesk>.panelHead{padding:15px 20px}
+.wideEdit .finishBody.moreActions{min-height:0;overscroll-behavior:contain}
+.wideEdit .pinnedTools svg{width:32px;height:32px;box-sizing:border-box;padding:5px;color:#1459ca;background:#e5f0ff;border-radius:10px}
+.wideEdit .pinnedTools [data-task=pdf] svg{color:#c22835;background:#ffe5e4}
+.wideEdit .pinnedTools [data-task=print] svg{color:#354359;background:#e6ebf4}
+.wideEdit .pinnedTools [data-task=request] svg{color:#713ed1;background:#efe7ff}
+.wideEdit .pinnedTools [data-task=share] svg{color:#097865;background:#d8f7ee}
+.wideEdit .finishNote{max-height:32dvh;overflow:auto}
+.wideEdit .finishNote button{display:inline-flex;margin:6px 12px 0 0}
+.wideEdit .pageDock{max-width:calc(100% - 8px);white-space:nowrap}
+.wideEdit .deskMenu{max-height:calc(100dvh - 16px);overflow:auto}
+.wideEdit .props:has(.helper){display:none}
+.wideEdit .studio:has(#inlineValue) .pageDock{display:none}
+@media(min-width:891px){
+ .wideEdit .studio .props{position:absolute;z-index:26;inset:12px 12px auto auto;max-height:calc(100% - 24px);width:252px;border:var(--desk-line);border-radius:14px;background:var(--desk-card);box-shadow:0 6px 28px #0002;padding:16px}
+ .wideEdit .studio .props.dockLeft{left:12px;right:auto}
+ .wideEdit.showPages .props.dockLeft{left:192px}
+}
+dialog.signBox .row{display:flex;flex-flow:row nowrap;gap:8px;align-items:center;justify-content:flex-end;width:100%}
+dialog.signBox .row button,dialog.signBox .row button.cancelSign{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;white-space:nowrap;padding:10px 16px;margin:0;font-size:14px}
+dialog.signBox .row .soft{margin-right:auto}
+.wideEdit .editorDesk.organizer{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;width:min(1160px,94vw);height:min(790px,91dvh);border-radius:13px;overflow:hidden;background:var(--desk-card)}
+.organizer .orgHead{font-size:18px;letter-spacing:-.025em;padding:10px 18px}
+.orgTools,.orgMove,.orgFoot{display:flex;gap:6px;align-items:center;padding:9px 16px;flex-wrap:nowrap;font-size:13px;overflow:auto}
+.orgTools{background:var(--tool-active);border-block:var(--desk-line)}
+.orgTools label,.orgTools button,.orgMove button,.orgGap button,.orgUpload strong{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;white-space:nowrap;padding:7px 8px;border-radius:6px;font-weight:550}
+.orgTools label{border-left:var(--desk-line)}
+.orgTools button:enabled:hover,.orgGap button:hover,.orgTools [data-op=split],.orgMove button,.orgUpload strong{background:var(--desk-card);box-shadow:0 1px 4px #0001}
+.orgTools [data-op=split]{margin-left:auto;border:var(--desk-line)}
+.wideEdit .orgMove input[type=number]{width:74px;min-width:0;padding:6px;color:var(--ink);background:var(--desk-card)}
+.orgMove{grid-row:3}
+.orgGrid{grid-row:4;overflow:auto;overscroll-behavior:contain;background:var(--tool-hover);padding:26px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(139px,1fr));gap:22px 4px;align-content:start}
+.orgCell{display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;min-width:0}
+.orgThumb{min-width:0;display:grid;grid-template-rows:125px 24px;gap:11px;cursor:grab;text-align:left}
+.orgThumb>span{display:grid;place-items:center;position:relative;background:white;border:1px solid #d8dde6;border-radius:4px;box-shadow:0 2px 4px #2026360a;overflow:hidden}
+.orgThumb img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+.orgThumb b{position:absolute;left:0;top:0;background:#e7ebf1;color:#253349;font:600 12px/20px system-ui;min-width:21px;padding:0 4px;text-align:center;border-bottom-right-radius:5px}
+.orgThumb small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#d8eaff;color:#234266;padding:4px 6px;border-radius:5px}
+.orgThumb[aria-pressed=true]>span{outline:2px solid #266ee6;outline-offset:1px}
+.orgThumb[aria-pressed=true] b,.orgThumb[aria-pressed=true] small,.orgGap.cut button[aria-pressed]{background:#2466de;color:#fff}
+.orgGap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;align-self:stretch;margin-bottom:30px}
+.orgGap:before{content:"";position:absolute;inset:0 auto 0 50%;border-left:1px dashed var(--tool-edge)}
+.orgGap.cut:before{border-color:#2466de}
+.orgGap button{position:relative;display:grid;width:26px!important;height:26px;padding:3px;background:var(--tool-hover)}
+.orgUpload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-size:13px;padding:14px;min-height:160px;border:1px dashed var(--tool-edge);border-radius:7px;line-height:1.4}
+.orgUpload strong{color:#1764d8;background:#edf4ff;border:1px solid #aac6f5;padding:7px 18px}
+.orgFoot{grid-row:5;gap:10px;padding:14px 18px;border-top:var(--desk-line)}
+.orgFoot span{min-width:0;flex:1;color:var(--muted);font-size:13px}
+.wideEdit .orgFoot button{padding-inline:18px}
+@media(max-width:890px){
+ .wideEdit .studio,.wideEdit .studio.paged{display:flex;flex-direction:column}
+ .wideEdit .studio .rail{display:none}
+ .wideEdit.showPages .studio .rail{display:block;position:absolute;inset:0 auto 0 0;width:185px;z-index:32;background:var(--desk-card);box-shadow:5px 0 25px #0002}
+ .wideEdit .studio .props{flex:none;max-height:32dvh;overflow:auto}
+ .wideEdit .deskStack{padding:0 10px}
+ .wideEdit .studio .wordStage{flex:1;min-height:0}
+ .wideEdit .pageDock{bottom:12px;padding:4px 6px;font-size:12px;gap:1px}
+ .wideEdit .pageDock button{padding:0 4px;min-width:26px}
+ .wideEdit .pageDock #fit{padding:0 6px}
+ .wideEdit .pageDock #pageJump{width:28px}
+ .wideEdit .pageDock #zoom{width:42px}
+ .wideEdit.workbench .bar #finishEdit{padding:9px 13px}
+ .wideEdit .pageStrip{height:34px}
+ .wideEdit .pageStrip button{min-width:36px;height:32px}
+ .wideEdit .pageStrip strong{font-size:12px}
+ .wideEdit .editorDesk.organizer{width:98vw;height:96dvh}
+ .orgTools{padding:7px 8px;gap:2px}
+ .orgGrid{padding:15px 10px;grid-template-columns:repeat(auto-fill,minmax(134px,1fr))}
+ .orgFoot{padding:10px 8px}
+ .wideEdit .orgFoot button{padding-inline:12px}
+ .wideEdit .editorDesk.finishDesk{width:min(100vw,510px)}
+}
+@media(max-width:680px){
+ .wideEdit.workbench .bar{padding-inline:7px;gap:5px}
+ .wideEdit .bar .filename{min-width:0;overflow:hidden}
+ .wideEdit.workbench .bar :is(#export,#switch,#printDocument){padding:0;width:34px;height:35px}
+ .wideEdit.workbench .bar #finishEdit{font-size:13px;padding-inline:11px;height:35px}
+ .workbench.wideEdit dialog.editorDesk.cropDesk{grid-template-columns:100%;grid-template-rows:39dvh minmax(0,1fr)}
+ .wideEdit .cropView{padding:19px}
+ .wideEdit .cropForm>.panelHead{font-size:16px;padding:5px 0}
+ .wideEdit .finishDesk .panelHead{font-size:17px;padding:10px 12px}
+ .wideEdit .finishDesk .finishBody section{padding:12px 9px}
+ .wideEdit .finishBody section>div{gap:4px}
+ .wideEdit .finishBody button{font-size:11px;overflow-wrap:anywhere;padding:5px 2px;min-height:70px;gap:5px}
+ .wideEdit .finishBody h3{margin:0 0 8px}
+ .wideEdit .finishBody.moreActions section>div{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+ .wideEdit .finishNote{font-size:12px;padding:10px 12px}
+ dialog.signBox{padding:16px}
+ dialog.signBox .row button,dialog.signBox .row button.cancelSign{font-size:13px;padding:10px 12px}
+}
+@media(max-height:510px){
+ .wideEdit .finishDesk .panelHead{padding-block:4px}
+ .wideEdit .finishDesk .pinnedTools section{padding-block:4px}
+ .wideEdit .finishDesk .pinnedTools h3{display:none}
+ .wideEdit .finishDesk .pinnedTools button{min-height:54px;font-size:11px}
+ .wideEdit .pinnedTools svg{width:24px;height:24px;padding:3px}
+ .wideEdit .finishNote{max-height:22dvh}
+}

@@ -167,6 +167,28 @@ async function table(f,k,o,action){
    if(action!=='inspect'&&!Object.keys(o.edits||{}).some(key=>page?key.startsWith(page+'.'):key.startsWith('0.')||/^[A-Z]/.test(key)))continue
   }
   const path=links[at(sheet,'r:id')],xml=await read(z,path),items=[],rows=[]
+  // Sparse workbooks omit empty cells. Insert only addresses edited by the
+  // user, in spreadsheet order. Leave existing styles and formulas alone.
+  if(k==='sheetedit'&&action==='run'){
+   const sheetData=first(xml,'sheetData')
+   const cellIndex=a=>[...a.match(/^[A-Z]+/)[0]].reduce((v,c)=>v*26+c.charCodeAt(0)-64,0)
+   const byNumber=new Map(all(xml,'row').map(row=>[+at(row,'r'),row]))
+   for(const [key,edit] of Object.entries(o.edits||{})){
+    const address=page?key.slice((page+'.').length):key
+    if(page&&!key.startsWith(page+'.')||!edit.emptyCell||!edit.text||!sheetData||!/^([A-Z]{1,3})([1-9]\d{0,6})$/.test(address))continue
+    const n=+address.match(/\d+$/)[0]
+    let row=byNumber.get(n)
+    if(!row){
+     row=el('row',{r:String(n)})
+     const list=sheetData.elements??=[],before=list.findIndex(x=>x.name==='row'&&+at(x,'r')>n)
+     list.splice(before<0?list.length:before,0,row);byNumber.set(n,row)
+    }
+    const cells=row.elements??=[]
+    if(cells.some(c=>at(c,'r')===address))continue
+    const before=cells.findIndex(c=>c.name==='c'&&cellIndex(at(c,'r'))>cellIndex(address))
+    cells.splice(before<0?cells.length:before,0,el('c',{r:address}))
+   }
+  }
   for(let row of all(xml,'row')){
    if(action==='print'&&['1','true'].includes(at(row,'hidden')))continue
    let arr=[]
@@ -693,7 +715,7 @@ async function drawSlide(z,doc,links,pdf,W,H){
   if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
   drawText(shape,x,y,w,18)
  }
- check(count,'A slide contains no supported objects. Use the desktop converter for complex decks.')
+ if(!count&&['p:graphicFrame','p:pic','p:grpSp','p:cxnSp'].some(tag=>first(doc,tag)))throw Error('This slide contains unsupported graphics.')
  const page=await insertPage(pdf,c,W,H,.94);c.width=0
  for(const [text,options] of layer)page.drawText(text,options)
 }
@@ -1408,7 +1430,7 @@ async function wordLayout(doc,z){
  const images=await rels(z,'word/document.xml')
  const ps=all(doc,'w:p'),rows=[],refs=all(doc,'a:blip')
  for(const x of first(doc,'w:body').elements){
-  if(x.name==='w:p')rows.push({i:ps.indexOf(x),style:styleName(x),align:at(first(x,'w:jc'),'w:val')})
+  if(x.name==='w:p')rows.push({pageBreak:!!first(x,'w:pageBreakBefore')||all(x,'w:br').some(br=>at(br,'w:type')==='page'),i:ps.indexOf(x),style:styleName(x),align:at(first(x,'w:jc'),'w:val')})
   if(x.name==='w:p')for(const pic of all(x,'w:drawing')){
    const image=await officeImage(z,images,pic)
    if(image)rows.push({image,slot:refs.indexOf(first(pic,'a:blip')),overlay:['Paperdesk marks','PDFWITHLOVE marks'].includes(at(first(pic,'wp:docPr'),'name')),width:+at(first(pic,'wp:extent'),'cx')/12700||220})

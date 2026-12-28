@@ -1,14 +1,17 @@
+import {organize,officeOrder} from './organize.js?v=467743a7b527'
 import {changePages,pageRange} from './page-actions.js?v=e24ab006e353'
-import {cropPanel,finishPanel} from './editor-panels.js?v=eea711a27757'
+import {cropPanel,finishPanel} from './editor-panels.js?v=649284532f69'
 
 export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
- const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper'),rail=root.querySelector('.rail')
+ const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper')
+ let rail=root.querySelector('.rail')
  const controller=new AbortController(),{signal}=controller,alive=()=>!signal.aborted
  const nodes=[]
  function make(tag,cls,html=''){
   const node=document.createElement(tag);node.className=cls;node.innerHTML=html;nodes.push(node);return node
  }
  const button=(id,title,icon)=>`<button type="button" id="${id}" title="${title}" aria-label="${title}">${icon}</button>`
+ const cropIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v13a2 2 0 0 0 2 2h13M3 6h10m5 5v10M12 12l9-9m-5 0h5v5"/></svg>'
  const dots='<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="3" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>'
  const chevron='<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
  root.classList.add('wideEdit')
@@ -42,7 +45,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
  function busy(text='Working on it…'){
   const d=dialog('waitDesk',text)
   d.onclick=null;d.oncancel=e=>e.preventDefault()
-  d.innerHTML='<span aria-hidden="true"></span><strong>'+text+'</strong><small>Please wait</small>'
+  d.innerHTML='<strong>'+text+'</strong><small>Please wait</small>'
   return d
  }
  async function task(fn,output,wait=false){
@@ -64,6 +67,8 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   const ext=file.name.split('.').pop().toLowerCase()
   if(ext==='pdf')return file
   const name=file.name.replace(/\.[^.]+$/,'.pdf')
+  if(['jpg','jpeg','png','webp'].includes(ext))return new File([await browserJob(tools.imgpdf,[file])],name,{type:'application/pdf'})
+  if(!['docx','pptx','xlsx'].includes(ext))throw Error('Select a PDF, Office document or image.')
   if(ext!=='xlsx')return new File([await browserJob(tools[ext+'2pdf'],[file])],name,{type:'application/pdf'})
   // The single-table converter reads just the first sheet. Use the print
   // selection so hidden data stays out of a shared copy of a workbook.
@@ -131,7 +136,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   await task(()=>browserJob(tool,[file],{page:0},'inspect'),()=>open(file))
  }
  const input=make('input','mergeInput')
- input.type='file';input.multiple=true;input.accept='.pdf,.docx,.pptx,.xlsx';input.hidden=true;root.append(input)
+ input.type='file';input.multiple=true;input.accept='.pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp';input.hidden=true;root.append(input)
  input.onchange=()=>{
   const files=[...input.files]
   input.value=''
@@ -145,22 +150,20 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
  async function action(id,index=s.index,data){
   if(!alive()||s.busy)return
   if(id==='merge'&&!data)return input.click()
-  if(id==='arrange'&&rail){
-   toggleRail(true)
-   if(index!==s.index)await move(index)
-   $('mini'+index)?.parentElement.scrollIntoView({block:'nearest'})
-   return
-  }
+  if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
+  if(id==='arrange')return task(currentFile,source=>organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active:index,s,alive,nativeOrder:officeOrder(source,s.kind)}))
   if(s.kind!=='pdf'){
+   if(id==='crop')return task(async()=>{
+    const pdf=await asPdf(await currentFile())
+    return readPDF(pdf,async doc=>{
+     const i=Math.min(index,doc.numPages-1)
+     const {width:w,height:h}=(await doc.getPage(i+1)).getViewport({scale:1})
+     const canvas=await render(doc,i+1,Math.min(140,72*Math.sqrt(3000000/(w*h))))
+     return {pdf,i,canvas,count:doc.numPages,data:{w,h}}
+    })
+   },({pdf,i,canvas,count,data})=>cropPanel({dialog,ic,s:{index:i,count,data},pageRange,canvas,submit:options=>task(()=>transform(pdf,i,'resize',options))}))
    return confirmCopy(()=>task(async()=>{
     const pdf=await asPdf(await currentFile())
-    if(id==='crop'||id==='arrange'){
-     const target=await readPDF(pdf,d=>Math.min(index,d.numPages-1))
-     await replaceFile(pdf,target)
-     if(id==='crop')$('pageCrop'+target)?.click()
-     else if(!root.classList.contains('showPages'))$('managePages')?.click()
-     return
-    }
     const total=await readPDF(pdf,d=>d.numPages)
     await transform(pdf,Math.min(index,total-1),id,data)
    }))
@@ -179,7 +182,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    const list=[]
    for(const file of data){
     const ext=file.name.split('.').pop().toLowerCase()
-    if(!['pdf','docx','pptx','xlsx'].includes(ext))throw Error('Choose a PDF, Word, Excel or PowerPoint file.')
+    if(!ext)throw Error('Choose a document or image.')
     list.push(await asPdf(file))
    }
    data=list
@@ -227,35 +230,95 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   ['arrange','Rearrange pages','order'],['crop','Crop and resize','resize']
  ],id=>action(id,i))
  function toggleRail(value){
-  if(!rail)return action('arrange')
+  if(!rail)return
   root.classList.toggle('showPages',value)
   root.dataset.pages=value?'open':'closed'
   pages.classList.toggle('active',value)
   pages.setAttribute('aria-pressed',String(value))
+  if(value&&s.kind!=='pdf')officeThumbs()
   paint()
+ }
+ const studio=root.querySelector('.studio')
+ if(!rail){
+  rail=make('section','rail','<div id="thumbs"></div>')
+  studio.classList.add('paged');studio.prepend(rail)
+ }
+ let wordPage=0,railCount=s.kind==='docx'?1+s.data.layout.filter(p=>p.pageBreak).length:s.count
+ function navigate(index){
+  if(index<0||index>=railCount)return
+  if(s.kind==='docx'){
+   wordPage=index
+   const slot=surface.querySelector('.pageSlot')
+   const breaks=paper.querySelectorAll('.explicitBreak')
+   const top=breaks[index-1]?.getBoundingClientRect().top
+   surface.scrollTop=index&&top!=null?surface.scrollTop+top-surface.getBoundingClientRect().top-38:(slot?.offsetTop||0)+paper.getBoundingClientRect().height*index/railCount
+   sync()
+  }else move(index)
+  if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
+ }
+ function makeThumbs(n){
+  railCount=n
+  $('thumbs').innerHTML=Array.from({length:n},(_,i)=>'<button data-page="'+i+'" data-number="'+(i+1)+'" aria-label="Go to page '+(i+1)+'"><span class="mini" id="mini'+i+'"></span></button>').join('')
+  if(s.kind==='xlsx')s.data.sheetNames.forEach((name,i)=>$('mini'+i).textContent=name)
+ }
+ if(!rail.querySelector('[data-page]'))makeThumbs(railCount)
+ function bindThumbs(){
+  rail.querySelectorAll('[data-page]').forEach(b=>{
+   b.dataset.number=+b.dataset.page+1
+   b.onclick=()=>navigate(+b.dataset.page)
+  })
+ }
+ let preparing=false
+ async function officeThumbs(){
+  if(preparing||!alive())return
+  preparing=true
+  try{
+   const file=await asPdf(await currentFile())
+   if(!alive())return
+   await readPDF(file,async doc=>{
+    if(s.kind==='docx'&&doc.numPages!==railCount){
+     const controls=rail.querySelector('.pageActions')
+     makeThumbs(doc.numPages);bindThumbs();rail.append(controls)
+     wordPage=Math.min(wordPage,railCount-1)
+     jump.nextElementSibling.textContent='/ '+railCount
+     sync()
+    }
+    if(s.kind==='xlsx'&&doc.numPages!==railCount)return
+    for(let i=0;i<Math.min(doc.numPages,railCount);i++){
+     if(!alive())return
+     const width=(await doc.getPage(i+1)).getViewport({scale:1}).width
+     const c=await render(doc,i+1,72*152/width)
+     if(alive())$('mini'+i)?.replaceChildren(c)
+    }
+   })
+  }catch(err){if(alive())warn(err.message)}
+  finally{preparing=false}
  }
  pages.onclick=()=>toggleRail(!root.classList.contains('showPages'))
  if(rail){
-  rail.querySelectorAll('[data-page]').forEach(b=>b.dataset.number=+b.dataset.page+1)
+  bindThumbs()
   const initial=root.dataset.pages==='open'
   root.classList.toggle('showPages',initial)
   pages.classList.toggle('active',initial);pages.setAttribute('aria-pressed',String(initial))
-  const caption=make('div','railCaption','Manage pages'+button('hidePages','Close pages',ic('close',16)))
+  const caption=make('div','railCaption','<span>Manage pages</span>'+button('hidePages','Close pages',ic('close',16)))
   rail.prepend(caption);$('hidePages').onclick=()=>toggleRail(false)
+  const arrange=make('button','orgStart',ic('order',16)+'Rearrange pages')
+  arrange.onclick=()=>action('arrange');caption.after(arrange)
   const controls=make('div','pageActions',button('moveUp','Move up',chevron)+button('moveDown','Move down',chevron)+button('dropPage','Delete page',ic('delete',14))+button('miniMenu','Page actions',dots))
   rail.append(controls)
-  $('moveUp').onclick=()=>action('up');$('moveDown').onclick=()=>action('down')
-  $('dropPage').onclick=()=>action('delete');$('miniMenu').onclick=e=>pageMenu(e.currentTarget,s.index)
+  $('moveUp').onclick=()=>action('up',currentPage());$('moveDown').onclick=()=>action('down',currentPage())
+  $('dropPage').onclick=()=>action('delete',currentPage());$('miniMenu').onclick=e=>pageMenu(e.currentTarget,currentPage())
  }
+ const currentPage=()=>s.kind==='docx'?wordPage:s.index
  const jump=$('pageJump')
- $('pageUp').onclick=()=>move(s.index-1);$('pageDown').onclick=()=>move(s.index+1)
+ $('pageUp').onclick=()=>navigate(currentPage()-1);$('pageDown').onclick=()=>navigate(currentPage()+1)
  jump.onfocus=()=>jump.select()
- jump.onchange=()=>{const n=Number(jump.value);jump.value=s.index+1;if(Number.isInteger(n)&&n>=1&&n<=s.count)move(n-1)}
+ jump.onchange=()=>{const n=Number(jump.value);jump.value=currentPage()+1;if(Number.isInteger(n)&&n>=1&&n<=railCount)navigate(n-1)}
  jump.onkeydown=e=>{if(e.key==='Enter')jump.blur()}
  const oldZoom=$('zoom').onclick
  $('fit').onclick=()=>{
   const bounds=paper.getBoundingClientRect()
-  const ratio=Math.min((surface.clientWidth-65)/bounds.width,(surface.clientHeight-110)/bounds.height)
+  const ratio=Math.min((surface.clientWidth-(innerWidth<650?26:65))/bounds.width,(surface.clientHeight-110)/bounds.height)
   if(ratio>0)scale(s.zoom*ratio)
  }
  $('zoom').onclick=()=>{
@@ -267,11 +330,16 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){e.preventDefault();input.value='';input.blur()}}
  }
  function sync(){
-  jump.value=s.index+1
-  $('pageUp').disabled=s.index===0;$('pageDown').disabled=s.index===s.count-1
+  const at=currentPage()
+  jump.value=at+1
+  jump.nextElementSibling.textContent='/ '+railCount
+  const number=surface.querySelector('.pageStrip strong')
+  if(number&&s.kind==='docx')number.textContent='#'+(at+1)
+  $('pageUp').disabled=at===0;$('pageDown').disabled=at===railCount-1
   if(rail){
-   $('moveUp').disabled=s.index===0;$('moveDown').disabled=s.index===s.count-1;$('dropPage').disabled=s.count===1
-   const target=$('mini'+s.index)?.parentElement
+   $('moveUp').disabled=at===0;$('moveDown').disabled=at===railCount-1;$('dropPage').disabled=railCount===1
+   const target=$('mini'+at)?.parentElement
+   if(s.kind==='docx')rail.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b===target))
    if(target&&target.nextElementSibling!==rail.querySelector('.pageActions')){
     target.after(rail.querySelector('.pageActions'))
     if(root.classList.contains('showPages'))target.scrollIntoView({block:'nearest'})
@@ -322,11 +390,11 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   slot.className='pageSlot'
   slot.innerHTML='<div class="pageStrip"><strong>#'+(i+1)+'</strong>'+
    button('pageAdd'+i,'Add a blank page below page '+(i+1),ic('add',18))+
-   '<div>'+button('pageCrop'+i,'Crop and resize page '+(i+1),ic('resize',16))+button('pageMore'+i,'More actions for page '+(i+1),dots)+'</div></div>'
+   '<div>'+button('pageCrop'+i,'Crop and resize page '+(i+1),cropIcon)+button('pageMore'+i,'More actions for page '+(i+1),dots)+'</div></div>'
   stack.append(slot)
-  $('pageAdd'+i).onclick=()=>action('blank',i)
-  $('pageCrop'+i).onclick=()=>action('crop',i)
-  $('pageMore'+i).onclick=e=>pageMenu(e.currentTarget,i)
+  $('pageAdd'+i).onclick=()=>action('blank',pdf?i:currentPage())
+  $('pageCrop'+i).onclick=()=>action('crop',pdf?i:currentPage())
+  $('pageMore'+i).onclick=e=>pageMenu(e.currentTarget,pdf?i:currentPage())
   slots[i]=slot
   if(pdf){
    const preview=document.createElement('button')
@@ -346,7 +414,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    // active page, especially in files mixing landscape and portrait pages.
    const visible=slots[current]
    const before=i<current?visible.getBoundingClientRect().top:0
-   const width=Math.min(surface.clientWidth-65,(s.pageSizes?.[i]?.width||Infinity)*2.4)*s.zoom
+   const width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(s.pageSizes?.[i]?.width||Infinity)*2.4)*s.zoom
    slots[i].style.width=width+'px'
    slots[i].style.setProperty('--ratio',c.width+'/'+c.height)
    if(i<current)surface.scrollTop+=visible.getBoundingClientRect().top-before
@@ -375,18 +443,18 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
    current=i
   }
   if(pdf){
-   stack.style.setProperty('--sheet-width',Math.max(1,(surface.clientWidth-65)*s.zoom)+'px')
+   stack.style.setProperty('--sheet-width',Math.max(1,(surface.clientWidth-(innerWidth<650?26:65))*s.zoom)+'px')
    const before=slots[i].getBoundingClientRect().top
    for(let j=0;j<slots.length;j++){
     if(j===i)continue
     const measure=s.pageSizes?.[j]
-    slots[j].style.width=Math.min(surface.clientWidth-65,(measure?.width||Infinity)*2.4)*s.zoom+'px'
+    slots[j].style.width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(measure?.width||Infinity)*2.4)*s.zoom+'px'
    }
    if(!reset&&zoomValue===s.zoom)surface.scrollTop+=slots[i].getBoundingClientRect().top-before
    slots[i].style.setProperty('--ratio',w+'/'+h)
   }
   if(s.kind!=='xlsx')slots[i].style.width=Math.ceil(w*az)+'px'
-  else slots[i].style.minWidth=Math.max(300,surface.clientWidth-65)+'px'
+  else slots[i].style.minWidth=Math.max(300,surface.clientWidth-(innerWidth<650?26:65))+'px'
   if(reset||zoomValue!==s.zoom){
    ignoreScroll=true
    surface.scrollTop+=slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top-(anchor?.index===i?anchor.offset:0)
@@ -400,7 +468,7 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   scrollTimer=setTimeout(()=>{
    const rect=surface.getBoundingClientRect(),y=rect.top+rect.height*.4
    const i=slots.findIndex(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>=y})
-   if(i>=0&&i!==s.index)activate(i)
+   if(i>=0&&i!==s.index&&!paper.querySelector('#inlineValue,#selectionRing')&&!$('scanDock')?.children.length)activate(i)
   },150)
  },{signal})
  function dispose(){
@@ -416,5 +484,6 @@ export function desktopEditor({root,s,tools,ic,esc,fmt,move,paint,apply,open,cur
   surface.append(paper);frame.before(surface)
   for(const n of nodes)n.remove()
  }
+ if(root.classList.contains('showPages')&&s.kind!=='pdf')queueMicrotask(officeThumbs)
  return {layout,thumbnail,sync,warn,dispose,minZoom:.1}
 }
