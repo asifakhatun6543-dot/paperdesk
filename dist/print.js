@@ -1,4 +1,4 @@
-import {browserJob,printSheets,readPDF,render} from './engine.js?v=e5fb58d6a228'
+import {browserJob,printSheets,workbookPDF,readPDF,render} from './engine.js?v=5cdd92cad397'
 
 // Build a separate, local document. Editor controls, selection handles and
 // the website's UI never enter the print context.
@@ -48,9 +48,9 @@ export async function preparePrint(state,tool,edits,tools,status){
   // Serialize the same edit snapshot as Download, without marking it saved.
   let source=Object.keys(edits).length?await browserJob(tool,[file],{edits}):file
   signal.throwIfAborted()
-  if(kind==='xlsx'){
-   const sheets=await printSheets(source)
-   for(const {rows,columns,overlays} of sheets){
+  const sheets=kind==='xlsx'?await printSheets(source):null
+  if(sheets&&!sheets.some(s=>s.pictures.length||s.overlays.length)){
+   for(const {rows,columns} of sheets){
     signal.throwIfAborted()
     // Split wide sheets into readable bands rather than clipping columns.
     for(let i=0;i<Math.max(1,columns.length);i+=10){
@@ -62,11 +62,11 @@ export async function preparePrint(state,tool,edits,tools,status){
       const row=table.insertRow()
       for(const col of band)row.insertCell().textContent=cells[col]??''
      }
-     if(!i)for(const overlay of overlays)await image(overlay,section)
     }
    }
   }else{
-   if(kind!=='pdf')source=await browserJob(tools[kind+'2pdf'],[source])
+   if(sheets)source=new Blob([await workbookPDF(sheets)],{type:'application/pdf'})
+   else if(kind!=='pdf')source=await browserJob(tools[kind+'2pdf'],[source])
    signal.throwIfAborted()
    await readPDF(source,async pdf=>{
     for(let n=1;n<=pdf.numPages;n++){

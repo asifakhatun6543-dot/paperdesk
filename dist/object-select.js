@@ -1,5 +1,5 @@
 import {selectionFrame,resizeArea,fitArea} from './area-select.js?v=6384af58e300'
-import {localRect,localPoint,uprightSize} from './turns.js?v=17237e8e60a6'
+import {localRect,localPoint,uprightSize,turnedCanvas} from './turns.js?v=17237e8e60a6'
 
 // Read image placements in the same unrotated coordinate system as text.
 export function pdfPictures(list,OPS,Util,view){
@@ -191,7 +191,9 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate}){
    try{
     const c=snapshot()
     if(op==='duplicate'){const original=box;close();duplicate(c,original);return}
-    const blob=new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Choose a smaller area.'))))
+    // A duplicate lives in page space. A clipboard image or PNG leaves the page.
+    const output=turnedCanvas(c,angle)
+    const blob=new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(Error('Choose a smaller area.'))))
     if(op==='copy'){
      if(!window.ClipboardItem||!navigator.clipboard?.write)throw Error('Copy unavailable. Use Save PNG instead.')
      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])

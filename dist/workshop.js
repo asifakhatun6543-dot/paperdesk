@@ -1,13 +1,13 @@
-import {graphicPicker} from './object-select.js?v=3f2e10a96bf3'
+import {graphicPicker} from './object-select.js?v=1fd745215af5'
 import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
 import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=6f653324028a'
 import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=ffaa8113bd3c'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor,editorProgress} from './desktop-editor.js?v=17bff9cf61b4'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=bb8461a4d6cd'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=12e6950d8413'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=e5fb58d6a228'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5cdd92cad397'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -276,7 +276,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    save:()=>{saved=changes();record(tool.id,'download');toolbar()},
    exported:()=>record(tool.id,'download'),
    scale:value=>{if(apply(false)){state.zoom=S(value,.1,4);toolbar();paint()}},
-   readPDF,render,browserJob,printSheets})
+   readPDF,render,browserJob,printSheets,workbookPDF})
  }
  async function currentFile(){
   const s=state,at=changes()
@@ -1697,7 +1697,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=8d76d1f8ade3')
+   const {preparePrint}=await import('./print.js?v=a26124d8a167')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

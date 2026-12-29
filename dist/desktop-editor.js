@@ -35,7 +35,7 @@ export function editorProgress(root){
  return {start,run,reset}
 }
 
-export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,select,changes,makePreview,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
+export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,select,changes,makePreview,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets,workbookPDF}){
  const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper')
  let rail=root.querySelector('.rail')
  const controller=new AbortController(),{signal}=controller,alive=()=>!signal.aborted
@@ -109,29 +109,8 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,selec
   if(['jpg','jpeg','png','webp'].includes(ext))return new File([await browserJob(tools.imgpdf,[file])],name,{type:'application/pdf'})
   if(!['docx','pptx','xlsx'].includes(ext))throw Error('Select a PDF, Office document or image.')
   if(ext!=='xlsx')return new File([await browserJob(tools[ext+'2pdf'],[file])],name,{type:'application/pdf'})
-  // The single-table converter reads just the first sheet. Use the print
-  // selection so hidden data stays out of a shared copy of a workbook.
-  const {PDFDocument}=window.PDFLib
-  const pdf=await PDFDocument.create()
-  for(const {page:sheet,rows,columns,overlays} of await printSheets(file)){
-   const first=pdf.getPageCount()
-   for(let col=0;col<columns.length;col+=12){
-    const band=columns.slice(col,col+12)
-    const csv=rows.map(row=>band.map(i=>'"'+String(row[i]??'').replaceAll('"','""')+'"').join(',')).join('\n')
-    const result=await browserJob(tools.xlsx2pdf,[new File([csv],'sheet.csv')])
-    const source=await PDFDocument.load(await result.arrayBuffer())
-    for(const page of await pdf.copyPages(source,source.getPageIndices()))pdf.addPage(page)
-   }
-   if(overlays.length&&first===pdf.getPageCount())pdf.addPage()
-   while(sheets.length<pdf.getPageCount())sheets.push(sheet)
-   for(const overlay of overlays){
-    const page=pdf.getPage(first),image=await pdf.embedPng(await overlay.arrayBuffer())
-    const {width,height}=image.scaleToFit(page.getWidth()-96,page.getHeight()-96)
-    page.drawImage(image,{x:48,y:page.getHeight()-48-height,width,height})
-   }
-  }
-  if(!pdf.getPageCount())throw Error('No visible worksheets to export.')
-  return new File([await pdf.save()],name,{type:'application/pdf'})
+  const bytes=await workbookPDF(await printSheets(file),sheets)
+  return new File([bytes],name,{type:'application/pdf'})
  }
  async function convert(id,pdf){
   if(id==='pdf')return pdf

@@ -1,4 +1,4 @@
-import {pdfPictures} from './object-select.js?v=3f2e10a96bf3'
+import {pdfPictures} from './object-select.js?v=1fd745215af5'
 import {safeURL} from './format-bar.js?v=6f653324028a'
 import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
@@ -296,12 +296,13 @@ async function table(f,k,o,action){
  const sheets=all(w,'sheet'),sheetNames=sheets.map(sheet=>at(sheet,'name'))
  for(const [page,sheet] of sheets.entries()){
   if(action==='print'){
+   if(o.firstOnly&&page>0)break
    if(['hidden','veryHidden'].includes(at(sheet,'state')))continue
   }else if(k==='sheetedit'){
    if(action==='inspect'&&page!==(o.page||0))continue
    if(action!=='inspect'&&!Object.keys(o.edits||{}).some(key=>page?key.startsWith(page+'.'):key.startsWith('0.')||/^[A-Z]/.test(key)))continue
   }
-  const path=links[at(sheet,'r:id')],xml=await read(z,path),items=[],rows=[]
+  const path=links[at(sheet,'r:id')],xml=await read(z,path),items=[],rows=[],rowNumbers=[],hiddenRows=new Set()
   // Sparse workbooks omit empty cells. Insert only addresses edited by the
   // user, in spreadsheet order. Leave existing styles and formulas alone.
   if(k==='sheetedit'&&action==='run'){
@@ -325,7 +326,12 @@ async function table(f,k,o,action){
    }
   }
   for(let row of all(xml,'row')){
-   if(action==='print'&&['1','true'].includes(at(row,'hidden')))continue
+   if(action==='print'){
+    const n=+at(row,'r')-1
+    const index=Number.isInteger(n)&&n>=0?n:rowNumbers.length+hiddenRows.size
+    if(['1','true'].includes(at(row,'hidden'))){hiddenRows.add(index);continue}
+    rowNumbers.push(index)
+   }
    let arr=[]
    for(const c of row.elements.filter(x=>x.name==='c')){
     const address=at(c,'r'),type=at(c,'t'),formula=child(c,'f')
@@ -364,8 +370,10 @@ async function table(f,k,o,action){
      for(const anchor of root?.elements||[]){
       const pic=local(anchor,'pic')
       if(!pic)continue
-      const overlay=['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(local(local(pic,'nvPicPr'),'cNvPr'),'name'))
-      if(!overlay&&action==='print')continue
+      const props=local(local(pic,'nvPicPr'),'cNvPr')
+      if(['1','true'].includes(at(props,'hidden')))continue
+      if(action==='print'&&['0','false'].includes(at(local(anchor,'clientData'),'fPrintsWithSheet')))continue
+      const overlay=['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(props,'name'))
       const img=await officeImage(z,links,pic)
       if(!img)continue
       if(overlay){overlays.push(img);continue}
@@ -381,10 +389,41 @@ async function table(f,k,o,action){
    }
    if(action==='print'){
     const hidden=all(xml,'col').filter(c=>['1','true'].includes(at(c,'hidden')))
-    const width=rows.reduce((max,r)=>Math.max(max,r.length),0)
-    const columns=Array.from({length:width},(_,i)=>i).filter(i=>!hidden.some(c=>i+1>=+at(c,'min')&&i+1<=+at(c,'max')))
-    check(width*rows.length<=200000,'Worksheet too large to print.')
-    if((columns.length&&rows.length)||overlays.length)printable.push({page,rows,columns,overlays})
+    const hiddenCol=i=>hidden.some(c=>i+1>=+at(c,'min')&&i+1<=+at(c,'max'))
+    let width=rows.reduce((max,r)=>Math.max(max,r.length),0)
+    let height=0
+    const visible=[]
+    for(const pic of pictures){
+     const {origin:p,end}=pic
+     if(p.row!=null&&(hiddenRows.has(p.row)||hiddenCol(p.col)))continue
+     // Absolute anchors have no cell address. Match the canvas grid units.
+     const col=p.col??Math.floor(p.x/124),row=p.row??Math.floor(p.y/35)
+     const dx=p.col==null?p.x%124:p.x,dy=p.row==null?p.y%35:p.y
+     const w=end?(end.col-col)*124+end.x-dx:pic.w,h=end?(end.row-row)*35+end.y-dy:pic.h
+     if(![col,row].every(Number.isInteger)||col<0||row<0||!(w>0&&h>0&&w<=16000&&h<=16000))continue
+     check(col<1000&&row<50000,'Picture is outside the printable area.')
+     visible.push({img:pic.img,col,row,dx,dy,w,h})
+     width=Math.max(width,col+Math.ceil((dx+w)/124))
+     height=Math.max(height,row+1)
+    }
+    let output=rows
+    if(visible.length){
+     // Keep blank rows before an image so a sparse sheet does not shift it up.
+     height=rowNumbers.reduce((n,r)=>Math.max(n,r+1),height)
+     check(height*width<=200000,'Worksheet too large to print.')
+     const byRow=new Map(rowNumbers.map((r,i)=>[r,rows[i]]))
+     const anchors=new Set(visible.map(p=>p.row)),positions=new Map()
+     output=[]
+     for(let r=0;r<height;r++){
+      if(hiddenRows.has(r))continue
+      if(anchors.has(r))positions.set(r,output.length)
+      output.push(byRow.get(r)||[])
+     }
+     for(const pic of visible)pic.row=positions.get(pic.row)
+    }
+    check(width*output.length<=200000,'Worksheet too large to print.')
+    const columns=Array.from({length:width},(_,i)=>i).filter(i=>!hiddenCol(i))
+    if((columns.length&&output.length)||overlays.length)printable.push({page,rows:output,columns,overlays,pictures:visible})
     continue
    }
    return {items,overlays,pictures,count:sheets.length,sheetNames}
@@ -397,6 +436,42 @@ async function table(f,k,o,action){
  if(k==='formulas')return json(formulas)
  throw Error('No worksheet found.')
 }
+// Use the same visible sheets, image placements and page mapping for print,
+// Done → PDF and the standalone Excel converter.
+export async function workbookPDF(sheets,mapping=[],bandSize=12){
+ const pdf=await PDF.create()
+ for(const {page,rows,columns,overlays,pictures} of sheets){
+  const first=pdf.getPageCount()
+  // Match the editor's 124 × 35 pixel grid. Original and duplicated
+  // graphics share this scale, including on otherwise empty worksheets.
+  const grid=pictures.length||overlays.length
+  const scale=grid?Math.min(.75,499/(124*Math.max(1,Math.min(columns.length,bandSize)))):0
+  for(let col=0;col<columns.length;col+=bandSize){
+   const band=columns.slice(col,col+bandSize)
+   const blocks=rows.map((row,i)=>({cells:band.map(c=>row[c]??''),heading:!i,blank:!row.length}))
+   for(const pic of pictures){
+    const index=band.indexOf(pic.col)
+    if(index<0)continue
+    const block=blocks[pic.row]
+    block.images??=[]
+    block.images.push({...pic,index})
+   }
+   const source=await PDF.load(await print(blocks,{gridScale:scale}))
+   for(const p of await pdf.copyPages(source,source.getPageIndices()))pdf.addPage(p)
+  }
+  if(overlays.length&&first===pdf.getPageCount())pdf.addPage()
+  while(mapping.length<pdf.getPageCount())mapping.push(page)
+  for(const overlay of overlays){
+   const p=pdf.getPage(first),image=await pdf.embedPng(await overlay.arrayBuffer())
+   // The overlay bitmap also includes the preview's row/column headers.
+   const factor=Math.min(scale,(p.getWidth()-48)/image.width,(p.getHeight()-48)/image.height)
+   const {width,height}=image.scale(factor)
+   p.drawImage(image,{x:48-46*factor,y:p.getHeight()-48+32*factor-height,width,height})
+  }
+ }
+ check(pdf.getPageCount(),'No visible worksheets to export.')
+ return pdf.save()
+}
 async function sheets(k,o,files,action){
  const f=files[0]
  if(k==='jsonxls'){
@@ -404,6 +479,13 @@ async function sheets(k,o,files,action){
   check(Array.isArray(a)&&a.length&&a.every(v=>v&&typeof v==='object'&&!Array.isArray(v)),'Use an array of JSON objects.')
   let h=[...new Set(a.flatMap(Object.keys))];check(h.length*a.length<200000,'Table too large.')
   return xlsx([h,...a.map(v=>h.map(k=>!Object.hasOwn(v,k)?'':typeof v[k]==='object'?json(v[k]):v[k]))])
+ }
+ if(k==='xlsx2pdf'&&ext(f)==='xlsx'){
+  // The standalone tool promises the first worksheet only.
+  const first=await table(f,'sheetedit',{firstOnly:true},'print')
+  check(first.length,'No visible data on the first worksheet.')
+  check(first[0].columns.length<=14,'For a readable PDF, use up to 14 columns.')
+  return workbookPDF(first,[],14)
  }
  let rows=await table(f,k,o,action)
  if(k==='formulas'||k==='sheetedit')return rows
@@ -662,7 +744,7 @@ async function print(blocks,dims={}){
  const pdf=await PDF.create(),W=dims.w||595,H=dims.h||842,L=dims.left??48,R=dims.right??48,T=dims.top??48,B=dims.bottom??48,width=W-L-R
  check(width>80&&H-T-B>100,'Margins leave too little space on the page.')
  const latin=dims.selectable?null:await pdf.embedFont(StandardFonts.Helvetica)
- let c,g,y,ink=false,layer=[]
+ let c,g,y,ink=false,layer=[],images=[]
  function start(){c=canvas(W*2,H*2,'white');g=c.getContext('2d');g.scale(2,2);g.textBaseline='top';y=T}
  function draw(s,x,top,size){
   if(dims.selectable)return officeText(pdf,layer,g,s,x,top,size)
@@ -672,7 +754,25 @@ async function print(blocks,dims={}){
    if(isFinite(adjusted)&&adjusted>0)layer.push([s,{font:latin,size:adjusted,x,y:H-top-size*.86,opacity:0}])
   }
  }
- async function page(){const p=await insertPage(pdf,c,W,H,.95);for(const [s,opt] of layer)p.drawText(s,opt);layer=[];c.width=0;start()}
+ async function page(){
+  const p=await insertPage(pdf,c,W,H,.95)
+  for(const [s,opt] of layer)p.drawText(s,opt)
+  // Keep pictures as distinct objects so they can be selected after reopening.
+  for(const {img,x,top,w,h} of images){
+   let image
+   if(img.type==='image/png')image=await pdf.embedPng(await img.arrayBuffer())
+   else if(img.type==='image/jpeg')image=await pdf.embedJpg(await img.arrayBuffer())
+   else{
+    const im=await picture(img),temp=canvas(im.width,im.height)
+    try{
+     temp.getContext('2d').drawImage(im,0,0)
+     image=await pdf.embedPng(await (await encode(temp)).arrayBuffer())
+    }finally{im.close();temp.width=0}
+   }
+   p.drawImage(image,{x,y:H-top-h,width:w,height:h})
+  }
+  images=[];layer=[];c.width=0;start()
+ }
  start()
  for(let b of blocks){
   if(b.pageBreak&&y>T)await page()
@@ -684,13 +784,25 @@ async function print(blocks,dims={}){
   if(b.cells){
    let cols=b.cells.length;if(!cols)continue
    check(cols<=14,'For a readable PDF, use up to 14 columns.')
-   const cw=width/cols,font=(b.heading?'bold ':'')+(cols>7?8:10)+'px Arial'
+   const cw=dims.gridScale?124*dims.gridScale:width/cols,font=(b.heading?'bold ':'')+(cols>7?8:10)+'px Arial'
    g.font=font;const parts=b.cells.map(s=>wrap(g,s,cw-10)),n=Math.max(...parts.map(a=>a.length))
    for(let pos=0;pos<n;){
-    if(y+23>H-B)await page()
-    let take=Math.min(n-pos,Math.max(1,Math.floor((H-B-y-10)/13))),h=10+take*13
+    const minHeight=Math.max(23,(dims.gridScale||0)*35)
+    if(y+minHeight>H-B)await page()
+    if(!pos&&b.images){
+     const scale=Math.min(.75,cw/124)
+     const needed=b.images.reduce((n,pic)=>Math.max(n,(pic.dy+pic.h)*scale),0)
+     if(y>T&&y+needed>H-B&&needed<=H-B-T)await page()
+     for(const pic of b.images){
+      const x=Math.max(L,L+pic.index*cw+pic.dx*scale)
+      const top=Math.max(T,y+pic.dy*scale)
+      const factor=Math.min(scale,(W-R-x)/pic.w,(H-B-top)/pic.h)
+      if(factor>0)images.push({img:pic.img,x,top,w:pic.w*factor,h:pic.h*factor})
+     }
+    }
+    let take=Math.min(n-pos,Math.max(1,Math.floor((H-B-y-10)/13))),h=Math.max(minHeight,10+take*13)
     g.font=font;g.lineWidth=.6;g.strokeStyle='#b4c4c2'
-    parts.forEach((lines,i)=>{let x=L+i*cw;g.fillStyle=b.heading?'#e4efec':'#fff';g.fillRect(x,y,cw,h);g.strokeRect(x,y,cw,h);g.fillStyle='#192924';lines.slice(pos,pos+take).forEach((line,j)=>draw(line,x+5,y+5+j*13,cols>7?8:10))})
+    if(!b.blank)parts.forEach((lines,i)=>{let x=L+i*cw;g.fillStyle=b.heading?'#e4efec':'#fff';g.fillRect(x,y,cw,h);g.strokeRect(x,y,cw,h);g.fillStyle='#192924';lines.slice(pos,pos+take).forEach((line,j)=>draw(line,x+5,y+5+j*13,cols>7?8:10))})
     y+=h;pos+=take;ink=true
    }
    continue
