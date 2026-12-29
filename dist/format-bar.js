@@ -2,7 +2,7 @@
 const paths={
  move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
  delete:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
- settings:'M5 12h.1m6.9 0h.1m6.9 0h.1',
+ settings:'M12 5v.1m0 6.9v.1m0 6.9v.1',
  link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
  duplicate:'M8 8h12v13H8zM4 16H3V3h12v1',
  left:'M3 4v6h6M3 10a9 9 0 1 1 2 9',
@@ -20,13 +20,14 @@ export function safeURL(value){
 }
 export function hyperlink(root,current,save){
  const d=document.createElement('dialog')
- d.className='editLink'
- d.innerHTML='<form><header><strong>Hyperlink</strong><button type="button" aria-label="Close">×</button></header><label for="textURL">Please enter URL</label><div><input id="textURL" type="url" required placeholder="https://example.com" autocomplete="off"><button type="button" data-test>Test</button></div><footer><button type="button" data-remove>Remove</button><button type="submit">Save</button></footer></form>'
+ d.className='linkEditor'
+ d.setAttribute('aria-labelledby','editLinkTitle')
+ d.innerHTML='<form><div class="linkTitle">'+icon('link')+'<strong id="editLinkTitle">Hyperlink</strong><button type="button" aria-label="Close">×</button></div><div class="linkBody"><label for="textURL">Web address</label><div class="linkLine"><input id="textURL" type="url" required placeholder="https://example.com" autocomplete="off"><button type="button" data-test>Test ↗</button></div><small>Use an http:// or https:// link.</small></div><div class="linkActions"><button type="button" data-remove>Remove</button><button type="button" data-cancel>Cancel</button><button type="submit">Save</button></div></form>'
  root.append(d)
  const input=d.querySelector('input'),remove=d.querySelector('[data-remove]')
  input.value=current||'';remove.disabled=!current
  d.onclose=()=>d.remove()
- d.querySelector('header button').onclick=()=>d.close()
+ d.querySelector('[data-cancel]').onclick=d.querySelector('.linkTitle button').onclick=()=>d.close()
  const done=url=>{d.close();save(url)}
  remove.onclick=()=>done('')
  input.oninput=()=>input.setCustomValidity('')
@@ -56,25 +57,59 @@ export function localSpinner(target){
 export function formatBar({root,faces,esc,signal,run,drag}){
  const bar=document.createElement('div')
  bar.className='textBar';bar.hidden=true;bar.setAttribute('role','toolbar');bar.ariaLabel='Text formatting'
- bar.innerHTML=button('move','Move')+button('ok','Apply text','OK')+
-  '<select aria-label="Font" data-value="font"></select><select aria-label="Size" data-value="size"></select>'+
-  '<label class="weightChoice"><b>B</b><select aria-label="Text style" data-value="weight"><option value="00">Regular</option><option value="10">Bold</option><option value="01">Italic</option><option value="11">Bold italic</option></select></label>'+
-  '<label class="inkChoice"><input type="color" aria-label="Text color" data-value="color"></label>'+
-  button('delete','Delete text')+button('settings','Text settings')
+ const choice=(name,title)=>'<label class="barChoice"><span></span><select data-value="'+name+'" aria-label="'+title+'"></select></label>'
+ const styles=['Regular','Bold','Italic','Bold italic'],weights=['00','10','01','11']
+ bar.innerHTML=[button('move','Move'),button('ok','Apply text','OK'),choice('font','Font'),choice('size','Size'),
+  '<button type="button" class="weightChoice" aria-haspopup="true" aria-expanded="false" aria-label="Text style" title="Text style"><b>B</b></button>',
+  '<label class="inkChoice" title="Text color"><strong>A</strong><input type="color" aria-label="Text color" data-value="color"></label>',
+  button('delete','Delete text'),button('settings','Text settings')].join('<i aria-hidden="true"></i>')
  const field=id=>bar.querySelector('[data-value="'+id+'"]')
+ const toggle=bar.querySelector('.weightChoice'),menu=document.createElement('div')
+ menu.className='styleFlyout';menu.hidden=true;menu.role='group';menu.ariaLabel='Text style'
+ menu.innerHTML=styles.map((name,i)=>'<button type="button" data-weight="'+weights[i]+'">'+name+'</button>').join('')
+ const close=()=>{menu.hidden=true;toggle.setAttribute('aria-expanded','false')}
+ function placeMenu(){
+  const b=toggle.getBoundingClientRect(),v=window.visualViewport,max=(v?.height||innerHeight)+(v?.offsetTop||0)
+  menu.style.left=Math.max(8,Math.min(innerWidth-menu.offsetWidth-8,b.left-12))+'px'
+  menu.style.top=(b.bottom+menu.offsetHeight+6<=max?b.bottom+6:Math.max(5,b.top-menu.offsetHeight-6))+'px'
+ }
+ toggle.onclick=()=>{
+  if(!menu.hidden)return close()
+  root.append(menu);menu.hidden=false;toggle.setAttribute('aria-expanded','true');placeMenu()
+  menu.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+ }
+ menu.onclick=e=>{
+  const option=e.target.closest('[data-weight]')
+  if(option){close();run('weight',option.dataset.weight)}
+ }
+ document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))close()},{capture:true,signal})
+ document.addEventListener('keydown',e=>{
+  if(menu.hidden)return
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();toggle.focus()}
+  if(['ArrowDown','ArrowUp'].includes(e.key)){
+   e.preventDefault()
+   const buttons=[...menu.children],i=buttons.indexOf(document.activeElement)
+   buttons[(i+(e.key==='ArrowDown'?1:3))%4].focus()
+  }
+ },{capture:true,signal})
  let anchor,frame
  function position(){
   frame=0
-  if(!anchor?.isConnected){bar.hidden=true;return}
+  if(!anchor?.isConnected){bar.hidden=true;close();return}
   const b=anchor.getBoundingClientRect(),s=root.querySelector('#surface').getBoundingClientRect()
   const v=window.visualViewport,top=Math.max(s.top+34,v?.offsetTop||0),bottom=Math.min(s.bottom,(v?.height||innerHeight)+(v?.offsetTop||0))
   bar.hidden=b.bottom<top||b.top>bottom||b.right<s.left||b.left>s.right
-  if(bar.hidden)return
+  if(bar.hidden)return close()
   const w=bar.offsetWidth,h=bar.offsetHeight
   bar.style.left=Math.max(5,Math.min(innerWidth-w-5,Math.max(s.left+3,Math.min(s.right-w-3,b.left+b.width/2-w/2))))+'px'
-  bar.style.top=Math.max(top+2,Math.min(bottom-h-3,b.top-h-11>=top?b.top-h-11:b.bottom+11))+'px'
+  // Keep neighbouring fields accessible when moving through a selection.
+  const group=anchor.parentElement.querySelector('.editingArea')?.getBoundingClientRect()
+  const above=Math.min(b.top,group?.top??b.top)-h-11
+  const below=Math.max(b.bottom,group?.bottom??b.bottom)+11
+  const y=above>=top?above:below+h<=bottom?below:b.top-h-11>=top?b.top-h-11:b.bottom+11
+  bar.style.top=Math.max(top+2,Math.min(bottom-h-3,y))+'px'
  }
- function schedule(){if(anchor&&!frame)frame=requestAnimationFrame(position)}
+ function schedule(){if(anchor&&!frame)frame=requestAnimationFrame(()=>{position();if(!menu.hidden)placeMenu()})}
  for(const el of [window,window.visualViewport].filter(Boolean)){
   for(const name of ['scroll','resize'])el.addEventListener(name,schedule,{signal,passive:true,capture:true})
  }
@@ -92,11 +127,15 @@ export function formatBar({root,faces,esc,signal,run,drag}){
   options('font',[...new Set([style.font,...faces])],style.font)
   const n=Number((+style.size).toFixed(2))
   options('size',[...new Set([n,6,7,8,9,10,11,12,13,14,15,16,18,20,22,24,26,28,32,36,40,44,48,56,64,72,96])].sort((a,b)=>a-b),n)
-  field('weight').value=(style.bold?'1':'0')+(style.italic?'1':'0')
+  for(const key of ['font','size'])field(key).previousElementSibling.textContent=field(key).value
+  const active=(style.bold?'1':'0')+(style.italic?'1':'0')
+  for(const option of menu.children)option.setAttribute('aria-pressed',option.dataset.weight===active)
+  toggle.style.fontStyle=style.italic?'italic':'normal'
+  bar.style.setProperty('--text-ink',style.color)
   bar.querySelector('b').classList.toggle('isBold',!!style.bold)
   field('color').value=style.color
  }
- return {sync,schedule,hide(){anchor=null;bar.hidden=true},show(ring,style){
+ return {sync,schedule,hide(){anchor=null;bar.hidden=true;close()},show(ring,style){
   if(!bar.isConnected)root.append(bar)
   anchor=ring;sync(style);position()
  }}

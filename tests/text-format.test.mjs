@@ -46,3 +46,12 @@ test('XLSX link, formatting and rotation survive reopening without changing sibl
  assert.equal((await inspect(cleared))[0].href,undefined)
  assert.equal((await inspect(file))[0].text,'9')
 })
+
+test('Editor OCR recognizes available script hints and probes unknown scans automatically',async()=>{
+ const {ocrLanguage}=await import('../dist/engine.js')
+ assert.equal(ocrLanguage('Invoices and 0102'),'auto')
+ assert.equal(ocrLanguage(''),'auto')
+ assert.equal(ocrLanguage('ভাৰত'),'asm')
+ assert.equal(ocrLanguage('বাংলা'),'ben')
+ assert.equal(ocrLanguage('नमस्ते'),'hin')
+})

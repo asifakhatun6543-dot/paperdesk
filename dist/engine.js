@@ -1,4 +1,4 @@
-import {safeURL} from './format-bar.js?v=2220c921e422'
+import {safeURL} from './format-bar.js?v=6f653324028a'
 import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
@@ -1095,15 +1095,20 @@ async function startOCR(language='eng',signal){
   ocrLibrary??=script(root+'tesseract.min.js').catch(err=>{ocrLibrary=null;throw err})
   await ocrLibrary
  }
- // Fetch model data only on explicit request. Scans never leave this tab.
+ // Only trained model files are fetched. No page pixels or text leave the device.
  const langs=['eng']
- if(['asm','hin','ben'].includes(language)){
-  const model=await fetch('https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_fast@4.1.0/'+language+'.traineddata',{signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'force-cache'})
+ const extras=language==='auto'?['hin','ben','asm']:['asm','hin','ben'].filter(x=>x===language)
+ const models=await Promise.allSettled(extras.map(async code=>{
+  const model=await fetch('https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_fast@4.1.0/'+code+'.traineddata',{
+   signal:signal&&AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(10000)]):signal,
+   referrerPolicy:'no-referrer',credentials:'omit',cache:'force-cache'})
   check(model.ok,'Language model unavailable.')
   const data=await bytes(model)
   check(data.length>100000&&data.length<15000000,'Invalid language data.')
-  langs.push({code:language,data})
- }
+  return {code,data}
+ }))
+ signal?.throwIfAborted()
+ for(const result of models)if(result.status==='fulfilled')langs.push(result.value)
  return Tesseract.createWorker(langs.length===1?'eng':langs,1,{
   workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,
   corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'write',cachePath:'pwl-eng-v1'
@@ -1111,16 +1116,43 @@ async function startOCR(language='eng',signal){
 }
 // Page parts run sequentially. Share the model only for that page, then
 // release it, including when a user closes the editor mid-scan.
+export function ocrLanguage(text){
+ if(/[ৰৱ]/u.test(text))return 'asm'
+ if(/[\u0980-\u09ff]/u.test(text))return 'ben'
+ if(/[\u0900-\u097f]/u.test(text))return 'hin'
+ return 'auto'
+}
 export function pageScanner(signal,language='eng'){
- let worker
+ let worker,expanded=language!=='auto'
  const stop=()=>{worker?.terminate();worker=null}
  signal?.addEventListener('abort',stop,{once:true})
  return {
-  async read(source,width){
+  async read(source,width,region=false){
    signal?.throwIfAborted()
-   worker??=await startOCR(language,signal)
+   worker??=await startOCR(expanded?language:'eng',signal)
    if(signal?.aborted){stop();signal.throwIfAborted()}
-   return detectWords(source,signal,false,width,worker)
+   if(expanded)return detectWords(source,signal,region,width,worker)
+   // Reuse the first pass. Only retry weak recognition with additional scripts.
+   let certainty=0,letters=0
+   const probe={
+    setParameters:p=>worker.setParameters(p),
+    async recognize(...args){
+     const result=await worker.recognize(...args)
+     const count=(result.data.text||'').replace(/\s/g,'').length
+     certainty+=count*(result.data.confidence??0);letters+=count
+     return result
+    }
+   }
+   const initial=await detectWords(source,signal,region,width,probe)
+   if(letters&&certainty/letters>=74)return initial
+   signal?.throwIfAborted()
+   try{
+    const next=await startOCR('auto',signal)
+    stop();worker=next;expanded=true
+    if(signal?.aborted){stop();signal.throwIfAborted()}
+    const retry=await detectWords(source,signal,region,width,worker)
+    return retry.length?retry:initial
+   }catch(e){signal?.throwIfAborted();return initial}
   },
   close(){signal?.removeEventListener('abort',stop);stop()}
  }
@@ -1199,13 +1231,16 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
   const initial=await recognizePage(region?'7':grid?'6':'3')
   let words=scanLines(initial)
   if(!region){
-   const hasVRule=(x1,x2,y1,y2,strict=false)=>{
+   // Tall letter stems can look like a cell border on a high resolution scan.
+   // Only reject a word when a divider extends beyond the glyphs.
+   const hasVRule=(x1,x2,y1,y2,strict=false,overhang=0)=>{
     const xs=Math.max(0,Math.floor(x1)),xe=Math.min(cw,Math.ceil(x2))
     const ys=Math.max(0,Math.floor(y1)),ye=Math.min(ch,Math.ceil(y2)),span=Math.max(1,ye-ys)
     for(let x=xs;x<xe;x++){
      let hits=0
      for(let y=ys;y<ye;y++)if(vRule[y*cw+x]||(!strict&&isDark(x,y)))hits++
-     if(hits>=span*0.65)return true
+     if(hits<span*.65)continue
+     if(!overhang||vRule[(ys-overhang)*cw+x]||vRule[(ye+overhang)*cw+x])return true
     }
     return false
    }
@@ -1232,7 +1267,7 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
      if(w.h>medH*2.4)return false
      const iy1=w.y+w.h*0.35,iy2=w.y+w.h*0.65
      const hitH=w.w>8&&hasHRule(w.x+2,w.x+w.w-2,iy1,iy2)
-     const hitV=w.w>12&&hasVRule(w.x+4,w.x+w.w-4,w.y+2,w.y+w.h-2,true)
+     const hitV=grid&&w.w>12&&hasVRule(w.x+4,w.x+w.w-4,w.y+2,w.y+w.h-2,true,Math.ceil(w.h*.18)+2)
      return !hitH&&!hitV
     })}
    }
@@ -1288,7 +1323,7 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
    }
    const cellGroups=[]
    for(const t of merged){
-    const bounds=findCellBounds(t)
+    const bounds=grid?findCellBounds(t):null
     const match=bounds&&cellGroups.find(g=>{
      if(!g.bounds)return false
      if(Math.abs(g.bounds.cl-bounds.cl)>4||Math.abs(g.bounds.cr-bounds.cr)>4||Math.abs(g.bounds.ct-bounds.ct)>4||Math.abs(g.bounds.cb-bounds.cb)>4)return false

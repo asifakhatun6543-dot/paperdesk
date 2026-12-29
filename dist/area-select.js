@@ -25,6 +25,16 @@ export function resizeArea(box,corner,dx,dy,W,H,min){
 }
 // Prefer the actual click when a rectangle spans adjacent cells. Otherwise
 // use the closest intersecting text, without merging distinct cell values.
+export function areaKeys(hits,box){
+ const keys=new Set()
+ for(const hit of hits){
+  const overlapX=Math.min(box.x+box.w,hit.x+hit.w)-Math.max(box.x,hit.x)
+  const overlapY=Math.min(box.y+box.h,hit.y+hit.h)-Math.max(box.y,hit.y)
+  // A slight overshoot onto the adjacent row isn't a selection.
+  if(overlapX>Math.min(hit.w,box.w)*.15&&overlapY>Math.min(hit.h,box.h)*.2)keys.add(hit.key)
+ }
+ return [...keys]
+}
 export function pickArea(hits,box,x,y){
  let best,score=Infinity
  for(const hit of hits){

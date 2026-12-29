@@ -237,12 +237,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=a382279bc1c7',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=fbd68a9e174f',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=a382279bc1c7')
+   const {workshop}=await import('./workshop.js?v=fbd68a9e174f')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -444,7 +444,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=7c94b32e4eac')
+ const {browserJob}=await import('./engine.js?v=969dcfec5549')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }
@@ -680,8 +680,17 @@ async function init(){
   if(e.key==='/'&&$('searchlabel').offsetWidth&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&!$('dialog').open){e.preventDefault();openSearch(true)}
  });
 }
-init().then(()=>{
+init().then(async()=>{
  const params=new URLSearchParams(location.search)
+ if(location.hash.startsWith('#pwl=')){
+  const {invitation,receiveRequest}=await import('./delivery.js?v=3e098009d08e')
+  const request=invitation(location.hash)
+  if(request){
+   draw()
+   receiveRequest(request,(file,mode)=>startWorkshop('pdfedit',file,false,{request:mode}))
+   return
+  }
+ }
  if(location.hash==='#contact'){
   draw()
   const panel=$('contact')

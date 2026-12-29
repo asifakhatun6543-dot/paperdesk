@@ -405,45 +405,82 @@ dialog.signBox .row .soft{margin-right:auto}
 #paper #selectionRing :is([data-corner="ne"],[data-corner="sw"]){cursor:nesw-resize}
 .textBusy{position:fixed;pointer-events:none;z-index:9999;width:18px;height:18px;margin:-9px;border:2.5px solid #bfdcff;border-top-color:#106bef;border-right-color:#106bef;border-radius:50%;animation:textTurn .56s linear infinite;filter:drop-shadow(0 0 2px white)}
 @keyframes textTurn{to{transform:rotate(360deg)}}
-.workbench .textBar{display:flex;align-items:center;position:fixed;z-index:25;gap:2px;border-radius:9px;border:1px solid #dfe4ee;box-shadow:0 3px 14px #19294a20,0 1px 3px #15294612;padding:4px;background:#fff;color:#252c39;max-width:calc(100vw - 10px);color-scheme:light}
-.workbench .textBar :is(button,select,label){display:flex;align-items:center;justify-content:center;position:relative;flex:none;width:35px;height:32px;min-height:0;min-width:0;padding:0;margin:0;cursor:pointer;font:500 13px Arial,sans-serif;color:inherit;background:transparent;border:0;border-radius:5px}
-.workbench .textBar select{width:51px;padding-left:4px;text-overflow:ellipsis}
-.workbench .textBar select[data-value=font]{width:98px}
-.workbench .textBar [data-format=move]{cursor:move;touch-action:none}
-.workbench .textBar :is(button,select,label):hover,.workbench .textBar label:focus-within{background:#edf3fc}
-.workbench .textBar [data-format=delete]:hover{color:#d52531;background:#fff0f0}
-.workbench .textBar label select{position:absolute;inset:0;width:100%;opacity:0}
-.workbench .textBar label:after{content:"";width:5px;height:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:-3px 0 0 6px}
-.workbench .textBar b{font-size:15px}
-.workbench .textBar .isBold{color:#1769c8;text-decoration:underline}
-.workbench .textBar input[type=color]{border:0;cursor:pointer;width:17px;height:18px;padding:0;appearance:none;background:none}
-.workbench .textBar input::-webkit-color-swatch-wrapper{padding:1px}
-.workbench .textBar input::-webkit-color-swatch{border:0;border-radius:4px}
-.workbench .moreText{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 12px}
-.workbench .moreText button{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 1px;border:1px solid var(--line);border-radius:7px;font-size:12px}
-.workbench .moreText button:hover{color:#1769c8;background:#edf4ff}
-.workbench .editLink{width:min(390px,94vw);padding:0;border:1px solid var(--line);background:var(--float);color:var(--ink);border-radius:14px;box-shadow:0 14px 48px #15294630;margin:auto}
-.editLink::backdrop{background:#111c3140}
-.workbench .editLink :is(header,div,footer){display:flex;align-items:center;gap:8px;padding:14px 18px}
-.workbench .editLink header{justify-content:space-between;border-bottom:1px solid var(--line)}
-.workbench .editLink label{display:block;font-size:13px;padding:18px 18px 0}
-.workbench .editLink div{padding-top:5px}
-.workbench .editLink input{flex:1;min-width:0;border:1px solid var(--line);padding:9px;border-radius:7px}
-.workbench .editLink footer{justify-content:flex-end;padding-top:0}
-.workbench .editLink button{padding:8px 15px;background:#edf1f6;color:#222b3a;border-radius:7px}
-.workbench .editLink [type=submit]{background:#1967da;color:white}
-@media(max-width:440px){
- .workbench .textBar{gap:0;padding:3px}
- .workbench .textBar :is(button,label){width:9.6vw;height:38px}
- .workbench .textBar select{width:14vw;padding-left:1px}
- .workbench .textBar select[data-value=font]{width:21vw}
- .workbench .studio .props:not([hidden]):has(#content){position:absolute;z-index:27;top:4px;right:6px;max-height:calc(100% - 10px);width:min(270px,86vw);border-radius:12px;box-shadow:0 3px 25px #131b3722}
+/* Screen-space controls and editable regions */
+.workbench .commands button{gap:6px;font:550 13px/1.25 system-ui,sans-serif;letter-spacing:-.01em;min-height:36px;border-radius:8px}
+.workbench .commands button svg{flex:none;stroke-linecap:round;stroke-linejoin:round}
+.workbench .commands .modes{gap:2px}
+#paper .editingArea{position:absolute;pointer-events:none;outline:1px dashed #4889d6;z-index:6}
+#paper textarea.batchField.inPlace{position:absolute;padding:0;margin:0;border:0;z-index:8;resize:none;outline:0;white-space:pre;background:transparent;overflow:hidden;border-radius:0;max-width:none;min-height:0;min-width:0}
+#paper .batchField:not(#inlineValue){outline:1px solid #91b6db!important;outline-offset:-1px;cursor:text}
+.workbench .textBar,.workbench .styleFlyout{
+ --bar-bg:#fff;--bar-ink:#222b3a;--bar-line:#dde3ec;--bar-hover:#edf3fc;
+ background:var(--bar-bg);color:var(--bar-ink);border:1px solid var(--bar-line);border-radius:11px;box-shadow:0 5px 20px #1528471f,0 1px 3px #15294613;
+ color-scheme:light;position:fixed;padding:4px;z-index:25
 }
-
-.workbench .commands #ocrLang{flex:0 0 auto;width:auto;max-width:142px;font-size:13px;padding:7px;border-radius:7px;appearance:auto;background-image:none}
-.workbench .commands #ocrLang[hidden]{display:none}
+[data-theme=dark] .workbench :is(.textBar,.styleFlyout){--bar-bg:#232630;--bar-ink:#f1f5ff;--bar-line:#444952;--bar-hover:#34415a;color-scheme:dark}
+.workbench .textBar{display:flex;align-items:center;max-width:calc(100vw - 10px)}
+.workbench .textBar>i{display:block;width:1px;height:17px;flex:none;background:var(--bar-line);margin:0 2px}
+.workbench .textBar :is(button,label){display:flex;position:relative;align-items:center;justify-content:center;flex:none;width:36px;height:34px;min-height:0;min-width:0;padding:0;margin:0;cursor:pointer;font:550 13px/1.1 system-ui,sans-serif;color:inherit;background:transparent;border:0;border-radius:7px}
+.workbench .textBar [data-format=move]{cursor:move;touch-action:none}
+.workbench .textBar :is(button,label):hover,.workbench .textBar label:focus-within,.workbench .styleFlyout button:hover{background:var(--bar-hover)}
+.workbench .textBar [data-format=delete]:hover{color:#c41b32;background:#fff0f0}
+.workbench .textBar label.barChoice{width:auto;flex:0 1 auto;padding:0 9px}
+.workbench .textBar .barChoice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:116px}
+.workbench .textBar label:after,.workbench .textBar .weightChoice:after{content:"";width:5px;height:5px;flex:none;border-right:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg);margin:-3px 0 0 6px}
+.workbench .textBar label :is(select,input){position:absolute;inset:0;opacity:0;width:100%;max-width:100%;min-width:0;padding:0;height:100%;margin:0;cursor:pointer;font-size:16px}
+.workbench .textBar .weightChoice,.workbench .textBar .inkChoice{width:43px}
+.workbench .textBar b.isBold{color:#2672ed}
+.workbench .textBar b,.workbench .textBar strong{font-size:16px;line-height:18px}
+.workbench .textBar strong{border-bottom:4px solid var(--text-ink);padding:0 3px;box-shadow:0 1px var(--bar-line)}
+.workbench .styleFlyout{width:158px;z-index:39}
+.workbench .styleFlyout[hidden]{display:none}
+.workbench .styleFlyout button{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px;width:100%;border-radius:6px;font:400 14px system-ui;color:inherit}
+.workbench .styleFlyout [data-weight^="1"]{font-weight:750}
+.workbench .styleFlyout [data-weight$="1"]{font-style:italic}
+.workbench .styleFlyout [aria-pressed=true]:after{content:"✓";color:#2672ed}
+.workbench .moreText{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 10px}
+.workbench .moreText button{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 1px;border:1px solid var(--line);border-radius:8px;font-size:12px;color:var(--ink)}
+.workbench .moreText button:hover{color:#1769c8;background:#edf4ff}
+.wideEdit .studio #props{overflow:auto;overscroll-behavior:contain}
+.wideEdit .studio #props .propHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wideEdit #props #unselect{width:32px;height:32px;display:grid;place-items:center;margin:0}
+.workbench dialog.linkEditor{width:min(410px,calc(100vw - 28px));max-height:90dvh;padding:0;overflow:auto;border:1px solid var(--line);background:var(--desk-card,#fff);color:var(--ink);border-radius:17px;box-shadow:0 14px 48px #15294630;margin:auto}
+.linkEditor::backdrop{background:#121e364d}
+.workbench .linkEditor form{display:block;margin:0;padding:0}
+.linkTitle,.linkLine,.linkActions{display:flex;align-items:center;gap:9px}
+.linkTitle{font-size:17px;border-bottom:1px solid var(--line);padding:14px 18px}
+.linkTitle svg{color:#1d66e9}
+.linkBody{padding:18px}
+.linkBody label{font-weight:600;font-size:13px}
+.linkLine{margin:7px 0}
+.linkLine #textURL{width:0;flex:1;min-width:0;height:42px;border:1px solid var(--line);padding:0 10px;border-radius:8px;font-size:16px}
+.linkBody small{font-size:12px;color:var(--muted)}
+.linkActions{padding:0 18px 18px;justify-content:flex-end}
+.workbench .linkEditor button{margin:0;width:auto;padding:10px 14px;background:var(--tool-hover);color:var(--ink);border-radius:8px;font:600 13px system-ui}
+.workbench .linkEditor .linkTitle button{margin-left:auto;font-size:20px;padding:0;width:32px;height:32px}
+.workbench .linkEditor [data-remove]{margin-right:auto;color:#cd334b;background:transparent;padding-inline:0}
+.workbench .linkEditor [type=submit]{background:#1967da;color:white}
+@media(max-width:890px){
+ .wideEdit .studio #props:not([hidden]):has(#content){position:fixed;z-index:38;inset:auto 0 0;width:100%;max-height:min(72dvh,590px);background:var(--desk-card);border-radius:20px 20px 0 0;padding:4px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px #11182726;animation:settingsIn .18s ease-out}
+ .wideEdit .studio #props:not([hidden]):has(#content){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center}
+ .wideEdit .studio #props :is(.moreText,.number,.propHead,.note,label:has(#content)){grid-column:1/-1;margin:0}
+ .wideEdit .studio #props .propHead{position:sticky;top:-4px;height:auto;background:inherit;z-index:1;padding:14px 0 8px}
+ .wideEdit .studio #props .propHead:before{content:"";position:absolute;width:38px;height:4px;border-radius:8px;background:#a4acb9;top:4px;left:calc(50% - 19px)}
+ .wideEdit .studio #props :is(input,textarea,select){font-size:16px}
+ .wideEdit .studio #props .moreText button{font-size:14px;min-height:42px}
+}
+@keyframes settingsIn{from{transform:translateY(52px);opacity:.3}}
+@media(max-width:460px){
+ .workbench .textBar{padding:3px}
+ .workbench .textBar>i{margin:0}
+ .workbench .textBar :is(button,label){width:9.5vw;height:38px;font-size:12px}
+ .workbench .textBar label.barChoice{padding:0 5px}
+ .workbench .textBar .barChoice span{max-width:18vw}
+ .workbench .textBar .barChoice:has([data-value=size]){flex:none}
+ .workbench .textBar .weightChoice,.workbench .textBar .inkChoice{width:10.5vw}
+}
 #paper.page-xlsx span.piece#inlineValue{min-height:34px}
-.workbench .textBar>select{appearance:auto;background-image:none}
+
 .workbench .textBar input[type=color]{min-width:16px;min-height:16px}
 #paper .markTarget[data-mark]:hover{outline:0;box-shadow:none}
 
@@ -460,3 +497,20 @@ dialog.signBox .row .soft{margin-right:auto}
 }
 
 #paper.showText:has(.pendingArea) :is(.pdfHit,.piece){outline:none}
+dialog.deliveryDesk,.wideEdit dialog.editorDesk.deliveryDesk{width:min(460px,calc(100vw - 24px));max-height:92dvh;background:var(--desk-card,var(--paper,#fff));color:var(--ink);margin:auto;border:0;border-radius:17px;padding:0;overflow:auto;box-shadow:0 15px 55px #10254330;font:14px/1.45 system-ui,sans-serif;text-align:left}
+dialog.deliveryDesk::backdrop{background:#101e3559}
+.deliveryTitle{position:sticky;top:0;background:inherit;border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px}
+.deliveryDesk .deliveryTitle button{display:grid;place-items:center;width:32px;height:32px;padding:0;font-size:20px;color:inherit;background:transparent}
+.deliveryBody{padding:18px 20px 22px}
+.deliveryBody p{margin:0 0 12px;font-size:14px;color:inherit}
+.deliveryBody label{display:block;font-weight:600;font-size:13px;margin-bottom:14px}
+.deliveryBody :is(input:not([type=checkbox]),textarea){box-sizing:border-box;display:block;width:100%;margin-top:6px;font:400 16px/1.4 system-ui;padding:9px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px}
+.deliveryBody :is(input,textarea):focus,.linkLine #textURL:focus{outline:2px solid #5182e2;outline-offset:1px}
+.deliveryBody .addCover{display:flex;align-items:center;gap:8px}
+.deliveryBody input[type=checkbox]{width:17px;height:17px;margin:0}
+.deliveryBody [hidden]{display:none!important}
+.deliveryButtons{display:flex;flex-wrap:wrap;gap:8px}
+.deliveryDesk .deliveryBody button{border-radius:9px;padding:10px 13px;font:600 13px/1.4 system-ui;border:1px solid var(--line);background:transparent;color:inherit;flex:auto;min-height:42px}
+.deliveryDesk .deliveryBody .deliveryPrimary{background:#1763d4;border-color:transparent;color:#fff;flex-basis:100%;width:100%}
+.deliveryDesk .deliveryBody button:enabled:hover{box-shadow:inset 0 0 0 99px #6484bd27}
+.deliveryDesk .deliveryBody output:not(:empty){display:block;margin:12px 0;padding:10px 13px;border-radius:9px;background:#6d90cb21;font-size:13px;overflow-wrap:anywhere}

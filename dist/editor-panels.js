@@ -1,3 +1,4 @@
+import {openDelivery} from './delivery.js?v=3e098009d08e'
 // The visual crop rectangle uses fractions of the visible, rotated page.
 export function cropPanel({dialog,ic,s,pageRange,canvas,preview,submit}){
  const {w,h}=s.data
@@ -101,7 +102,7 @@ export function finishPanel({dialog,withWait,ic,esc,fmt,file,kind,asPdf,convert,
  ${group('Suggested',[['pdf','Download PDF','download'],print,mail,sign,share])}
  </div><div class="finishBody moreActions">
  ${group('Save as',[['pdf','PDF','word'],['docx','Word','word'],['xlsx','Excel','sheet'],['pptx','PowerPoint','slides'],['image','Image','image']])}
- ${group('Collaborate',[sign,share,['fill','Request fill','link']])}
+ ${group('Collaborate',[sign,share,['fill','Request fill link','link']])}
  ${group('Send to',[mail,['phone','Phone','phone'],['fax','Save for fax','fax'],print])}
  ${group('More tools',[['merge','Merge','pages2'],['arrange','Rearrange pages','order'],['compress','Compress','compressFile']])}
  </div><div class="finishNote" role="status" hidden></div>`
@@ -112,36 +113,8 @@ export function finishPanel({dialog,withWait,ic,esc,fmt,file,kind,asPdf,convert,
   note.append(button)
  }
  const name=file.name.replace(/\.[^.]+$/,'')+'-edited'
- const suggestions={
-  request:['Please sign this document','Please sign the attached document and send the signed copy back to me.'],
-  fill:['Please fill out this document','Please complete the attached document and return it to me.']
- }
- function draft(id){
-  const [subject,message]=suggestions[id]||[file.name,'Please find my document attached.']
-  const editor=({pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'})[kind]
-  const body=message+(suggestions[id]?' Open the attachment in https://pdfwithlove.in/?tool='+editor+' to edit and save your copy.':'')
-  show('Save an email draft with the document attached, or open your mail app and attach a copy manually.')
-  option('Save draft with attachment',async()=>{
-   try{
-    const bytes=new Uint8Array(await file.arrayBuffer()),parts=[]
-    for(let i=0;i<bytes.length;i+=57)parts.push(btoa(String.fromCharCode(...bytes.subarray(i,i+57))))
-    const boundary='pwl-'+crypto.randomUUID()
-    const headers=['X-Unsent: 1','Subject: '+subject.replace(/[\r\n]/g,' '),'MIME-Version: 1','Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,'Content-Type: text/plain; charset=utf-8','',body,'','--'+boundary,'Content-Type: application/octet-stream','Content-Disposition: attachment; filename="'+file.name.replace(/[^a-z0-9._ -]/ig,'_')+'"','Content-Transfer-Encoding: base64','']
-    const message=[...headers,...parts,'--'+boundary+'--',''].join('\r\n')
-    if(d.open)download(new Blob([message],{type:'message/rfc822'}),name+'.eml',false)
-   }catch(err){show(err.message)}
-  })
-  option('Download '+kind.toUpperCase(),()=>download(file,name+'.'+kind,true))
-  option('Open email draft',()=>{location.href='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)})
- }
  async function send(id){
-  if(id==='email'||suggestions[id])return draft(id)
-  if(id==='fax'){
-   show('Preparing a PDF for your fax app…')
-   const pdf=await asPdf(file)
-   if(d.open){download(pdf,name+'.pdf',kind==='pdf');show('PDF ready. Use your fax app to send it.')}
-   return
-  }
+  if(['email','request','fill','fax'].includes(id))return openDelivery({id,dialog,file,asPdf,download,name,ic})
   const shareData={files:[file],title:file.name}
   if(navigator.canShare?.(shareData)){
    show(id==='phone'?'Choose a nearby device or messaging app.':'Choose a sharing destination.')
@@ -149,7 +122,7 @@ export function finishPanel({dialog,withWait,ic,esc,fmt,file,kind,asPdf,convert,
    return
   }
   show('This browser cannot share files directly. Send a copy through email or your messaging app.')
-  option('Email',()=>draft('email'))
+  option('Email',()=>send('email'))
   option('Download PDF',()=>d.querySelector('[data-task=pdf]').click())
  }
  let running=false
