@@ -388,3 +388,61 @@ dialog.signBox .row .soft{margin-right:auto}
 .pdfReview label{display:flex;align-items:center;gap:6px;font-size:14px}
 .pdfReview input[type=checkbox]{width:16px;height:16px}
 #form input[type=range]{padding:0;min-height:24px;accent-color:var(--blue,#2055ef)}
+/* Keep formatting tools at screen scale while the page turns and zooms. */
+.workbench .props[hidden],.workbench .textBar[hidden]{display:none!important}
+#paper :is(.piece,.pdfHit).revised,.previewLayer .pdfHit.revised{box-shadow:none!important;outline:none!important;text-decoration:none}
+#paper :is(.piece,.pdfHit).selected,#paper #inlineValue,#paper.showText #inlineValue:hover{
+ outline:0!important;box-shadow:none!important;background:transparent!important;text-decoration:none;transition:none;caret-color:#135fdc
+}
+#paper.page-xlsx span.piece,#paper.page-xlsx span.piece#inlineValue{display:block;padding:7px 10px;min-width:80px;text-align:left;line-height:inherit}
+#paper span.piece#inlineValue{z-index:9;line-height:inherit;min-width:0;min-height:0}
+#paper textarea#inlineValue.inPlace{font-kerning:normal;padding:0!important;border:0;overflow:hidden;resize:none;white-space:pre;max-width:none;max-height:none}
+#paper #selectionRing{border:0;outline:var(--unit) solid #3186ec;outline-offset:var(--unit);border-radius:0;z-index:12;background:none;box-shadow:none}
+#paper #selectionRing i{position:absolute;display:grid;place-items:center;width:calc(22 * var(--unit));height:calc(22 * var(--unit));pointer-events:auto;touch-action:none;transform:translate(-50%,-50%);cursor:nwse-resize}
+#paper #selectionRing i:after{content:"";width:calc(9 * var(--unit));height:calc(9 * var(--unit));border-radius:50%;background:white;border:var(--unit) solid #70acf3;box-shadow:0 1px 3px #18345c33}
+#paper i[data-corner^="s"]{top:100%}
+#paper i[data-corner$="e"]{left:100%}
+#paper #selectionRing :is([data-corner="ne"],[data-corner="sw"]){cursor:nesw-resize}
+.textBusy{position:fixed;pointer-events:none;z-index:9999;width:18px;height:18px;margin:-9px;border:2.5px solid #bfdcff;border-top-color:#106bef;border-right-color:#106bef;border-radius:50%;animation:textTurn .56s linear infinite;filter:drop-shadow(0 0 2px white)}
+@keyframes textTurn{to{transform:rotate(360deg)}}
+.workbench .textBar{display:flex;align-items:center;position:fixed;z-index:25;gap:2px;border-radius:9px;border:1px solid #dfe4ee;box-shadow:0 3px 14px #19294a20,0 1px 3px #15294612;padding:4px;background:#fff;color:#252c39;max-width:calc(100vw - 10px);color-scheme:light}
+.workbench .textBar :is(button,select,label){display:flex;align-items:center;justify-content:center;position:relative;flex:none;width:35px;height:32px;min-height:0;min-width:0;padding:0;margin:0;cursor:pointer;font:500 13px Arial,sans-serif;color:inherit;background:transparent;border:0;border-radius:5px}
+.workbench .textBar select{width:51px;padding-left:4px;text-overflow:ellipsis}
+.workbench .textBar select[data-value=font]{width:98px}
+.workbench .textBar [data-format=move]{cursor:move;touch-action:none}
+.workbench .textBar :is(button,select,label):hover,.workbench .textBar label:focus-within{background:#edf3fc}
+.workbench .textBar [data-format=delete]:hover{color:#d52531;background:#fff0f0}
+.workbench .textBar label select{position:absolute;inset:0;width:100%;opacity:0}
+.workbench .textBar label:after{content:"";width:5px;height:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:-3px 0 0 6px}
+.workbench .textBar b{font-size:15px}
+.workbench .textBar .isBold{color:#1769c8;text-decoration:underline}
+.workbench .textBar input[type=color]{border:0;cursor:pointer;width:17px;height:18px;padding:0;appearance:none;background:none}
+.workbench .textBar input::-webkit-color-swatch-wrapper{padding:1px}
+.workbench .textBar input::-webkit-color-swatch{border:0;border-radius:4px}
+.workbench .moreText{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 12px}
+.workbench .moreText button{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 1px;border:1px solid var(--line);border-radius:7px;font-size:12px}
+.workbench .moreText button:hover{color:#1769c8;background:#edf4ff}
+.workbench .editLink{width:min(390px,94vw);padding:0;border:1px solid var(--line);background:var(--float);color:var(--ink);border-radius:14px;box-shadow:0 14px 48px #15294630;margin:auto}
+.editLink::backdrop{background:#111c3140}
+.workbench .editLink :is(header,div,footer){display:flex;align-items:center;gap:8px;padding:14px 18px}
+.workbench .editLink header{justify-content:space-between;border-bottom:1px solid var(--line)}
+.workbench .editLink label{display:block;font-size:13px;padding:18px 18px 0}
+.workbench .editLink div{padding-top:5px}
+.workbench .editLink input{flex:1;min-width:0;border:1px solid var(--line);padding:9px;border-radius:7px}
+.workbench .editLink footer{justify-content:flex-end;padding-top:0}
+.workbench .editLink button{padding:8px 15px;background:#edf1f6;color:#222b3a;border-radius:7px}
+.workbench .editLink [type=submit]{background:#1967da;color:white}
+@media(max-width:440px){
+ .workbench .textBar{gap:0;padding:3px}
+ .workbench .textBar :is(button,label){width:9.6vw;height:38px}
+ .workbench .textBar select{width:14vw;padding-left:1px}
+ .workbench .textBar select[data-value=font]{width:21vw}
+ .workbench .studio .props:not([hidden]):has(#content){position:absolute;z-index:27;top:4px;right:6px;max-height:calc(100% - 10px);width:min(270px,86vw);border-radius:12px;box-shadow:0 3px 25px #131b3722}
+}
+
+.workbench .commands #ocrLang{flex:0 0 auto;width:auto;max-width:142px;font-size:13px;padding:7px;border-radius:7px;appearance:auto;background-image:none}
+.workbench .commands #ocrLang[hidden]{display:none}
+#paper.page-xlsx span.piece#inlineValue{min-height:34px}
+.workbench .textBar>select{appearance:auto;background-image:none}
+.workbench .textBar input[type=color]{min-width:16px;min-height:16px}
+#paper .markTarget[data-mark]:hover{outline:0;box-shadow:none}

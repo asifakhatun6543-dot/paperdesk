@@ -115,7 +115,7 @@ export function cleanBox(canvas,box){
  if(w<1||h<1||pad<0)return
  const part=g.getImageData(x-pad,y-pad,w+pad*2,h+pad*2)
  removeInk(part.data,part.width,part.height,pad)
- g.putImageData(part,x-pad,y-pad)
+ g.putImageData(part,x-pad,y-pad,pad,pad,w,h)
 }
 export function drawFitted(g,text,x,y,w,h){
  const metrics=g.measureText(text)
@@ -225,7 +225,7 @@ export function scanLines(data){
     const text=word.text?.trim()
     if(!text||!word.bbox)continue
     if(word.confidence!=null&&word.confidence<18)continue
-    if(!/[\p{L}\p{N}&@#+\-/]/u.test(text))continue
+    if(!/[\p{L}\p{N}&@#+:\-/]/u.test(text))continue
     if(text.length===1&&word.confidence!=null&&word.confidence<20)continue
     const {x0,y0,x1,y1}=word.bbox,w=x1-x0,h=y1-y0
     if(w<2||h<4||w>h*24||h>w*14)continue

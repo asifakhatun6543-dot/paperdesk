@@ -1,8 +1,9 @@
+import {safeURL} from './format-bar.js?v=2220c921e422'
 import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=3a0b17b0ff42'
-import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=24f447dfb235'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=12e6950d8413'
+import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=64db4ad4da75'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -152,6 +153,136 @@ function xlsx(rows){
 }
 // Print all visible worksheets in workbook order, with the edited cell
 // values and drawing layers from the same local file used for download.
+// Keep text links in the document's own relationships, scoped to its part.
+const relNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+async function textLinks(z,path,doc,items,edits,page=0){
+ const split=path.lastIndexOf('/')+1,file=path.slice(0,split)+'_rels/'+path.slice(split)+'.rels'
+ const table=z.file(file)?await read(z,file):parse('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>')
+ const links=first(table,'Relationships'),byId=new Map(all(table,'Relationship').filter(n=>at(n,'Type')===relNS+'/hyperlink').map(n=>[at(n,'Id'),safeURL(at(n,'Target')||'')]))
+ const byKey=new Map(items.map(it=>[it.key,it]))
+ let dirty=false
+ const issued=new Map()
+ const rid=url=>{
+  if(issued.has(url))return issued.get(url)
+  const id='link'+crypto.randomUUID().replaceAll('-','')
+  links.elements.push(el('Relationship',{Id:id,TargetMode:'External',Type:relNS+'/hyperlink',Target:url}))
+  dirty=true
+  const attrs={'xmlns:r':relNS,'r:id':id}
+  issued.set(url,attrs);return attrs
+ }
+ function change(key,old,write){
+  const item=byKey.get(key),edit=edits?.[key]
+  if(item&&old&&byId.get(at(old,'r:id')))item.href=byId.get(at(old,'r:id'))
+  if(edit?.href==null)return
+  const url=safeURL(edit.href)
+  write(url?rid(url):null)
+ }
+ if(path.startsWith('xl/')){
+  const sheet=first(doc,'worksheet'),existing=new Map(all(sheet,'hyperlink').map(n=>[at(n,'ref'),n]))
+  for(const item of items){
+   const old=existing.get(item.address)
+   change(item.key,old,attrs=>{
+    let group=child(sheet,'hyperlinks')
+    if(!group&&attrs){
+     const i=sheet.elements.findIndex(n=>['printOptions','pageMargins','pageSetup','headerFooter','drawing','legacyDrawing','extLst'].includes(n.name))
+     group=el('hyperlinks');sheet.elements.splice(i<0?sheet.elements.length:i,0,group)
+    }
+    if(!group)return
+    if(old)group.elements=group.elements.filter(n=>n!==old)
+    if(attrs)group.elements.push(el('hyperlink',{ref:item.address,...attrs}))
+   })
+  }
+  sheet.elements=sheet.elements.filter(n=>n.name!=='hyperlinks'||n.elements?.length)
+ }else{
+  const slide=path.startsWith('ppt/'),prefix=slide?'a:':'w:'
+  all(doc,prefix+'p').forEach((p,i)=>{
+   let j=0
+   const runs=all(p,prefix+'r')
+   for(const run of runs){
+    const nodes=run.elements.filter(n=>n.name===prefix+'t')
+    if(!nodes.length)continue
+    const keys=nodes.map(()=>page+'.'+i+'.'+j++)
+    if(slide){
+     const old=first(run,'a:hlinkClick')
+     change(keys[0],old,attrs=>{
+      const prop=ensure(run,'a:rPr',{},true)
+      prop.elements=prop.elements.filter(n=>n!==old)
+      if(attrs)prop.elements.push(el('a:hlinkClick',attrs))
+     })
+    }else{
+     const old=p.elements.find(n=>n.name==='w:hyperlink'&&n.elements.includes(run))
+     change(keys[0],old,attrs=>{
+      if(!val(run).trim())attrs=null
+      if(old)p.elements.splice(p.elements.indexOf(old),1,...old.elements)
+      const idx=p.elements.indexOf(run)
+      if(attrs&&idx>=0)p.elements.splice(idx,1,el('w:hyperlink',attrs,[run]))
+     })
+    }
+   }
+  })
+ }
+ // Native Office links above attach to runs or cells. For floating text
+ // and scanned pictures keep the clickable area inside the edited region.
+ for(const m of Object.values(edits||{})){
+  if(m.page!==page||m.removed||(!m.added&&!m.scan)||!m.href)continue
+  const url=safeURL(m.href)
+  if(!url||path.startsWith('xl/'))continue
+  const box=m.added?bounds(m):m.linkBox
+  if(!box)continue
+  const {x,y,w,h}=box,link=rid(url)['r:id']
+  if(path.startsWith('ppt/')){
+   const tree=first(doc,'p:spTree'),id=Math.max(1,...all(doc,'p:cNvPr').map(n=>+at(n,'id')))+1
+   const emu=v=>Math.round(v*12700)
+   const shape=parse(`<p:sp xmlns:r="${relNS}"><p:nvSpPr><p:cNvPr id="${id}" name="Text link"><a:hlinkClick r:id="${link}"/></p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm rot="${Math.round((m.angle||0)*60000)}"><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFFFFF"><a:alpha val="0"/></a:srgbClr></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`)
+   tree.elements.push(shape.elements[0])
+  }else{
+   const p=first(doc,'w:p')
+   if(!p)continue
+   const rect=el('v:rect',{'xmlns:v':'urn:schemas-microsoft-com:vml',style:'position:absolute;mso-position-horizontal-relative:page;mso-position-vertical-relative:page;margin-left:'+x+'pt;margin-top:'+y+'pt;width:'+w+'pt;height:'+h+'pt;rotation:'+(m.angle||0),stroked:'f'},[el('v:fill',{opacity:'0'})])
+   p.elements.push(el('w:hyperlink',{'xmlns:r':relNS,'r:id':link},[el('w:r',{},[el('w:pict',{},[rect])])]))
+  }
+ }
+ if(dirty)save(z,file,table)
+}
+// Clone a cell's style before editing it. Shared styles can be used by other sheets.
+function sheetStyle(styles,c,edit){
+ const fonts=first(styles,'fonts'),formats=first(styles,'cellXfs')
+ if(!fonts||!formats)return {}
+ const xf=(formats.rows??=all(formats,'xf'))[+at(c,'s')||0]
+ if(!xf)return {}
+ const font=(fonts.rows??=all(fonts,'font'))[+at(xf,'fontId')||0]
+ const result={}
+ if(font){
+  const face=at(child(font,'name'),'val'),size=+at(child(font,'sz'),'val')
+  if(face)result.font=face
+  if(size)result.size=size
+  for(const [prop,tag] of [['bold','b'],['italic','i']])result[prop]=!!child(font,tag)&&at(child(font,tag),'val')!=='0'
+  const rgb=at(child(font,'color'),'rgb')
+  if(rgb)result.color='#'+rgb.slice(-6)
+ }
+ const rot=+at(child(xf,'alignment'),'textRotation')
+ if(rot>0&&rot<=180)result.angle=rot<=90?-rot:rot-90
+ if(!edit||!['font','size','bold','italic','color','angle'].some(n=>edit[n]!=null))return result
+ const copy=structuredClone(xf)
+ if(font){
+  const f=structuredClone(font)
+  for(const [k,n] of [['font','name'],['size','sz'],['bold','b'],['italic','i'],['color','color']]){
+   if(edit[k]==null||edit[k]==='')continue
+   f.elements=f.elements.filter(x=>x.name!==n)
+   if(edit[k]!==false)f.elements.push(el(n,k==='color'?{rgb:'FF'+edit[k].slice(1).toUpperCase()}:{val:edit[k]===true?1:edit[k]}))
+  }
+  copy.attributes.fontId=all(fonts,'font').length;copy.attributes.applyFont=1
+  fonts.elements.push(f);fonts.attributes.count=copy.attributes.fontId+1
+ }
+ if(edit.angle!=null){
+  ensure(copy,'alignment',{textRotation:edit.angle>0?90+edit.angle:-edit.angle},true)
+  copy.attributes.applyAlignment=1
+ }
+ c.attributes.s=all(formats,'xf').length
+ formats.elements.push(copy);formats.attributes.count=c.attributes.s+1
+ return result
+}
+
 export function printSheets(file){
  return table(file,'sheetedit',{},'print')
 }
@@ -159,6 +290,7 @@ async function table(f,k,o,action){
  if(ext(f)==='csv')return readCSV(await f.text())
  const z=await archive(f),w=await read(z,'xl/workbook.xml'),links=await rels(z,'xl/workbook.xml')
  const strings=z.file('xl/sharedStrings.xml')?all(await read(z,'xl/sharedStrings.xml'),'si').map(si=>all(si,'t').map(val).join('')):[]
+ const styles=k==='sheetedit'&&z.file('xl/styles.xml')?await read(z,'xl/styles.xml'):null
  const formulas=[],printable=[]
  const sheets=all(w,'sheet'),sheetNames=sheets.map(sheet=>at(sheet,'name'))
  for(const [page,sheet] of sheets.entries()){
@@ -205,7 +337,7 @@ async function table(f,k,o,action){
     if((!type||type==='n')&&v!==''&&Number.isFinite(+v))v=+v
     if(formula)formulas.push({sheet:at(sheet,'name'),address,formula:'='+val(formula)})
     const key=page?page+'.'+address:address
-    items.push({key,address,text:formula?'='+val(formula):String(v),numeric:typeof v==='number',readonly:!!formula})
+    items.push({...sheetStyle(styles,c,formula?null:o.edits?.[key]),key,address,text:formula?'='+val(formula):String(v),numeric:typeof v==='number',readonly:!!formula})
     arr[idx]=action==='print'&&formula&&!v&&v!==0?'='+val(formula):v
     let edit=o.edits?.[key]
     if(k==='sheetedit'&&edit&&!formula){
@@ -217,6 +349,7 @@ async function table(f,k,o,action){
    }
    rows.push(arr)
   }
+  if(k==='sheetedit')await textLinks(z,path,xml,items,o.edits,page)
   if(k==='formulas')continue
   if(action==='inspect'||action==='print'){
    const overlays=[],drawing=first(xml,'drawing')
@@ -241,7 +374,7 @@ async function table(f,k,o,action){
    }
    return {items,overlays,count:sheets.length,sheetNames}
   }
-  if(k==='sheetedit'){await officeMarks(z,path,xml,o.edits,page);save(z,path,xml);continue}
+  if(k==='sheetedit'){if(styles)save(z,'xl/styles.xml',styles);await officeMarks(z,path,xml,o.edits,page);save(z,path,xml);continue}
   return rows
  }
  if(action==='print')return printable
@@ -664,10 +797,12 @@ async function office(id,o,files,action){
   o={...o,edits:wordChanges(wordLines(original),o.edits)}
  }
  editRuns(doc,false,0,id,o,items)
+ if(id==='docedit'&&action==='inspect')await textLinks(z,path,doc,items)
  if(action==='inspect')return {items:wordLines(items),layout:await wordLayout(doc,z)}
  if(id==='docedit'){
   await patchPictures(z,path,doc,o.edits,0)
   await officeMarks(z,path,doc,o.edits)
+  await textLinks(z,path,doc,items,o.edits)
  }
  save(z,path,doc);return pack(z)
 }
@@ -768,6 +903,7 @@ async function slideTask(z,id,o,action){
   if(id==='pptedit'){
    await patchPictures(z,file,doc,o.edits,i)
    await officeMarks(z,file,doc,o.edits,i)
+   await textLinks(z,file,doc,items,o.edits,i)
   }
   save(z,file,doc)
  }
@@ -953,35 +1089,45 @@ async function pdfJob(id,o,files){
 }
 // Only public English recognition data is cached. No document is stored.
 let ocrLibrary
-async function startOCR(){
+async function startOCR(language='eng',signal){
  const root=new URL('./assets/',import.meta.url).href
  if(!window.Tesseract){
   ocrLibrary??=script(root+'tesseract.min.js').catch(err=>{ocrLibrary=null;throw err})
   await ocrLibrary
  }
- return Tesseract.createWorker('eng',1,{
+ // Fetch model data only on explicit request. Scans never leave this tab.
+ const langs=['eng']
+ if(['asm','hin','ben'].includes(language)){
+  const model=await fetch('https://cdn.jsdelivr.net/gh/tesseract-ocr/tessdata_fast@4.1.0/'+language+'.traineddata',{signal,referrerPolicy:'no-referrer',credentials:'omit',cache:'force-cache'})
+  check(model.ok,'Language model unavailable.')
+  const data=await bytes(model)
+  check(data.length>100000&&data.length<15000000,'Invalid language data.')
+  langs.push({code:language,data})
+ }
+ return Tesseract.createWorker(langs.length===1?'eng':langs,1,{
   workerPath:root+'worker.min.js',workerBlobURL:false,langPath:root,
   corePath:root+'tesseract-core-lstm.js',gzip:false,cacheMethod:'write',cachePath:'pwl-eng-v1'
  })
 }
 // Page parts run sequentially. Share the model only for that page, then
 // release it, including when a user closes the editor mid-scan.
-export function pageScanner(signal){
+export function pageScanner(signal,language='eng'){
  let worker
  const stop=()=>{worker?.terminate();worker=null}
  signal?.addEventListener('abort',stop,{once:true})
  return {
   async read(source,width){
    signal?.throwIfAborted()
-   worker??=await startOCR()
+   worker??=await startOCR(language,signal)
+   if(signal?.aborted){stop();signal.throwIfAborted()}
    return detectWords(source,signal,false,width,worker)
   },
   close(){signal?.removeEventListener('abort',stop);stop()}
  }
 }
-export async function detectWords(source,signal,region=false,wordWidth=0,shared=null){
+export async function detectWords(source,signal,region=false,wordWidth=0,shared=null,language='eng'){
  signal?.throwIfAborted()
- const worker=shared||await startOCR()
+ const worker=shared||await startOCR(language,signal)
  const stop=()=>worker.terminate()
  if(!shared)signal?.addEventListener('abort',stop,{once:true})
  try{
@@ -1158,10 +1304,19 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
    }
    const combined=cellGroups.map(g=>{
     if(g.lines.length===1)return {...g.lines[0],_bounds:g.bounds}
+    // Punctuation can sit slightly higher than neighbouring words.
+    // Rebuild a visual row before inserting any line breaks.
     g.lines.sort((a,b)=>a.y-b.y)
+    const rows=[]
+    for(const line of g.lines){
+     const row=rows.find(prev=>Math.min(prev.y+prev.h,line.y+line.h)-Math.max(prev.y,line.y)>.45*Math.min(prev.h,line.h))
+     if(!row){rows.push({...line,parts:[line]});continue}
+     row.parts.push(line)
+     row.text=row.parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ')
+    }
     let x=1e9,y=1e9,r=0,b=0
     for(const l of g.lines){x=Math.min(x,l.x);y=Math.min(y,l.y);r=Math.max(r,l.x+l.w);b=Math.max(b,l.y+l.h)}
-    return {...g.lines[0],x,y,w:Math.max(1,r-x),h:Math.max(1,b-y),text:g.lines.map(l=>l.text).join('\n'),lineCount:g.lines.length,_bounds:g.bounds}
+    return {...g.lines[0],x,y,w:Math.max(1,r-x),h:Math.max(1,b-y),text:rows.map(l=>l.text).join('\n'),lineCount:rows.length,_bounds:g.bounds}
    })
    words=combined.map(t=>{
     let px=Math.max(0,t.x-1),py=Math.max(0,t.y-1),rx=Math.min(cw,t.x+t.w+1),by=Math.min(ch,t.y+t.h+1)
@@ -1690,7 +1845,7 @@ function searchLayer(p,font,items,H){
   if(!text?.trim())continue
   let width
   try{width=font.widthOfTextAtSize(text,1)}catch{continue}
-  if(width>0&&r.w>0)p.drawText(text,{font,x:r.x,y:H-r.baseline,size:r.w/width,opacity:0})
+  if(width>0&&r.w>0)p.drawText(text,{font,x:r.x,y:H-r.baseline,size:r.w/width,opacity:0,rotate:degrees(-(r.angle||0))})
  }
 }
 async function searchable(f,options){
@@ -1749,10 +1904,30 @@ export async function pageModel(doc,index,editing=false){
   if(page.commonObjs.has(t.fontName))font=page.commonObjs.get(t.fontName)
   const name=font?.name||content.styles[t.fontName]?.fontFamily||''
   const size=Math.max(1,Math.hypot(tr[2],tr[3])),x=tr[4],baseline=tr[5]
-  const fallback=/courier|mono/i.test(name)?'Courier New':/times|^serif/i.test(name)?'Times New Roman':'Arial'
+  const family=name.replace(/^[A-Z]{6}\+/,'').replace(/[-,]?(bold|italic|regular|oblique|mt|ps)+$/i,'').replace(/[^\p{L}\p{N} ]/gu,'')
+  const installed=['Arial','Calibri','Verdana','Georgia','Cambria','Times New Roman','Courier New','Tahoma','Trebuchet MS','Segoe UI','Garamond','Noto Sans'].find(f=>f.replaceAll(' ','').toLowerCase()===family.replaceAll(' ','').toLowerCase())
+  const fallback=installed||(/courier|mono/i.test(name)?'Courier New':/times|^serif/i.test(name)?'Times New Roman':'Arial')
   items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:'#202438',ops:[]})
  }
  linkTextOps(items,ops)
+ if(editing){
+  const ctx=document.createElement('canvas').getContext('2d')
+  for(const item of items)if(!item.unsupported){
+   ctx.font=fontCSS(item)
+   const ratio=item.w/Math.max(.01,ctx.measureText(item.text).width)
+   if(ratio>.35&&ratio<3)item.stretch=ratio
+  }
+  const links=await page.getAnnotations().catch(()=>[])
+  for(const link of links){
+   const url=safeURL(link.url||'')
+   if(!url||!link.rect)continue
+   const [x,y,u,v]=view.convertToViewportRectangle(link.rect)
+   for(const item of items){
+    const cx=item.x+item.w/2,cy=item.y+item.h/2
+    if(cx>=Math.min(x,u)&&cx<=Math.max(x,u)&&cy>=Math.min(y,v)&&cy<=Math.max(y,v))item.href=url
+   }
+  }
+ }
  return {displayRotation,renderRotation:view.rotation,hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
 }
 export async function pdfSurface(doc,model,changes={},scale=1.6){
@@ -1809,13 +1984,15 @@ export function drawMarks(g,marks){
    g.stroke()
   }else if(r.text){
    g.fillStyle=r.color;g.font=fontCSS(r);g.textBaseline='alphabetic'
-   if(r.scan)drawFitted(g,r.text,r.x,r.baseline-r.h,r.w,r.h)
-   else if(!r.added&&r.w>0){
-    const scale=Math.min(1,r.w/Math.max(1,g.measureText(r.text).width))
-    g.translate(r.x,r.baseline);g.scale(scale,scale)
-    g.fillText(r.text,0,0)
+   if(r.scan){
+    const lines=r.text.split('\n'),h=r.h/lines.length
+    const stretch=r.stretch||1
+    g.translate(r.x,r.y);g.scale(stretch,1)
+    lines.forEach((l,i)=>drawFitted(g,l,0,h*i,r.w/stretch,h))
+   }else{
+    g.translate(r.x,r.baseline);g.scale(r.stretch||1,1)
+    r.text.split('\n').forEach((line,i)=>g.fillText(line,0,i*r.size*1.2))
    }
-   else g.fillText(r.text,r.x,r.baseline)
   }
   g.restore()
  }
@@ -1838,7 +2015,16 @@ async function editedPDF(f,edits){
    const img=await out.embedPng(await bytes(await encode(c)))
    const p=out.addPage([m.w,m.h]);p.drawImage(img,{width:m.w,height:m.h})
    if(m.displayRotation)p.setRotation(degrees(m.displayRotation))
-   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key])).map(r=>{g.font=fontCSS(r);return {...r,w:Math.min(r.added?Infinity:r.w,g.measureText(r.text).width)}})]
+   const layer=[...m.items.filter(r=>!edits[r.key]),...marks.filter(r=>r.text&&(r.added||edits[r.key]))]
+   for(const r of layer){
+    const url=safeURL(r.href||'')
+    if(!url)continue
+    const box=r.scan?r:bounds(r),a=(r.angle||0)*Math.PI/180
+    const x=box.x+box.w/2,y=m.h-box.y-box.h/2
+    const w=(Math.abs(box.w*Math.cos(a))+Math.abs(box.h*Math.sin(a)))/2
+    const h=(Math.abs(box.h*Math.cos(a))+Math.abs(box.w*Math.sin(a)))/2
+    p.node.addAnnot(out.context.register(out.context.obj({Type:'Annot',Subtype:'Link',Rect:[x-w,y-h,x+w,y+h],Border:[0,0,0],A:{S:'URI',URI:window.PDFLib.PDFString.of(url)}})))
+   }
    searchLayer(p,font,layer.sort((a,b)=>a.baseline-b.baseline||a.x-b.x),m.h)
    c.width=0
   }

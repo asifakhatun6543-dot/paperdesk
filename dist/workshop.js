@@ -1,10 +1,11 @@
-import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=2dab140e0cab'
+import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=2220c921e422'
+import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=ffaa8113bd3c'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
 import {desktopEditor,editorProgress} from './desktop-editor.js?v=e5516518a6ea'
-import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=3a0b17b0ff42'
-import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=24f447dfb235'
+import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=12e6950d8413'
+import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=f64702fa8966'
+import {printSheets,pageScanner,detectWords,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=7c94b32e4eac'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -26,6 +27,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  }
  const editing=()=>mode==='select'||mode==='edit'
  function clear(){
+  formatting.hide();live=null;details=false
   progress.reset()
   desktop?.dispose();desktop=null;exportSnapshot=null
   clearTimeout(renderTimer)
@@ -120,13 +122,27 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    if(run)run.click()
   })
   $('surface').addEventListener('pointerdown',e=>{
-   if(selected&&editing()&&!e.target.closest('.piece,.pdfHit,#inlineValue,.inPlace,td,.pageStrip'))apply()
+   if(selected&&editing()&&!e.target.closest('.piece,.pdfHit,#inlineValue,#selectionRing,.inPlace,td,.pageStrip,.markTarget,.deskPreview'))finishText()
   })
   $('leave').onclick=()=>requestExit(close,true);$('switch').onclick=()=>requestExit(()=>choose())
   if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];snapshots.get(changes()).tool=tool;searchQuery='';selected=null;board();paint(true).then(scanPage);thumbnails(state)}
   $('printDocument').onclick=printDocument
   $('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
+  if(!sheet&&!viewer){
+   const lang=document.createElement('select')
+   lang.id='ocrLang';lang.ariaLabel='OCR language';lang.title='Scan language. Additional languages download on demand.'
+   lang.innerHTML='<option value="eng">OCR · English</option><option value="asm">অসমীয়া + English</option><option value="hin">हिन्दी + English</option><option value="ben">বাংলা + English</option>'
+   lang.hidden=true;$('boxes').after(lang)
+   lang.onchange=()=>{
+    if(!apply(false))return
+    selected=null;inspector()
+    state.language=lang.value;state.scanned.clear()
+    if(state.scanning!==null){state.ocr.abort();state.ocr=new AbortController();state.restartScan=true}
+    else scanPage()
+    paint()
+   }
+  }
   if(sheet)$('sheetList').onchange=e=>move(+e.target.value)
   if($('earlier')){$('earlier').onclick=()=>move(state.index-1);$('later').onclick=()=>move(state.index+1)}
   translateUI(root)
@@ -377,14 +393,30 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    e.removed=true
   }
   if(state.kind==='xlsx'&&e.numeric&&(!e.text.trim()||!Number.isFinite(+e.text))){info('Enter a number or uncheck Save as number.',true);return false}
-  if(e.added&&e.kind==='text'){
-   const g=$('paper').querySelector('canvas').getContext('2d');g.font=fontCSS(e);e.w=g.measureText(e.text).width
+  if(e.added&&e.kind==='text'&&live)Object.assign(e,live.geometry())
+  if(e.scan&&e.text==='')e.removed=true
+  if(e.scan&&e.href&&live)e.linkBox=live.geometry()
+  if(e.added&&!e.text.trim()){
+   const next={...changes()};delete next[selected]
+   if(changes()[selected])commit(next)
+   draft=null;selected=picked=null
+   if(redraw){inspector();paint()}
+   return true
   }
+  if(live&&state.kind==='pdf'&&!e.scan&&!e.added)Object.assign(e,live.geometry())
   if(state.kind==='pdf'&&((e.x!=null&&(e.x<0||e.x>=state.data.w))||(e.baseline!=null&&(e.baseline<1||e.baseline>state.data.h)))){info('Position the text within the page.',true);return false}
   if(e.size!==undefined&&!(+e.size>=1&&+e.size<=300)){info('Set the font size between 1 and 300.',true);return false}
-  commit({...changes(),[selected]:e})
+  const next={...changes(),[selected]:e}
+  const r=editRecord(selected)
+  // Text moved out of a flowing paragraph needs a positioned object.
+  if(live&&!r.added&&!r.address&&(state.kind!=='pdf'||r.scan)&&(r.angle||r.dx||r.dy||r.resizeScan)&&r.text){
+   const key=state.index+'.add.'+(++revision)
+   next[key]={...markFromField(r,live.geometry()),key}
+   next[selected]={...(r.scan?r:{}),removed:true,text:'',href:''}
+  }
+  commit(next)
   if(redraw){
-   if(!e.added||e.removed)selected=null
+   selected=picked=null
    inspector();paint();info('Applied. Select any item to edit again.')
   }
   return true
@@ -415,51 +447,60 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  async function select(k,offsets){
   if(isViewer()){selected=k;toolbar();inspector();await paint();return}
   if(!apply(false))return
-  selected=k;picked=changes()[k]?.added?k:null;mode='edit';toolbar();inspector();await paint()
-  if(!state||selected!==k)return
-  const input=$('inlineValue')||$('content')
-  if(input&&!input.readOnly){input.focus({preventScroll:true})
+  const source=$('paper').querySelector('[data-item="'+CSS.escape(k)+'"]')
+  const stop=localSpinner(source||$('paper').querySelector('[data-mark="'+CSS.escape(k)+'"]'))
+  selected=k;picked=null;mode='edit';details=false
+  toolbar();inspector()
+  try{
+   await paint()
+   if(!state||selected!==k)return
+   const input=$('inlineValue')
+   if(!input){if($('content')?.readOnly)info('Formula cells are read-only.');return}
+   input.focus({preventScroll:true})
    if(input.isContentEditable){
     const range=document.createRange(),sel=getSelection()
-    range.selectNodeContents(input)
-    if(offsets&&input.firstChild?.nodeType===Node.TEXT_NODE){
-     const n=input.firstChild
-     range.setStart(n,Math.min(n.length,offsets[0]))
-     range.setEnd(n,Math.min(n.length,offsets[1]))
+    range.selectNodeContents(input);range.collapse(false)
+    if(offsets){
+     const walk=document.createTreeWalker(input,NodeFilter.SHOW_TEXT)
+     let pos=0,node
+     while((node=walk.nextNode())){
+      if(offsets[0]>=pos&&offsets[0]<=pos+node.length)range.setStart(node,offsets[0]-pos)
+      if(offsets[1]>=pos&&offsets[1]<=pos+node.length){range.setEnd(node,offsets[1]-pos);break}
+      pos+=node.length
+     }
     }
     sel.removeAllRanges();sel.addRange(range)
-   }else input.select()
-   if(input.id==='inlineValue')input.scrollIntoView({block:'nearest',inline:'nearest'})}
-  const anchor=$('inlineValue')||$('selectionRing')||$('paper').querySelector('.selected')
-  if(anchor){
-   const rect=anchor.getBoundingClientRect()
-   $('props').classList.toggle('dockLeft',rect.right>innerWidth-285&&rect.left>280)
-  }
-  info($('applyScan')?'Edit in the enlarged view. Check the scanned text before applying changes.':input?.readOnly?'Formula cells are read-only.':state.kind==='pdf'&&!$('inlineValue')?'Edit, then apply. Ctrl + Enter also works.':'Type directly. Press Enter or Apply changes to finish.')
+   }else input.setSelectionRange(input.value.length,input.value.length)
+   input.scrollIntoView({block:'nearest',inline:'nearest'})
+   info('Type directly. Press OK to apply or Escape to cancel.')
+  }finally{stop()}
  }
  function update(prop,value,inline=false){
   const r=editRecord(selected);if(!r)return
   draft={...(r.scan||r.emptyCell?r:{}),text:r.text,...changes()[selected],...draft,[prop]:value}
+  if(prop==='font'||prop==='bold'||prop==='italic')draft.stretch=1
+  if(prop==='text'&&value)delete draft.removed
   if(state.kind==='xlsx'&&draft.numeric===undefined)draft.numeric=!!r.numeric
   if($('apply'))$('apply').disabled=false
-  if($('applyScan'))$('applyScan').disabled=false
-  const item=$('paper').querySelector('[data-item="'+CSS.escape(selected)+'"]')||$('paper').querySelector('.selected')
   if(inline&&prop==='text')$('content').value=value
-  if(item&&!inline){
-   const field=$('inlineValue')
-   if(state.kind!=='pdf'&&!r.scan&&!item.isContentEditable)item.textContent=draft.text||' '
-   styleText(item,{...r,...draft})
-   if(field){
-    if(prop==='text'){if(field.isContentEditable)field.textContent=value;else field.value=value}
-    if(!r.scan?.layout)styleText(field,{...r,...draft})
-    field.onfocus?.()
+  if(r.address&&prop==='text'&&draft.numeric&&(!value.trim()||!Number.isFinite(+value))){
+   draft.numeric=false;$('numeric').checked=false
+  }
+  if(live){
+   const field=live.field
+   if(!inline&&prop==='text'){if(field.isContentEditable)field.textContent=value;else field.value=value}
+   if(['size','font','bold','italic','color'].includes(prop)){
+    styleText(field,{[prop]:value})
+    field.querySelectorAll('span').forEach(n=>styleText(n,{[prop]:value}))
    }
+   live.refresh()
   }
   toolbar()
-  if(state.kind==='pdf'&&!$('inlineValue'))preview()
  }
  function inspector(){
   const target=$('props'),sheet=state.kind==='xlsx',pdf=state.kind==='pdf',r=selected&&editRecord(selected)
+  target.hidden=!isViewer()&&!(r&&(details||r.readonly))
+  if(!r){formatting.hide();details=false}
   if(isViewer()){
    const items=state.kind==='pptx'?state.data.items.filter(x=>+x.key.split('.')[0]===state.index):state.data.items
    const q=searchQuery.trim().toLowerCase()
@@ -481,25 +522,28 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    return
   }
   const fontOptions=[...new Set(['',r.font,...faces].filter(x=>x!=null))]
-  target.innerHTML=`<div class="propHead"><h3>${sheet?esc(r.address):'Edit text'}</h3>${btn('unselect','close','','Deselect')}</div>
+  target.innerHTML=`<div class="propHead"><h3>${r.address?esc(r.address):'Edit text'}</h3>${btn('unselect','close','','Deselect')}</div>
    <label class="field">${r.readonly?'Formula':'Content'}<textarea id="content" rows="3" ${r.readonly?'readonly':''}>${esc(r.text)}</textarea></label>
-   ${r.readonly?'<p class="note">Formula cells are read-only.</p>':sheet?`<label class="number"><input type="checkbox" id="numeric" ${r.numeric?'checked':''}> Save as number</label>`:`
+   ${r.readonly?'<p class="note">Formula cells are read-only.</p>':r.address?`<label class="number"><input type="checkbox" id="numeric" ${r.numeric?'checked':''}> Save as number</label>`:''}
+   ${r.readonly?'':`
    <label class="field">Font<select id="font">${fontOptions.map(x=>`<option value="${esc(x)}" ${x===(r.font||'')?'selected':''}>${esc(x||'Inherit')}</option>`).join('')}</select></label>
    <div class="wrow"><label class="field">Size (pt)<input type="number" min="1" max="300" step=".1" id="size" value="${esc(r.size||'')}" placeholder="Auto"></label><label class="field">Color<input id="wColor" type="color" value="${esc(r.color||'#24273a')}"></label></div>
    <div class="wrow weights">${['bold','italic'].map(name=>`<button id="${name}" aria-pressed="${!!r[name]}" class="${r[name]?'active':''}">${name==='bold'?'<b>Bold</b>':'<em>Italic</em>'}</button>`).join('')}</div>
    ${pdf?`<div class="wrow"><label class="field">Left<input type="number" id="left" step="1" value="${Math.round(r.x)}"></label><label class="field">Baseline<input type="number" id="base" step="1" value="${Math.round(r.baseline)}"></label></div>`:''}`}
    ${r.readonly?'':`<button class="primary" id="apply" ${draft?'':'disabled'}>${ic('check',18)} Apply changes</button><button class="reset" id="resetText">${r.added?'Delete text':'Reset'}</button>`}
    <p class="note">${pdf?'Review the exported layout. Edited pages are flattened with a basic Latin search layer.':'Changes stay in this tab until you download a copy.'}</p>`
-  $('unselect').onclick=()=>{if(apply(false)){selected=null;inspector();paint()}}
+  $('unselect').onclick=()=>{if(r.readonly)finishText();else{details=false;target.hidden=true;live?.field.focus({preventScroll:true});formatting.schedule()}}
   if(r.readonly)return
-  $('content').oninput=e=>{if(pdf)e.target.value=e.target.value.replace(/\n/g,' ');update('text',e.target.value)}
+  target.querySelector('.propHead').insertAdjacentHTML('afterend',moreTextTools())
+  for(const button of target.querySelectorAll('[data-format]'))button.onclick=()=>formatAction(button.dataset.format)
+  $('content').oninput=e=>{if(pdf&&!r.scan)e.target.value=e.target.value.replace(/\n/g,' ');update('text',e.target.value)}
   $('apply').onclick=()=>apply()
   $('resetText').onclick=()=>{
    const next={...changes()};delete next[selected]
    if(changes()[selected])commit(next)
    draft=null;if(r.added)selected=picked=null;toolbar();inspector();paint();info(r.added?'Text removed.':'Original restored.')
   }
-  if(sheet){$('numeric').onchange=e=>update('numeric',e.target.checked);return}
+  if($('numeric'))$('numeric').onchange=e=>update('numeric',e.target.checked)
   for(const [id,prop] of [['size','size'],['font','font'],['wColor','color'],['left','x'],['base','baseline']]){
    if($(id))$(id).oninput=e=>update(prop,e.target.type==='number'?Number(e.target.value):e.target.value)
   }
@@ -530,25 +574,10 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    italic:r.italic!=null?r.italic:cs.fontStyle==='italic'
   }
  }
- function placeSelectionRing(paper,target){
-  paper.querySelector('#selectionRing')?.remove()
-  if(!target)return
-  const z=+paper.dataset.zoom||1,rect=target.getBoundingClientRect(),box=paper.getBoundingClientRect()
-  const ring=document.createElement('div')
-  ring.id='selectionRing'
-  if(target.closest('.page-docx .scanPicture')){
-   const frame=target.parentElement
-   for(const k of ['left','top','width','height'])ring.style[k]=target.style[k]
-   frame.append(ring);return
-  }
-  const {x,y,w,h}=localRect(rect,box,+paper.dataset.angle,z)
-  Object.assign(ring.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
-  paper.append(ring)
- }
  // A native Office run remains in the paragraph flow. Its XML key stays
  // unchanged even when a line wraps or only part of the run is selected.
  function textNode(key){
-  const r=editRecord(key),native=!r.scan&&['docx','pptx'].includes(state.kind)
+  const r=editRecord(key),native=!r.scan
   const b=document.createElement(native?'span':'button')
   b.dataset.item=key
   if(native){
@@ -559,15 +588,16 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   const hit=searchQuery.trim()&&(r.text||'').toLowerCase().includes(searchQuery.trim().toLowerCase())
   b.className='piece'+(selected===key||hit?' selected':'')+(changes()[key]?' revised':'')
   b.title=r.readonly?'Read-only formula':'Edit text';styleText(b,r)
-  if(r.parts?.length>1&&!changes()[key]){
+  if(r.address&&r.angle&&selected!==key)b.style.transform='rotate('+r.angle+'deg)'
+  if(r.parts?.length>1&&r.text===currentItem(key).text){
    b.replaceChildren()
    for(const part of r.parts){
     const span=document.createElement('span')
-    span.textContent=part.text;styleText(span,part);b.append(span)
+    span.textContent=part.text;styleText(span,{...part,...changes()[key]});b.append(span)
    }
   }
   b.setAttribute('aria-label',(r.readonly?'Formula ':'Edit ')+(r.address?r.address+' ':'')+(r.text||'empty text').slice(0,80))
-  b.onclick=()=>{
+  b.onclick=e=>{
    const sel=getSelection()
    let offsets
    if(native&&sel?.rangeCount&&!sel.isCollapsed&&b.contains(sel.anchorNode)&&b.contains(sel.focusNode)){
@@ -575,6 +605,16 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     prefix.selectNodeContents(b);prefix.setEnd(range.startContainer,range.startOffset)
     const start=prefix.toString().length
     offsets=[start,start+range.toString().length]
+   }
+   if(native&&!offsets&&e.detail){
+    const point=document.caretPositionFromPoint?.(e.clientX,e.clientY)
+    const caret=point?null:document.caretRangeFromPoint?.(e.clientX,e.clientY)
+    const node=point?.offsetNode||caret?.startContainer
+    if(node&&b.contains(node)){
+     const prefix=document.createRange()
+     prefix.selectNodeContents(b);prefix.setEnd(node,point?.offset??caret.startOffset)
+     offsets=[prefix.toString().length,prefix.toString().length]
+    }
    }
    select(key,offsets)
   }
@@ -585,14 +625,14 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   b.id='inlineValue'
   b.contentEditable='plaintext-only'
   b.setAttribute('aria-label','Edit document text');b.setAttribute('role','textbox')
-  b.spellcheck=false;b.textContent=r.text
+  b.spellcheck=false;if(!r.text)b.textContent=""
   b.onclick=null
   b.oninput=()=>{
-   update('text',b.textContent,true);placeSelectionRing($('paper'),b)
+   update('text',b.textContent,true)
   }
   b.onbeforeinput=e=>{if(['insertParagraph','insertLineBreak'].includes(e.inputType)){e.preventDefault();apply()}}
   b.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();apply()}
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();finishText()}
   }
   b.onpaste=e=>{
    e.preventDefault()
@@ -604,103 +644,226 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    sel.removeAllRanges();sel.addRange(range);b.oninput()
   }
  }
- // Use a native field with its own selection, clipboard and input-method
- // support. Keep the original run in flow to preserve the surrounding layout.
- // An independent editing view keeps small scan text readable at any page zoom.
- // Its CSS font is never copied to the Word document or the output bitmap.
- function largeScanField(paper,b,r){
-  const dock=$('scanDock'),cell=r.scan.cellId
-  const count=r.scan.layout.lines.length
-  dock.innerHTML='<div class="scanCaption"><strong>'+(cell?'Table cell':'Scanned text')+'</strong><span>'+(count>1?count+' lines · ':'')+'Enlarged view</span></div>'+
-   '<textarea id="inlineValue" spellcheck="false" aria-label="Edit scanned text"></textarea>'+
-   '<div class="scanActions">'+btn('cancelScan','close','','Cancel edit')+btn('applyScan','check','','Apply changes')+'</div>'
-  const input=$('inlineValue')
-  input.value=r.text
-  input.placeholder='Type the text you see in the selection'
-  input.rows=Math.max(2,Math.min(4,count))
-  input.oninput=()=>update('text',input.value,true)
-  input.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&(e.ctrlKey||e.metaKey||!input.value.includes('\n'))){
-    e.preventDefault();e.stopPropagation();apply()
+ let live=null,details=false,regionId=0
+ const formatting=formatBar({root,faces,esc,signal:controller.signal,run:formatAction,drag:dragText})
+ function finishText(){
+  if(!apply(false))return
+  selected=picked=null;inspector();toolbar();paint()
+ }
+ function markFromField(r,box){
+  const paper=$('paper'),{x,y,w,h}=box,style=live.style()
+  const layout=r.scan?.layout,first=layout?.lines[0],boxWidth=first?r.scan.box.w*layout.width:w
+  const left=first?(first.x-r.scan.box.x*layout.width)*w/boxWidth:0
+  const top=first?(first.baseline-r.scan.box.y*layout.height)*h/(r.scan.box.h*layout.height):h/(2*r.text.split('\n').length)+.34*style.size
+  return {...style,kind:'text',added:true,text:r.text,page:state.index,x:x+left,y,w:w-left,h,baseline:y+top,stretch:first?.scale||r.stretch||1,
+   angle:r.angle||0,href:r.href,W:paper.offsetWidth,H:paper.offsetHeight}
+ }
+ function formatAction(action,value){
+  if(!live||!selected)return
+  const r=editRecord(selected),{field,geometry}=live
+  if(action==='duplicate'&&!r.text.trim())return info('Enter text before duplicating.',true)
+  if(action==='ok')return finishText()
+  if(action==='settings'){
+   details=!details;$('props').hidden=!details
+   if(details)$('props').scrollTop=0
+   formatting.schedule();return
+  }
+  if(action==='link'){
+   return hyperlink(root,r.href,url=>{update('href',url);field.focus({preventScroll:true})})
+  }
+  if(action==='duplicate'&&r.address){
+   const [,col,start]=r.address.match(/^([A-Z]+)(\d+)$/)
+   let address,key,dest
+   for(let row=+start+1;row<=1048576;row++){
+    address=col+row;key=state.index?state.index+'.'+address:address
+    dest=editRecord(key)
+    if(!dest?.text&&!dest?.readonly&&!dest?.href)break
+   }
+   if(!key||dest?.text||dest?.readonly||dest?.href)return info('No empty cell below this one.',true)
+   const copy={...live.style(),key,address,emptyCell:!dest||!!dest.emptyCell,text:r.text,numeric:r.numeric,href:r.href,angle:r.angle}
+   if(!apply(false))return
+   commit({...changes(),[key]:copy})
+   return select(key)
+  }
+  if(action==='duplicate'){
+   const key=state.index+'.add.'+(++revision)
+   const m=markFromField(r,geometry())
+   const next=shift(m,6,m.baseline+m.h*1.6>m.H?-m.h-5:m.h+5,m.W,m.H)
+   if(!apply(false))return
+   commit({...changes(),[key]:{...next,key}})
+   return select(key)
+  }
+  if(action==='delete'){
+   const next={...changes()}
+   if(r.added)delete next[selected]
+   else next[selected]={...(r.scan?r:{}),text:'',removed:true,numeric:false,href:''}
+   selected=picked=null;commit(next);inspector();return paint()
+  }
+  if(action==='left'||action==='right'){
+   const a=(r.angle||0)+(action==='left'?-15:15)
+   update('angle',r.address?S(a,-90,90):a%360)
+  }
+  if(action==='weight'){
+   for(const [i,key] of ['bold','italic'].entries()){
+    const enabled=value[i]==='1'
+    $(key).classList.toggle('active',enabled);$(key).setAttribute('aria-pressed',enabled);update(key,enabled)
    }
   }
-  $('cancelScan').onclick=()=>{draft=null;selected=null;toolbar();inspector();paint()}
-  $('applyScan').disabled=!draft
-  $('applyScan').onclick=()=>apply()
-  placeSelectionRing(paper,b)
-  b.scrollIntoView({block:'nearest',inline:'nearest'})
+  if(['font','size','color'].includes(action)){
+   $(action==='color'?'wColor':action).value=value
+   update(action,action==='size'?+value:value)
+  }
+  if(action!=='color')field.focus({preventScroll:true})
+ }
+ function dragText(e,corner){
+  if(!live||e.button!==0)return
+  e.preventDefault();e.stopPropagation()
+  const current=live,paper=$('paper'),z=+paper.dataset.zoom||1
+  const handle=e.currentTarget===live.ring?e.target:e.target.closest('button')
+  const start=current.geometry(),size=current.style().size,r=editRecord(selected)
+  const angle=(+paper.dataset.angle||0)*Math.PI/180
+  const move=corner==='move',west=corner.includes('w'),north=corner.includes('n')
+  const last=draft
+  handle.setPointerCapture(e.pointerId)
+  handle.onpointermove=ev=>{
+   if(!live||live!==current)return
+   const u=(ev.clientX-e.clientX)/z,v=(ev.clientY-e.clientY)/z
+   const dx=u*Math.cos(angle)+v*Math.sin(angle),dy=v*Math.cos(angle)-u*Math.sin(angle)
+   const {x,y,w,h}=start,W=paper.offsetWidth,H=paper.offsetHeight
+   if(move){
+    const left=S(x+dx,0,Math.max(0,W-w)),top=S(y+dy,0,Math.max(0,H-h))
+    if(r.resizeScan)update('resizeScan',{...start,x:left,y:top})
+    else if(r.x!=null&&!r.scan){
+     update('x',left);update('baseline',r.baseline+top-y)
+     if($('left')){$('left').value=Math.round(left);$('base').value=Math.round(r.baseline+top-y)}
+    }else{
+     update('dx',(r.dx||0)+left-x);update('dy',(r.dy||0)+top-y)
+    }
+   }else{
+    const rad=(r.angle||0)*Math.PI/180
+    const du=(west?-1:1)*(dx*Math.cos(rad)+dy*Math.sin(rad))
+    const dv=(north?-1:1)*(dy*Math.cos(rad)-dx*Math.sin(rad))
+    const factor=1+(Math.abs(du)>Math.abs(dv)?du/Math.max(1,w):dv/Math.max(1,h))
+    const next=S(Math.round(size*factor*10)/10,1,300)
+    $('size').value=next;update('size',next)
+    if(r.scan){
+     const ratio=next/size
+     update('resizeScan',{x:x+(west?w*(1-ratio):0),y:y+(north?h*(1-ratio):0),w:w*ratio,h:h*ratio})
+    }else if(r.x!=null){
+     const ratio=next/size
+     update('x',S(x+(west?w*(1-ratio):0),0,W-1))
+     update('baseline',S(y+(north?h*(1-ratio):0)+(r.baseline-y)*ratio,1,H))
+    }
+   }
+  }
+  handle.onpointercancel=()=>{draft=last;inspector();paint()}
+  handle.onpointerup=ev=>{
+   handle.onpointermove=handle.onpointerup=handle.onpointercancel=null
+   if(r.address&&move&&draft!==last){
+    // A worksheet value belongs to an address. Never overwrite another cell.
+    const bounds=current.ring.getBoundingClientRect()
+    const hits=document.elementsFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2)
+    const dest=hits.map(n=>n.closest('td')?.querySelector('[data-item]')?.dataset.item).find(k=>k&&k!==selected)
+    const target=dest&&editRecord(dest)
+    draft=last
+    if(!target||target.readonly||target.text||target.href){
+     info('Drop on an empty cell to move this value.',true);inspector();paint();return
+    }
+    const copy={...target,...current.style(),text:r.text,numeric:r.numeric,href:r.href,angle:r.angle,removed:false}
+    commit({...changes(),[selected]:{text:'',numeric:false,href:''},[dest]:copy})
+    select(dest)
+   }
+  }
  }
  function inlineField(paper){
-  const b=paper.querySelector('[data-item="'+CSS.escape(selected)+'"]')||paper.querySelector('.pdfHit.selected'),r=editRecord(selected)
-  if(!b||!r||!editing())return
-  if(r.readonly)return placeSelectionRing(paper,b)
-  if(b.tagName==='SPAN'){editOfficeRun(b,r);placeSelectionRing(paper,b);return}
-  if(r.scan?.layout&&$('scanDock'))return largeScanField(paper,b,r)
-  const cap=r.scan?null:captureStyles(b,r)
-  const input=document.createElement('textarea')
-  input.id='inlineValue';input.rows=1;input.value=r.text
-  input.setAttribute('aria-label',r.address?'Edit cell '+r.address:'Edit document text')
-  const cs=getComputedStyle(b),rect=b.getBoundingClientRect(),box=paper.getBoundingClientRect()
-  const z=+paper.dataset.zoom||1,{x,y,w:rw,h:rh}=localRect(rect,box,+paper.dataset.angle,z)
-  const exact=!!r.scan||state.kind==='pdf'
-  const left=exact?x:Math.max(1,Math.min(x,paper.offsetWidth-125))
-  const width=Math.min(paper.offsetWidth-left-2,r.address?rw:Math.max(120,rw+12))
-  Object.assign(input.style,{left:left+'px',top:Math.max(1,y-2)+'px',width:width+'px',fontFamily:cs.fontFamily,fontSize:cs.fontSize,fontWeight:cs.fontWeight,fontStyle:cs.fontStyle,lineHeight:cs.lineHeight,textAlign:cs.textAlign,color:cs.color,backgroundColor:getComputedStyle(paper).backgroundColor})
-  if(exact){
-   input.wrap='off'
-   input.classList.add('inPlace')
-   Object.assign(input.style,{width:rw+'px',backgroundColor:'transparent',padding:'0',lineHeight:'1.1',whiteSpace:'pre',overflow:'hidden'})
-  }
-  if(r.address)Object.assign(input.style,{left:x+'px',top:y+'px',width:rw+'px',height:rh+'px',padding:'7px 10px',boxShadow:'none',outline:'none',borderRadius:0,boxSizing:'border-box'})
-  paper.append(input)
-  placeSelectionRing(paper,b)
-  const fit=()=>{
-   if(r.address)return
-   if(exact){
-    const curr=editRecord(selected),w=rw,h=rh
-    const lines=(input.value||'').split('\n')
-    const ctx=document.createElement('canvas').getContext('2d')
-    ctx.font=fontCSS(curr)
-    if(lines.length>1){
-     const lineH=h/lines.length
-     const maxLineW=Math.max(1,...lines.map(l=>ctx.measureText(l).width))
-     const size=Math.min(curr.size||12,lineH/1.1,(curr.size||12)*Math.max(1,w-1)/maxLineW)
-     input.style.fontSize=Math.max(1,size)+'px'
-     input.style.height=h+'px';input.style.lineHeight=lineH+'px';input.style.top=y+'px'
-     return
+  const r=editRecord(selected)
+  if(!r||!editing()||r.readonly||isViewer())return
+  const b=paper.querySelector('[data-item="'+CSS.escape(selected)+'"]')
+  if(!b&&!r.added)return
+  const native=!r.added&&!r.scan&&state.kind!=='pdf'
+  const field=native?b:document.createElement('textarea')
+  const z=+paper.dataset.zoom||1
+  const local=node=>localRect(node.getBoundingClientRect(),paper.getBoundingClientRect(),+paper.dataset.angle,z)
+  const cap=native?captureStyles(b,r):r
+  const scanBox=r.scan&&local(b)
+  const ctx=document.createElement('canvas').getContext('2d')
+  if(native)editOfficeRun(b,r)
+  else{
+   if(b)b.style.visibility='hidden'
+   field.id='inlineValue';field.className='inPlace';field.spellcheck=false
+   field.wrap='off';field.value=r.text;field.ariaLabel='Edit document text'
+   paper.append(field)
+   field.oninput=()=>update('text',field.value,true)
+   field.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||(!e.shiftKey&&!field.value.includes('\n')))){
+     e.preventDefault();e.stopPropagation();finishText()
     }
-    const textWidth=ctx.measureText(input.value).width
-    const size=Math.min(curr.size||12,h/1.1,(curr.size||12)*Math.max(1,w-1)/Math.max(1,textWidth))
-    input.style.fontSize=Math.max(1,size)+'px'
-    input.style.height=h+'px';input.style.lineHeight=h+'px';input.style.top=y+'px'
-    return
-   }
-   input.style.height='auto'
-   const h=Math.min(260,Math.max(30,rh+4,input.scrollHeight+2))
-   input.style.height=h+'px'
-   input.style.top=Math.max(0,Math.min(y-2,paper.offsetHeight-h))+'px'
-  }
-  b.style.visibility='hidden'
-  input.oninput=()=>{
-   if(!draft&&!r.scan)draft={...cap,...(r.emptyCell?r:{}),text:r.text,...changes()[selected]}
-   update('text',input.value,true)
-   if(r.address&&$('numeric').checked&&(!input.value.trim()||!Number.isFinite(+input.value))){
-    $('numeric').checked=false;update('numeric',false,true)
-   }
-   fit()
-  }
-  input.onkeydown=e=>{
-   if(e.key==='Enter'&&!e.isComposing&&(e.ctrlKey||e.metaKey||(!e.shiftKey&&!input.value.includes('\n')))){
-    e.preventDefault();e.stopPropagation();apply()
    }
   }
-  input.onpaste=e=>{
-   const value=e.clipboardData?.getData('text/plain')
-   if(!value||!/[\r\n]/.test(value))return
-   e.preventDefault();input.setRangeText(value.replace(/[\r\n]+/g,' '),input.selectionStart,input.selectionEnd,'end');input.oninput()
+  const ring=document.createElement('div')
+  ring.id='selectionRing'
+  ring.style.setProperty('--unit',1/z+'px')
+  for(const dir of ['nw','ne','se','sw']){
+   const knob=document.createElement('i')
+   knob.dataset.corner=dir;ring.append(knob)
   }
-  input.onfocus=fit
-  fit()
+  ring.onpointerdown=e=>{if(e.target.dataset.corner)dragText(e,e.target.dataset.corner)}
+  paper.append(ring)
+  const style=()=>{
+   const a=editRecord(selected)
+   return {font:a.font||cap.font||'Arial',size:+a.size||cap.size||12,color:a.color||cap.color||'#222222',bold:a.bold??cap.bold,italic:a.italic??cap.italic}
+  }
+  const geometry=()=>{
+   const a=editRecord(selected),f=style()
+   if(native){
+    const t=field.style.transform
+    field.style.transform='none'
+    const box=local(field);field.style.transform=t
+    return {...box,x:box.x+(a.dx||0),y:box.y+(a.dy||0)}
+   }
+   if(a.resizeScan)return a.resizeScan
+   if(scanBox)return {...scanBox,x:scanBox.x+(a.dx||0),y:scanBox.y+(a.dy||0)}
+   ctx.font=fontCSS(f)
+   const lines=a.text.split('\n')
+   const measured=lines.reduce((w,s)=>Math.max(w,ctx.measureText(s).width),0)
+   return {x:a.x,y:a.baseline-f.size*.94,w:Math.max(3,measured*(a.stretch||1)),h:f.size*1.2*lines.length}
+  }
+  function refresh(){
+   const a=editRecord(selected),f=style()
+   const angle='rotate('+(a.angle||0)+'deg)'
+   if(native){
+    if(!a.address&&(a.dx||a.dy||a.angle))field.style.display='inline-block'
+    field.style.transform='translate('+(a.dx||0)+'px,'+(a.dy||0)+'px) '+angle
+   }
+   const {x,y,w,h}=geometry()
+   const pos={left:x+'px',top:y+'px',width:w+'px',height:h+'px',transform:angle}
+   Object.assign(ring.style,pos)
+   if(!native){
+    const lines=(a.text||'').split('\n')
+    ctx.font=fontCSS(f)
+    const layout=a.scan?.layout,first=layout?.lines[0]
+    const sy=layout?h/(layout.height*a.scan.box.h):1
+    const sx=layout?w/(layout.width*a.scan.box.w):1
+    const inset=first?Math.max(0,(first.x-layout.width*a.scan.box.x)*sx):0
+    const lineH=layout&&lines.length>1&&layout.lines.length===lines.length?
+     (layout.lines.at(-1).baseline-first.baseline)*sy/(lines.length-1):h/lines.length
+    const wide=lines.reduce((w,s)=>Math.max(w,ctx.measureText(s).width),1)
+    const stretch=a.scan?Math.min(first?.scale||a.stretch||1,(w-inset)/wide):a.stretch||1
+    const textW=(w-inset)/Math.max(.01,stretch)+2
+    const top=first?y+(first.baseline-a.scan.box.y*layout.height)*sy-lineH/2-.34*f.size:y
+    styleText(field,f)
+    Object.assign(field.style,pos,{width:textW+'px',top:top+'px',height:Math.max(h,lineH*lines.length+1)+'px',lineHeight:lineH+'px',transformOrigin:'center',left:(x+inset+textW*(stretch-1)/2)+'px',transform:angle+' scaleX('+stretch+')'})
+   }
+   formatting.sync(f);formatting.schedule()
+  }
+  if(!r.size&&$('size'))$('size').value=style().size
+  if(!r.font&&$('font')){
+   const font=style().font
+   if(![...$('font').options].some(o=>o.value===font))$('font').add(new Option(font,font))
+   $('font').value=font
+  }
+  live={ring,field,style,geometry,refresh}
+  refresh();formatting.show(ring,style())
  }
  function pictures(s){
   return (s.kind==='docx'?s.data.layout:s.kind==='pptx'?s.data.layouts[s.index].pictures:[]).filter(p=>p.image&&!p.overlay)
@@ -730,8 +893,13 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   const x=box.x*W,y=box.y*H,w=box.w*W,h=box.h*H
   const lineCount=Math.max(1,(text||'').split('\n').length)
   const size=+Math.max(1,Math.min(300,layout?layout.lines[0].size*H/layout.height:(h/lineCount)*1.23)).toFixed(1)
-  const key=index+'.scan.'+slot+'.'+model.items.length
+  const key=index+'.scan.'+slot+'.'+(++regionId)
   const r={key,text,x,y,w,h,size,baseline:layout?layout.lines[0].baseline*H/layout.height:y+h,font:'Arial',color,ops:[],page:index,scan:{slot,box,size,cellId,layout,color}}
+  if(!layout&&text){
+   const ctx=document.createElement('canvas').getContext('2d');ctx.font=fontCSS(r)
+   const natural=Math.max(1,...text.split('\n').map(l=>ctx.measureText(l).width))
+   r.stretch=S(w/natural,.5,1.25)
+  }
   model.items.push(r);model.byKey?.set(key,r)
   return r
  }
@@ -748,7 +916,9 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   const parts=s.kind==='pdf'?[null]:pictures(s)
   if(!parts.length)return
   s.scanning=index
-  const scanner=pageScanner(s.ocr.signal)
+  const language=s.language||'eng'
+  if($('ocrLang')){$('ocrLang').hidden=false;$('ocrLang').value=language}
+  const scanner=pageScanner(s.ocr.signal,language)
   let count=0
   try{
    for(const part of parts){
@@ -759,13 +929,18 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     if(s.reading!==index){
      s.reading=index
      updateScanUI(s)
-     info('Finding English text on this device…')
+     info('Finding text on this device…')
     }
     const words=await scanner.read(source,displayWidth)
     // Finish a scan against its own model even if the scroll position
     // changed while the worker was reading it.
     if(s!==state||(!pdf&&index!==s.index))return
     const slot=part?.slot??-1
+    if(s.restartScan)return
+    // A rescan only replaces untouched automatic regions.
+    if(!words.length)continue
+    model.items=model.items.filter(r=>!(r.auto&&r.page===index&&r.scan.slot===slot&&!s.history.some(h=>h[r.key])&&selected!==r.key))
+    model.byKey=null
     const rows=pdf?model.items.slice():pageRows(s)
     for(const {box,text,color,cellId,layout} of words){
      const cx=box.x+box.w/2,cy=box.y+box.h/2
@@ -774,7 +949,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
       const b=r.scan.box
       return r.scan.slot===slot&&cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h
      }))continue
-     rows.push(addRegion(s,slot,box,text,color,cellId,layout,model,index));count++
+     rows.push(addRegion(s,slot,box,text,color,cellId,layout,model,index));rows.at(-1).auto=true;count++
     }
    }
    s.scanned.add(index)
@@ -788,12 +963,12 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    if(count&&!draft&&!selected&&s===state&&index===s.index)await paint()
    if(s!==state||index!==s.index)return
    info(count||pageRows(s).length?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select area and drag around the words in your picture.')
-  }catch(e){if(s===state&&index===s.index)info('Scan unavailable. Use Select area to mark text manually.',true)}
+  }catch(e){if(s===state&&!s.restartScan&&index===s.index)info('Scan unavailable. Choose another OCR language or try again. Use Select area to mark text manually.',true)}
   finally{
    scanner.close()
    s.reading=null
    s.scanning=null
-   if(s===state){updateScanUI(s);if(s.index!==index)scanPage()}
+   if(s===state){updateScanUI(s);if(s.restartScan||s.index!==index){s.restartScan=false;scanPage()}}
   }
  }
  function scanPicture(s,part){
@@ -809,7 +984,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }
   const edits=Object.values(changes()).filter(r=>r.scan&&r.scan.slot===part.slot&&r.page===s.index)
   const active=selected&&editRecord(selected)
-  if(active?.scan?.slot===part.slot&&!active.scan.layout){
+  if(active?.scan?.slot===part.slot){
    const others=edits.filter(e=>e.key!==selected)
    wrap.append(renderPicture(original,[...others,{...active,removed:true}]))
   }else wrap.append(edits.length?renderPicture(original,edits):original)
@@ -863,7 +1038,8 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }else if(s.kind==='xlsx'){
    const rows=new Map(),cols=new Map()
    function index(col){return [...col].reduce((v,l)=>v*26+l.charCodeAt(0)-64,0)}
-   for(const r of s.data.items){
+   const extra=Object.values(changes()).filter(r=>r.emptyCell&&r.key===(s.index?s.index+'.':'')+r.address&&r.text)
+   for(const r of [...s.data.items,...extra]){
     const [,c,n]=r.address.match(/^([A-Z]+)(\d+)$/)
     if(!rows.has(n))rows.set(n,{})
     rows.get(n)[c]=r;cols.set(c,index(c))
@@ -948,6 +1124,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   const scale=s.zoom*(sheet?1:Math.min(2.4,(box.clientWidth-(window.innerWidth<650?26:65))/(angle%180?H:W),ppt?(box.clientHeight-72)/(angle%180?W:H):Infinity))
   const az=Math.max(.12,scale)
   const redraw=()=>{
+   live=null;formatting.hide()
    $('scanDock')?.replaceChildren()
    paper.replaceChildren();paper.className='page-'+s.kind+(s.showText&&(editing()||mode==='region')?' showText':'');paper.removeAttribute('style')
    Object.assign(paper.style,{width:sheet?'max-content':W+'px',minHeight:sheet?'0':H+'px',zoom:az})
@@ -963,11 +1140,11 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    const w=paper.offsetWidth,h=paper.offsetHeight
    if(!w||!h||w*h>16000000||Math.max(w,h)>16000){info('Document too large for annotations.',true);return}
    const c=document.createElement('canvas');c.className='overlay';c.width=w;c.height=h;paper.append(c)
-   const marks=Object.values(changes()).filter(m=>m.added&&m.page===s.index)
+   const marks=Object.values(changes()).filter(m=>m.added&&m.page===s.index&&m.key!==selected)
    bind(c,w,h,marks,()=>c.getContext('2d').clearRect(0,0,w,h));drawMarks(c.getContext('2d'),marks);return
   }
   try{
-   const inline=selected&&editing()&&!editRecord(selected)?.added
+   const inline=selected&&editing()
    const values=inline?{...changes(),[selected]:{...editRecord(selected),removed:true}}:draft?{...changes(),[selected]:draft}:changes()
    const page=s.pages.peek(s.index,values)||await s.pages.get(s.index,values)
    if(s!==state||v!==viewToken)return
@@ -976,10 +1153,10 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    const bg=s.cache.base
    const c=document.createElement('canvas');c.width=bg.width;c.height=bg.height;paper.append(c)
    const g=c.getContext('2d');g.drawImage(bg,0,0);g.scale(c.width/W,c.height/H)
-   const marks=activeMarks(model,values).map(m=>{
+   const marks=activeMarks(model,values).filter(m=>!inline||m.key!==selected).map(m=>{
     if(m.kind!=='text')return m
     g.font=fontCSS(m)
-    return {...m,w:g.measureText(m.text).width}
+    return {...m,w:m.w||g.measureText(m.text).width}
    })
    drawMarks(g,marks)
    const thumb=$('mini'+s.index)
@@ -1002,6 +1179,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
      const bounds=hitBounds(a,r)
      if(r.scan?.cellId!=null)b.dataset.cell=r.scan.cellId
      Object.assign(b.style,{left:bounds.x+'px',top:bounds.y+'px',width:bounds.w+'px',height:bounds.h+'px'})
+     if(a.angle)b.style.transform="rotate("+a.angle+"deg)"
      if(mode==='region'){b.style.pointerEvents='none';b.classList.add('recognized');b.tabIndex=-1}
      b.onclick=()=>select(a.key)
      paper.append(b)
@@ -1103,6 +1281,11 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     Object.assign(b.style,{left:x+(w-width)/2+'px',top:y+(h-height)/2+'px',width:width+'px',height:height+'px',transform:'rotate('+(value.angle||0)+'deg)'})
    }
    place(m);paper.append(b)
+   if(m.kind==='text'){
+    b.dataset.mark=m.key
+    b.onclick=()=>select(m.key)
+    return
+   }
    if(picked===m.key)actions(m,b)
    function activate(){
     if(!apply(false))return false
@@ -1212,7 +1395,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     info('Reading the selected area…')
     s.regions++;updateScanUI(s)
     try{
-     const words=await detectWords(crop,s.ocr.signal,true)
+     const words=await detectWords(crop,s.ocr.signal,true,0,null,s.language)
      text=words.map(r=>r.text).join(' ');ink=words[0]?.color
     }catch{/* Manual typing remains available if OCR fails. */}
     finally{s.regions--;updateScanUI(s)}
@@ -1223,7 +1406,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   function pdfItems(){
    return s.data.items.filter(t=>!changes()[t.key]?.removed).map(t=>{
     const r={...t,...changes()[t.key]}
-    if(changes()[t.key]&&!r.scan){g.font=fontCSS(r);r.w=Math.min(t.w,g.measureText(r.text).width)}
+    if(changes()[t.key]&&!r.scan){g.font=fontCSS(r);r.w=g.measureText(r.text).width*(r.stretch||1)}
     return r
    })
   }
@@ -1273,8 +1456,9 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    const [x,y]=pos(e),id=s.index+'.add.'+(++revision)
    if(mode==='add'){
     if(!apply(false))return
-    selected=picked=id;draft={key:id,added:true,kind:'text',page:s.index,text:'New text',x,baseline:Math.max(1,y),font:'Arial',color:'#1b2539',size:16}
-    toolbar();inspector();paint();$('content').focus();$('content').select();return
+    selected=id;picked=null;mode='edit';details=false
+    draft={key:id,added:true,kind:'text',page:s.index,text:'',x,baseline:Math.max(1,y),font:'Arial',color:'#1b2539',size:16,W,H}
+    toolbar();inspector();paint().then(()=>$('inlineValue')?.focus());return
    }
    c.setPointerCapture(e.pointerId)
    if(mode==='blank'&&s.kind==='pdf'){
@@ -1371,7 +1555,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=be32158271a9')
+   const {preparePrint}=await import('./print.js?v=d215b0430918')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}
@@ -1426,7 +1610,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   if(e.key==='Escape'){selected=null;draft=null;setMode('select')}
  },{signal:controller.signal})
  let resizeTimer
- window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state&&!document.activeElement?.isContentEditable&&document.activeElement?.id!=='inlineValue'&&!document.querySelector('dialog[open]'))paint()},140)},{signal:controller.signal})
+ window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state&&!live&&!document.activeElement?.isContentEditable&&document.activeElement?.id!=='inlineValue'&&!document.querySelector('dialog[open]'))paint()},140)},{signal:controller.signal})
  window.addEventListener('beforeunload',e=>{if(state&&(draft||changes()!==saved)){e.preventDefault();e.returnValue=''}},{signal:controller.signal})
  handlers.close=close
  handlers.load=load

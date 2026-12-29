@@ -72,11 +72,12 @@ export function previewLayer(item,angle,values,activeMarks,drawMarks){
   hit.title=a.text||'Edit empty text'
   const box=hitBounds(a,r)
   Object.assign(hit.style,{left:box.x*100/w+'%',top:box.y*100/h+'%',width:box.w*100/w+'%',height:box.h*100/h+'%'})
+  if(a.angle)hit.style.transform="rotate("+a.angle+"deg)"
   layer.append(hit)
  }
  return layer
 }
 
 export function hitBounds(a,r){
- return {x:a.x,y:a.baseline-(r.scan?r.h:a.size*.94),w:Math.max(2,r.w),h:r.scan?r.h:a.size*1.2}
+ return {x:a.x,y:a.baseline-(r.scan?r.h:a.size*.94),w:Math.max(2,a.w||r.w),h:r.scan?r.h:a.size*1.2*(a.text?.split('\n').length||1)}
 }

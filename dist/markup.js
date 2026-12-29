@@ -1,7 +1,7 @@
 // Geometry uses document units. Only the on-screen handles use CSS pixels.
 export function bounds(m){
  const x=m.x,y=m.baseline!=null?m.baseline-m.size*.94:m.y
- return {x,y,w:m.w||0,h:m.baseline!=null?m.size*1.2:m.h||0}
+ return {x,y,w:m.w||0,h:m.baseline!=null?m.size*1.2*(m.text?.split('\n').length||1):m.h||0}
 }
 export function contains(m,x,y,pad=0){
  const b=bounds(m),a=(m.angle||0)*Math.PI/180
