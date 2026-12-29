@@ -237,12 +237,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=eefcf9eb2ac7',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=1b388ebda688',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=eefcf9eb2ac7')
+   const {workshop}=await import('./workshop.js?v=1b388ebda688')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -444,7 +444,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=b4c2bcd5a79c')
+ const {browserJob}=await import('./engine.js?v=f64702fa8966')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }

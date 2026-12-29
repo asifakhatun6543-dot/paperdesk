@@ -1202,6 +1202,7 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
   g.drawImage(source,0,0,c.width,c.height)
   return words.map(t=>({
    text:t.text,box:{x:t.x/c.width,y:t.y/c.height,w:t.w/c.width,h:t.h/c.height},
+   cellId:t._bounds?[t._bounds.cl,t._bounds.ct,t._bounds.cr,t._bounds.cb].join('-'):undefined,
    color:safeInk(g.getImageData(t.x,t.y,t.w,t.h).data)
   }))
  }finally{if(!shared){signal?.removeEventListener('abort',stop);stop()}}

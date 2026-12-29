@@ -5,8 +5,8 @@ import {cropPanel,finishPanel} from './editor-panels.js?v=0349c7225b44'
 
 const waitMessage='<strong>Working on it…</strong><small>Please wait</small>'
 
-// Unlike the modal used for Done, navigation must leave scrolling, focus and
-// text selection alone. Keep overlapping jobs in a single status popup.
+// Only long-running document actions should interrupt the canvas. Scrolling,
+// navigation, opening a panel and background OCR never start this timer.
 export function editorProgress(root){
  const jobs=new Set()
  const overlay=document.createElement('div')
@@ -14,32 +14,28 @@ export function editorProgress(root){
  overlay.setAttribute('role','status')
  overlay.setAttribute('aria-atomic','true')
  overlay.innerHTML='<div class="editorDesk waitDesk">'+waitMessage+'</div>'
- let timer,until=0
- function mount(){
-  if(jobs.size&&!overlay.isConnected)root.append(overlay)
- }
+ let timer
  function reset(){
   clearTimeout(timer);jobs.clear();overlay.remove()
  }
  function start(){
-  clearTimeout(timer)
+  const canvas=root.querySelector('.canvasFrame')
+  if(!canvas)return ()=>{}
   const job=Symbol()
-  jobs.add(job);mount()
-  // Keep a fast transition legible without delaying the operation itself.
-  until=performance.now()+320
-  return ()=>{
-   if(!jobs.delete(job)||jobs.size)return
-   timer=setTimeout(()=>overlay.remove(),Math.max(0,until-performance.now()))
-  }
+  jobs.add(job)
+  if(jobs.size===1)timer=setTimeout(()=>{
+   if(jobs.size&&canvas.isConnected)canvas.append(overlay)
+  },300)
+  return ()=>{if(jobs.delete(job)&&!jobs.size)reset()}
  }
  async function run(work){
   const finish=start()
   try{return await work()}finally{finish()}
  }
- return {start,run,mount,reset}
+ return {start,run,reset}
 }
 
-export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
+export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,select,changes,makePreview,apply,open,currentFile,turn,rotateFile,rotate,replaceFile,scale,save,exported,printDocument,readPDF,render,browserJob,printSheets}){
  const $=id=>root.querySelector('#'+id),surface=$('surface'),paper=$('paper')
  let rail=root.querySelector('.rail')
  const controller=new AbortController(),{signal}=controller,alive=()=>!signal.aborted
@@ -89,20 +85,19 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   const d=busy()
   try{return await work()}finally{if(d.open)d.close()}
  }
- async function task(fn,output){
+ async function task(fn,output,confirm=false){
   if(!alive()||s.busy||!apply())return
-  const d=busy()
+  const d=confirm?busy():null
   s.busy=true
   try{
-   // Paint a feedback frame even when serialization runs on the main thread.
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   if(d)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
    if(!alive())return
-   const result=await fn()
+   const result=await (confirm||output?fn():progress.run(fn))
    if(!alive())return
-   d.close();s.busy=false
+   d?.close();s.busy=false
    if(output)await output(result)
   }catch(e){if(alive())warn(e.message||'Could not process the document.')}
-  finally{s.busy=false;if(d.open)d.close()}
+  finally{s.busy=false;if(d?.open)d.close()}
  }
  async function asPdf(file,sheets=[]){
   return rotateFile(file,await convertPdf(file,sheets),sheets)
@@ -167,7 +162,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   setTimeout(()=>URL.revokeObjectURL(url),30000)
   if(native){s.exportSize=file.size;save()}else exported()
  }
- done.onclick=()=>task(currentFile,file=>finishPanel({dialog,withWait,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}))
+ done.onclick=()=>task(currentFile,file=>finishPanel({dialog,withWait,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}),true)
  const fileButton=$('switch'),originalOpen=fileButton.onclick
  const upload=make('input','uploadInput')
  upload.type='file';upload.accept='.'+s.kind;upload.hidden=true;root.append(upload)
@@ -196,7 +191,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   if(!alive()||s.busy)return
   if(id==='merge'&&!data)return input.click()
   if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
-  if(id==='rotate')return progress.run(()=>rotate({[index]:90}))
+  if(id==='rotate')return rotate({[index]:90})
   if(id==='arrange')return task(currentFile,source=>organize({dialog,ic,esc,source,asPdf,replaceFile,readPDF,render,download,active:index,s,alive,rotate,turn,nativeOrder:officeOrder(source,s.kind)}))
   if(s.kind!=='pdf'){
    if(id==='crop')return task(async()=>{
@@ -217,7 +212,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   if(id==='crop'){
    if(index!==s.index)await move(index)
    if(s.index!==index||!apply())return
-   await progress.run(()=>paint())
+   await paint()
    if(!alive())return
    const angle=+paper.dataset.angle,preview=turnedCanvas(paper.querySelector('canvas'),angle)
    const data=angle%180?{w:s.data.h,h:s.data.w}:s.data
@@ -289,8 +284,8 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   root.dataset.pages=value?'open':'closed'
   pages.classList.toggle('active',value)
   pages.setAttribute('aria-pressed',String(value))
-  if(value)progress.run(()=>Promise.all([paint(),s.kind==='pdf'?null:officeThumbs()]))
-  else paint()
+  paint()
+  if(value&&s.kind!=='pdf')officeThumbs()
  }
  const studio=root.querySelector('.studio')
  if(!rail){
@@ -301,13 +296,12 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
  function navigate(index){
   if(index<0||index>=railCount||s.busy)return
   if(s.kind==='docx'){
-   const finish=index!==wordPage?progress.start():null
    wordPage=index
    const slot=surface.querySelector('.pageSlot')
    const breaks=paper.querySelectorAll('.explicitBreak')
    const top=breaks[index-1]?.getBoundingClientRect().top
    surface.scrollTop=index&&top!=null?surface.scrollTop+top-surface.getBoundingClientRect().top-38:(slot?.offsetTop||0)+paper.getBoundingClientRect().height*index/railCount
-   sync();finish?.()
+   sync()
   }else move(index)
   if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
  }
@@ -342,7 +336,7 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
     for(let i=0;i<Math.min(doc.numPages,railCount);i++){
      if(!alive())return
      const width=(await doc.getPage(i+1)).getViewport({scale:1}).width
-     const c=await render(doc,i+1,72*152/width)
+     const c=await render(doc,i+1,72*260/width)
      if(alive())$('mini'+i)?.replaceChildren(c)
     }
    })
@@ -401,45 +395,68 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
    }
   }
  }
- // Only the current page owns editing handles. Other pages are read-only
- // canvases until scrolled into view or activated from the page rail.
+ // Share the same page pixels and model between the active editor and the
+ // surrounding previews. The Pages rail never supplies a canvas to the stack.
  const stack=make('div','deskStack')
  surface.append(stack)
  const slots=[],previews=[],pdf=s.kind==='pdf'
  let current=-1,zoomValue,scrollTimer,ignoreScroll=false
- const pending=new Set()
+ const nearby=new Set(),pending=new Set()
  let rendering=false
+ function display(i,item){
+  const b=previews[i]
+  if(!alive()||b.hidden||i===s.index)return
+  const model=item.model,angle=((model.displayRotation||0)+turn(i))%360
+  const ratio=angle%180?model.h+'/'+model.w:model.w+'/'+model.h
+  slots[i].style.setProperty('--ratio',ratio)
+  b.replaceChildren(makePreview(item,angle))
+  b._snapshot=changes()
+  b._turn=turn(i)
+  b._rows=model.items.length
+ }
+ function refreshPreview(i){
+  const b=previews[i]
+  if(!b||!alive()||b.hidden||i===s.index||!nearby.has(i))return
+  if(b._snapshot===changes()&&b._turn===turn(i)&&b._rows===s.models.get(i)?.items.length)return
+  const item=s.pages.peek(i,changes())
+  if(item)display(i,item)
+  else if(!pending.has(i)){pending.add(i);queueMicrotask(previewQueue)}
+ }
  async function previewQueue(){
   if(rendering||!alive()||!pending.size)return
   rendering=true
   try{
    await readPDF(s.file,async doc=>{
-    for(const b of pending){
-     pending.delete(b)
+    for(const i of pending){
+     pending.delete(i)
      if(!alive())return
-     const token=b._job,i=+b.dataset.preview
-     if(!token||i===s.index||b.hidden||b.dataset.changed)continue
-     const v=(await doc.getPage(i+1)).getViewport({scale:1})
-     const dpi=Math.min(160,72*Math.sqrt(2200000/(v.width*v.height)),72*Math.max(200,b.clientWidth*1.25)/v.width)
-     const canvas=await render(doc,i+1,dpi)
-     if(alive()&&b._job===token&&i!==s.index&&!b.dataset.changed)b.replaceChildren(canvas)
+     if(i===s.index||!nearby.has(i))continue
+     try{
+      const item=await s.pages.get(i,changes(),doc)
+      if(!alive())return
+      if(nearby.has(i)&&i!==s.index){
+       if(s.pages.peek(i,changes())===item)display(i,item)
+       else refreshPreview(i)
+      }
+     }catch{
+      if(alive()&&i!==s.index)previews[i].textContent='Open page '+(i+1)
+     }
     }
    })
   }catch{pending.clear()}finally{rendering=false;if(pending.size)previewQueue()}
  }
  const observer=new IntersectionObserver(entries=>{
+  if(!alive())return
   for(const entry of entries){
-   const b=entry.target,i=+b.dataset.preview
-   if(!entry.isIntersecting){
-    b._job=null;pending.delete(b)
-    if(b.firstChild?.width>180)thumbnail(i,true)
-    continue
+   const i=+entry.target.dataset.pageIndex,b=previews[i]
+   if(entry.isIntersecting){
+    nearby.add(i);refreshPreview(i)
+   }else{
+    nearby.delete(i);pending.delete(i)
+    b.replaceChildren();b._snapshot=null
    }
-   if(b.hidden||i===s.index||b._job||!pdf||b.dataset.changed)continue
-   b._job={};pending.add(b)
   }
-  previewQueue()
- },{root:surface,rootMargin:'220px 0px'})
+ },{root:surface,rootMargin:'760px 0px'})
  function makePage(i){
   const slot=document.createElement('div')
   slot.className='pageSlot'
@@ -455,43 +472,43 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
    const preview=document.createElement('button')
    preview.className='deskPreview';preview.dataset.preview=i
    preview.setAttribute('aria-label','Edit page '+(i+1))
-   preview.onclick=()=>activate(i)
+   preview.onclick=async e=>{
+    const key=e.target.closest('[data-preview-key]')?.dataset.previewKey
+    await activate(i)
+    if(key&&alive()&&s.index===i&&s.data.items.some(r=>r.key===key))await select(key)
+   }
    slot.append(preview);previews[i]=preview
    thumbnail(i)
-   observer.observe(preview)
+   // Slots remain measurable while their preview is hidden by the live
+   // editor. A long jump must evict the old page even without scrolling.
+   slot.dataset.pageIndex=i
+   observer.observe(slot)
   }
  }
- function thumbnail(i,force=false){
+ function thumbnail(i){
   const b=previews[i],mini=$('mini'+i)
-  let c=mini?.querySelector('canvas')
+  const c=mini?.querySelector('canvas')
   if(!b||!c)return
   const delta=(turn(i)-Number(mini.dataset.turn||0)+360)%360
   if(delta){
-   c=turnedCanvas(c,delta,165);mini.replaceChildren(c)
-   mini.dataset.turn=String(turn(i));b.dataset.changed='1'
+   mini.replaceChildren(turnedCanvas(c,delta,260))
+   mini.dataset.turn=String(turn(i))
   }
-  if(i!==s.index){
-   // Late thumbnail measurements above the viewport must not move the
-   // active page, especially in files mixing landscape and portrait pages.
-   const visible=slots[current]
-   const before=i<current?visible.getBoundingClientRect().top:0
-   const width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(s.pageSizes?.[i]?.[turn(i)%180?'height':'width']||Infinity)*2.4)*s.zoom
-   slots[i].style.width=width+'px'
-   slots[i].style.setProperty('--ratio',c.width+'/'+c.height)
-   if(i<current)surface.scrollTop+=visible.getBoundingClientRect().top-before
-  }
-  if(mini.dataset.fresh)b.dataset.changed='1'
-  if(!force&&!b.dataset.changed&&b.firstChild?.width>180)return
-  const copy=document.createElement('canvas')
-  copy.width=c.width;copy.height=c.height;copy.getContext('2d').drawImage(c,0,0)
-  b.replaceChildren(copy)
+  if(i===s.index)return
+  const visible=slots[current]
+  const before=i<current?visible.getBoundingClientRect().top:0
+  const size=s.pageSizes?.[i],w=size?.[turn(i)%180?'height':'width'],h=size?.[turn(i)%180?'width':'height']
+  slots[i].style.width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(w||Infinity)*2.4)*s.zoom+'px'
+  if(w&&h)slots[i].style.setProperty('--ratio',w+'/'+h)
+  if(i<current)surface.scrollTop+=visible.getBoundingClientRect().top-before
+  if(nearby.has(i))refreshPreview(i)
  }
  if(pdf)for(let i=0;i<s.count;i++)makePage(i)
  else makePage(s.index)
  let anchor
  async function activate(i){
   if(i===s.index||!alive()||s.busy||anchor||document.querySelector('dialog[open]'))return
-  anchor={index:i,offset:slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top}
+  anchor={index:i}
   try{await move(i)}finally{anchor=null}
  }
  const face=make('div','pageFace'),viewport=make('div','turnViewport')
@@ -506,9 +523,16 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
  function layout(az,w,h,reset){
   const i=s.index
   if(!pdf&&!slots[i]){stack.replaceChildren();slots.length=0;makePage(i)}
+  if(anchor?.index===i)anchor.top=slots[i].getBoundingClientRect().top
   if(current!==i){
-   if(previews[current])previews[current].hidden=false
-   if(previews[i])previews[i].hidden=true
+   if(previews[current]){
+    previews[current].hidden=false
+   }
+   if(previews[i]){
+    previews[i].hidden=true
+    previews[i].replaceChildren();previews[i]._snapshot=null
+    pending.delete(i)
+   }
    slots[i].append(viewport)
    current=i
   }
@@ -518,10 +542,11 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
    for(let j=0;j<slots.length;j++){
     if(j===i)continue
     const mini=$('mini'+j)
-    if(mini&&Number(mini.dataset.turn||0)!==turn(j))thumbnail(j,true)
+    if(mini&&Number(mini.dataset.turn||0)!==turn(j))thumbnail(j)
     const measure=s.pageSizes?.[j]
     slots[j].style.width=Math.min(surface.clientWidth-(innerWidth<650?26:65),(measure?.[turn(j)%180?'height':'width']||Infinity)*2.4)*s.zoom+'px'
    }
+   for(const j of nearby)refreshPreview(j)
    if(!reset&&zoomValue===s.zoom)surface.scrollTop+=slots[i].getBoundingClientRect().top-before
    slots[i].style.setProperty('--ratio',+paper.dataset.angle%180?h+'/'+w:w+'/'+h)
   }
@@ -529,14 +554,17 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   if(s.kind==='xlsx')slots[i].style.minWidth=Math.max(300,surface.clientWidth-(innerWidth<650?26:65))+'px'
   if(reset||zoomValue!==s.zoom){
    ignoreScroll=true
-   surface.scrollTop+=slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top-(anchor?.index===i?anchor.offset:0)
+   if(anchor?.index!==i){
+    surface.scrollTop+=slots[i].getBoundingClientRect().top-surface.getBoundingClientRect().top
+    if(reset)surface.scrollLeft=0
+   }else surface.scrollTop+=slots[i].getBoundingClientRect().top-anchor.top
    zoomValue=s.zoom
    requestAnimationFrame(()=>ignoreScroll=false)
   }
  }
  // Only react to actual canvas movement. A single gesture can deliver many
  // wheel/touch events, and layout and focus changes can scroll the same box.
- let userScrollUntil=0,scrollEnd,finishScroll
+ let userScrollUntil=0,scrollEnd,scrolling=false
  function intent(){userScrollUntil=performance.now()+400}
  for(const event of ['wheel','touchmove'])surface.addEventListener(event,intent,{signal,passive:true})
  surface.addEventListener('keydown',e=>{
@@ -553,11 +581,11 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
     :Math.floor((y-page.top)/Math.max(1,page.height)*railCount)
    wordPage=Math.max(0,Math.min(railCount-1,next));sync()
   }
-  finishScroll?.();finishScroll=null
+  scrolling=false
  }
  surface.addEventListener('scroll',()=>{
-  if(!ignoreScroll&&!s.busy&&(finishScroll||performance.now()<userScrollUntil)){
-   finishScroll??=progress.start()
+  if(!ignoreScroll&&!s.busy&&(scrolling||performance.now()<userScrollUntil)){
+   scrolling=true
    clearTimeout(scrollEnd);scrollEnd=setTimeout(settled,180)
   }
   if(!pdf)return
@@ -570,15 +598,15 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
    const active=slots[current]?.getBoundingClientRect()
    if(active&&active.top>=rect.top-1&&active.bottom<=rect.bottom+1)return
    // At the end of a swipe a short last page may never reach the 40% line.
-   const bottom=finishScroll&&surface.scrollTop+surface.clientHeight>=surface.scrollHeight-1
+   const bottom=scrolling&&surface.scrollTop+surface.clientHeight>=surface.scrollHeight-1
    const i=bottom?slots.length-1:slots.findIndex(el=>{const r=el.getBoundingClientRect();return r.top<=y&&r.bottom>=y})
    if(i>=0&&i!==s.index&&!paper.querySelector('#inlineValue,#selectionRing')&&!$('scanDock')?.children.length)activate(i)
   },150)
  },{signal})
  function dispose(){
-  controller.abort();observer.disconnect();resizeFace.disconnect()
+  controller.abort();observer.disconnect();resizeFace.disconnect();pending.clear();nearby.clear()
   clearTimeout(scrollTimer);clearTimeout(warningTimer);dismiss()
-  clearTimeout(scrollEnd);finishScroll?.()
+  clearTimeout(scrollEnd)
   for(const d of root.querySelectorAll('dialog.editorDesk'))d.remove()
   root.classList.remove('wideEdit','showPages')
   fileButton.onclick=originalOpen;fileButton.removeAttribute('aria-expanded')
@@ -590,5 +618,5 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,apply
   for(const n of nodes)n.remove()
  }
  if(root.classList.contains('showPages')&&s.kind!=='pdf')queueMicrotask(officeThumbs)
- return {layout,orient,asPdf,thumbnail,sync,warn,dispose,minZoom:.1}
+ return {layout,orient,asPdf,thumbnail,refreshPreview,sync,warn,dispose,minZoom:.1}
 }

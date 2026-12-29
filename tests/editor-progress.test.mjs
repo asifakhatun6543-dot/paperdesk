@@ -7,22 +7,41 @@ function fixture(t){
  t.after(()=>{if(original)globalThis.document=original;else delete globalThis.document})
  const card={isConnected:false,setAttribute(){},remove(){this.isConnected=false}}
  globalThis.document={createElement:()=>card}
- const root={append(el){assert.equal(el.isConnected,false);el.isConnected=true}}
- return {progress:editorProgress(root),card}
+ const frame={isConnected:true,append(el){assert.equal(el.isConnected,false);el.isConnected=true}}
+ const root={querySelector(selector){
+  assert.equal(selector,'.canvasFrame')
+  return frame.isConnected?frame:null
+ }}
+ return {progress:editorProgress(root),card,frame}
 }
-const settle=()=>new Promise(resolve=>setTimeout(resolve,380))
+const settle=()=>new Promise(resolve=>setTimeout(resolve,340))
 
-test('A slow page and overlapping navigation keep one status until both finish',async t=>{
- const {progress,card}=fixture(t)
+test('No status on the file picker, after leaving the workspace, or for fast operations',async t=>{
+ const {progress,card,frame}=fixture(t)
+ frame.isConnected=false
+ const outside=progress.start()
+ frame.isConnected=true
+ await progress.run(async()=>{})
+ await settle()
  assert.equal(card.isConnected,false)
- const page=progress.start(),scroll=progress.start()
+ outside()
+ const close=progress.start()
+ frame.isConnected=false
+ await settle()
+ assert.equal(card.isConnected,false)
+ close()
+})
+
+test('Overlapping long jobs show one status in the canvas and release it promptly',async t=>{
+ const {progress,card}=fixture(t)
+ const first=progress.start(),second=progress.start()
+ assert.equal(card.isConnected,false)
+ await settle()
  assert.ok(card.isConnected)
  assert.match(card.innerHTML,/Working on it…/)
- scroll()
- await settle()
+ first()
  assert.ok(card.isConnected)
- page()
- await settle()
+ second()
  assert.equal(card.isConnected,false)
 })
 
@@ -30,9 +49,9 @@ test('Failed work, reopening another document and late callbacks cannot leave a 
  const {progress,card}=fixture(t)
  const stale=progress.start()
  progress.reset()
- assert.equal(card.isConnected,false)
  const finish=progress.start()
  stale()
+ await settle()
  assert.ok(card.isConnected)
  finish()
  await assert.rejects(progress.run(async()=>{throw Error('unreadable page')}),/unreadable page/)
