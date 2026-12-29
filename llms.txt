@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 627 tools in 22 categories. No account is required to use the tools.
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 628 tools in 22 categories. No account is required to use the tools.
 
 Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
 

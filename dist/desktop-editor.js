@@ -144,11 +144,14 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,selec
  done.onclick=()=>task(currentFile,file=>finishPanel({dialog,withWait,ic,esc,fmt,file,kind:s.kind,asPdf,convert,download,printDocument,action,alive}),true)
  const fileButton=$('switch'),originalOpen=fileButton.onclick
  const upload=make('input','uploadInput')
- upload.type='file';upload.accept='.'+s.kind;upload.hidden=true;root.append(upload)
+ upload.type='file';upload.accept='.'+s.kind+',.png,.jpg,.jpeg,.webp,.bmp,.avif';upload.hidden=true;root.append(upload)
  upload.onchange=async()=>{
   const file=upload.files[0]
   upload.value=''
   if(!file)return
+  if(/\.(png|jpe?g|webp|bmp|avif)$/i.test(file.name)){
+   return task(async()=>{const image=await createImageBitmap(file);image.close()},()=>open(file))
+  }
   if(!file.name.toLowerCase().endsWith('.'+s.kind))return warn('Choose a '+s.kind.toUpperCase()+' document.')
   // Cancelling or choosing an unreadable document must retain the current edit.
   const tool=tools[({pdf:'pdfedit',docx:'docedit',xlsx:'sheetedit',pptx:'pptedit'})[s.kind]]

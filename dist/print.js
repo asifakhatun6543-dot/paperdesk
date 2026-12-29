@@ -1,4 +1,4 @@
-import {browserJob,printSheets,workbookPDF,readPDF,render} from './engine.js?v=5cdd92cad397'
+import {browserJob,printSheets,workbookPDF,readPDF,render} from './engine.js?v=b25574e937f9'
 
 // Build a separate, local document. Editor controls, selection handles and
 // the website's UI never enter the print context.

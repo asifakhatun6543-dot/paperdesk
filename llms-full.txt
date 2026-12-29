@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 627 tools in 22 categories. No account is required to use the tools.
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 628 tools in 22 categories. No account is required to use the tools.
 
 Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
 
@@ -91,6 +91,7 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 - [PDF Brightness & Contrast](https://pdfwithlove.in/tools/pdf-brightness-contrast/): Brighten a dark scan or increase contrast on a faded PDF. Preview the changes and apply them to selected pages. Input: PDF. Adjust light and contrast on scanned pages. Selected pages become images. Keep the original for searchable text.
 - [PDF Border Maker](https://pdfwithlove.in/tools/pdf-border-maker/): Add a printable frame to PDF pages. Set the line color, thickness and distance from the edge before saving. Input: PDF. Draw a frame inside the page without flattening the text. There are 72 points per inch.
 - [Mirror PDF](https://pdfwithlove.in/tools/mirror-pdf/): Flip PDF pages left to right or top to bottom. Check the mirrored preview before saving a copy for transfer printing. Input: PDF. Reflect page contents horizontally or vertically. Selected pages become images. Keep the original for searchable text.
+- [Copy & Extract Signature](https://pdfwithlove.in/tools/extract-signature/): Copy your handwritten signature from a PDF, image, Word, PowerPoint or Excel file and save a transparent PNG. Input: PDF, PNG, JPG, JPEG, WEBP, BMP, AVIF, DOCX, PPTX, XLSX. Select your handwritten signature in a PDF, photo, Word document, slide or spreadsheet. Copy it or save it as a transparent PNG. This extracts visible ink only.
 
 ## [File compression and PDF optimization](https://pdfwithlove.in/tools/category/compression/)
 

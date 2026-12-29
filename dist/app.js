@@ -1,9 +1,10 @@
+import {captureTool} from './capture.js?v=f91f3353b5c2'
 import {chooseAction} from './file-choice.js?v=66347320ae3a'
 import {mountRepair} from './repair.js?v=0ddf97d5013a'
 import {overview,mountWalkthrough} from './overview.js?v=3c14d22e3eec'
 import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
 import {categoryPath} from './categories.js?v=c65050d1437d'
-import {homepage,searchMeta,benefits} from './search-meta.js?v=9d8b6c939381'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=ba8b6dab9162'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -190,10 +191,10 @@ function openAny(file){
 // document engine is only required once a file or sample has been selected.
 function showEntry(root,tool,handlers){
   root.innerHTML=`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div><section class="startdesk"><div class="entry-back"><button type="button" id="leave" title="Back to previous screen" aria-label="Back to previous screen">${ic("back",18)}<span>Back</span></button></div><h1>${esc(tool.title)}</h1>
-  <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file</h2><p>${esc(tool.details)}</p>
+  <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file or image</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
-  <small>or drop here</small><small class="deviceLine">Processed on your device · Free · No login</small>
-  <input type="file" accept=".${tool.editor}" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,catalog,esc)}</section>`
+  <small>or drop here · Images open as PDF</small><small class="deviceLine">Processed on your device · Free · No login</small>
+  <input type="file" accept=".${tool.editor},.png,.jpg,.jpeg,.webp,.bmp,.avif" id="loadfile" hidden></div><div role="status" id="wStatus"></div>${guide(tool,catalog,esc)}</section>`
   mountRating(root)
   $('leave').onclick=()=>handlers.close();translateUI(root)
   root.querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();handlers.close();openTool(b.dataset.open)})
@@ -237,12 +238,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=f4eea06e426d',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=38e760681859',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=f4eea06e426d')
+   const {workshop}=await import('./workshop.js?v=38e760681859')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -254,8 +255,9 @@ function startWorkshop(id,file,sample=false,focusText=null){
   }
  }
 }
-let mediaRequest,scanRequest,scanner,repair
+let mediaRequest,scanRequest,scanner,repair,capture
 function closeScanner(){
+ capture?.dispose();capture=null
  repair?.dispose()
  repair=null
  scanner?.dispose()
@@ -339,6 +341,12 @@ function openTool(id,source){
  if(src){
   $('sample').hidden=!t.samples.length&&!['gif-frames','epub-to-pdf'].includes(id)
   const zone=$('pick');
+  if(id==='extract-signature'||id==='image-viewer'){
+   capture=captureTool(id==='extract-signature',zone,async()=>{
+    await ensureDocuments()
+    return import('./engine.js?v=b25574e937f9')
+   },byId,()=>{resetResult();setStatus()},err)
+  }
   if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
    repair=mountRepair(t.out==='webm',zone,()=>{resetResult();setStatus()},err)
   }
@@ -412,6 +420,7 @@ function inputFiles(set,replace=false,action='input'){
  version++; files=incoming;edits={};editing=null;setStatus();resetResult();
  $('editor').hidden=true;
  if(scanner){scanner.render(files);return}
+ capture?.load(files[0])
  repair?.load(files[0])
  $('filelist').innerHTML=files.map((f,i)=>`<div class="file"><span>${i+1}. ${esc(f.name)}</span><small>${fmt(f.size)}</small>${i>0?`<button class="iconbtn" data-up="${i}" aria-label="Move up">${ic('menu',16)}</button>`:''}<button class="iconbtn" data-remove="${i}" aria-label="Remove file">${ic('close',16)}</button></div>`).join('');
  if(t.pdfKit){
@@ -444,7 +453,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=5cdd92cad397')
+ const {browserJob}=await import('./engine.js?v=b25574e937f9')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }
@@ -510,7 +519,7 @@ async function execute(){
   $('cancelVideo').onclick=()=>controller.abort()
  }
  try{
-  const f=await work('run',opts)
+  const f=capture?await capture.output(opts):await work('run',opts)
   if(!f)return
   if(v!==version||opts.signal?.aborted)return;
   const ext=f.name.split('.').pop();
@@ -614,7 +623,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=ed8c01aa6e01');
+ const res=await fetch('./catalog.json?v=a0a4d871f4c9');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  categoryCounts=groups.map(g=>catalog.filter(t=>t.group===g).length)

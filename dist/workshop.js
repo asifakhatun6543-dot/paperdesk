@@ -1,13 +1,13 @@
-import {graphicPicker} from './object-select.js?v=1fd745215af5'
+import {graphicPicker} from './object-select.js?v=3b7b3ad855e0'
 import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
 import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=6f653324028a'
 import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=ffaa8113bd3c'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor,editorProgress} from './desktop-editor.js?v=bb8461a4d6cd'
-import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=12e6950d8413'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=f9d4e9bfb8a9'
+import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=9320a4b321c9'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=5cdd92cad397'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=b25574e937f9'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -19,6 +19,8 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  let state=null,revision=0,seq=0,saved=null,draft=null,selected=null,mode='select',picked=null,dateInk=null,color='#262626',viewToken=0,exportUrl=null,searchQuery='',searchOpen=false
  const isViewer=()=>['pdfview','docxview','pptview','xlsxview'].includes(tool.id)
  const editorMap={pdf:'pdfedit',docx:'docedit',pptx:'pptedit',xlsx:'sheetedit'}
+ // Viewer routes share their document format's decoder and writer.
+ const documentTool=()=>tools[editorMap[tool.editor]]||tool
  const glyph={
   object:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M8 8h8v8H8z',
   region:'M4 4l6 16 2-7 7-2zM13 14l6 6',
@@ -44,7 +46,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  const mainBar=()=>`<div class="bar"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span><i></i><div class="filename" title="${esc(state.file.name)}"><span>${esc(state.file.name)}</span><small id="fileStatus">${fmt(state.file.size)}</small></div><div class="grow"></div>${printButton}${btn('switch','folder','Open','Open another file')+(isViewer()?btn('openEditor','edit','Edit','Open in editor'):'')+btn('export','download','Download',isViewer()?'Download file':'Download edited file')}</div>`
  const backButton=()=>btn('leave','back','Back','Back to previous screen')
  function requestExit(next,back=false){
-  if(!isViewer()&&state&&(back||draft||saved!==changes()))editorDialog(root,'leave',next)
+  if(state&&(!isViewer()&&back||draft||saved!==changes()))editorDialog(root,'leave',next)
   else next()
  }
  const editing=()=>mode==='select'||mode==='edit'
@@ -83,10 +85,16 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     f=new File([await res.blob()],path)
    }
    if(v!==seq)return
-   const kind=f.name.split('.').pop().toLowerCase()
+   let kind=f.name.split('.').pop().toLowerCase()
+   if(['png','jpg','jpeg','webp','bmp','avif'].includes(kind)){
+    const result=await browserJob(tools.imgpdf,[f])
+    if(v!==seq)return
+    f=new File([result],f.name.replace(/\.[^.]+$/,'.pdf'),{type:'application/pdf'})
+    kind='pdf';tool=tools[isViewer()?'pdfview':'pdfedit']
+   }
    if(kind!==tool.editor)throw Error("Choose a "+tool.editor.toUpperCase()+" file for this "+(isViewer()?"viewer":"editor")+".")
    if(!f.size)throw Error('Choose a nonempty PDF, DOCX, PPTX or XLSX.')
-   const data=await browserJob(tool,[f],{page:0,viewer:isViewer()},'inspect')
+   const data=await browserJob(documentTool(),[f],{page:0,viewer:isViewer()},'inspect')
    if(v!==seq)return
    saved={}
    state={showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
@@ -106,6 +114,26 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    if(focus&&v===seq&&state?.index===focus.page&&currentItem(focus.key))await select(focus.key)
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
+ async function openEditor(){
+  const s=state
+  if(!s||s.busy)return
+  s.busy=true
+  try{
+   // The read-only model lacks image placements and edit-time rotation.
+   if(s.kind==='pdf'){
+    const index=s.index
+    const data=await readPDF(s.file,d=>pageModel(d,index,true))
+    if(s!==state||index!==s.index)return
+    s.ocr.abort();s.ocr=new AbortController();s.scanning=null;s.reading=null
+    s.models=new Map([[index,data]]);s.data=data;s.scanned.clear()
+   }
+   tool=tools[editorMap[s.kind]]
+   snapshots.get(changes()).tool=tool
+   searchQuery='';selected=null;mode='select';picked=null
+   board();await paint(true);thumbnails(s);scanPage()
+  }catch(e){if(s===state)info(e.message,true)}
+  finally{s.busy=false}
+ }
  function board(){
   desktop?.dispose();desktop=null
   if(state.kind==='pdf')state.pages=pageCache(state,{readPDF,pageModel,pdfSurface},!isViewer())
@@ -114,6 +142,9 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   ${backButton()}<i></i>
   ${viewer?`
   ${sheet?'<select id="sheetList" aria-label="Worksheet">'+state.data.sheetNames.map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'</select><i></i>':''}
+  <button type="button" data-mode="pen" title="Draw on a copy">${toolIcon('pen')}Draw</button>
+  <input type="color" id="ink" aria-label="Drawing color" value="${color}">
+  ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
   <button type="button" id="copyViewText" title="Copy visible text">${ic('list',17)}Copy text</button>
   `:`
   ${btn('undo','undo','','Undo')}${btn('redo','redo','','Redo')}<i></i>
@@ -154,7 +185,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    if(selected&&editing()&&!e.target.closest('.piece,.pdfHit,[data-edit-key],#selectionRing,.inPlace,td,.pageStrip,.markTarget,.deskPreview'))finishText()
   })
   $('leave').onclick=()=>requestExit(close,true);$('switch').onclick=()=>requestExit(()=>choose())
-  if($('openEditor'))$('openEditor').onclick=()=>{tool=tools[editorMap[state.kind]];snapshots.get(changes()).tool=tool;searchQuery='';selected=null;board();paint(true).then(scanPage);thumbnails(state)}
+  if($('openEditor'))$('openEditor').onclick=openEditor
   $('printDocument').onclick=printDocument
   $('export').onclick=download
   $('zoomout').onclick=()=>zoom(-.15);$('zoomin').onclick=()=>zoom(.15);$('zoom').onclick=$('fit').onclick=()=>zoom(0)
@@ -199,6 +230,20 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }
   syncFindCount()
   if(viewer){
+   $('undo').onclick=()=>travel(-1);$('redo').onclick=()=>travel(1)
+   $('ink').oninput=e=>color=e.target.value
+   root.querySelector('button[data-mode="pen"]').onclick=async()=>{
+    if(mode!=='pen'&&state.kind==='docx'&&$('paper').offsetHeight>840){
+     try{
+      const s=state,file=await browserJob(tools.docx2pdf,[await currentFile()])
+      if(state!==s)return
+      const pdf=new File([file],s.file.name.replace(/\.docx$/i,'.pdf'),{type:'application/pdf'})
+      choose('pdfview',false);await load(pdf)
+      if(!state)return
+     }catch(e){info(e.message,true);return}
+    }
+    setMode(mode==='pen'?'select':'pen')
+   }
    $('copyViewText').onclick=async()=>{
     const items=state.kind==='pptx'?state.data.items.filter(r=>+r.key.split('.')[0]===state.index):state.data.items
     const text=items.map(r=>r.text).filter(Boolean).join(state.kind==='xlsx'?'\t':' ')
@@ -243,7 +288,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    })
   }
   root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>move(+b.dataset.page))
-  adapt();toolbar();inspector();info(viewer?'Read-only view. Zoom, search or copy text, or switch to Editor.':state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
+  adapt();toolbar();inspector();info(viewer?'Draw on a copy, zoom, search or copy text.':state.kind==='pdf'?'Select text to edit it.':'Click existing text or a cell, type and press Enter.')
  }
  const changes=()=>state.history[state.pos]
  const rotations=new WeakMap(),angles=()=>rotations.get(changes())||{}
@@ -280,7 +325,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  }
  async function currentFile(){
   const s=state,at=changes()
-  const result=Object.keys(at).length?await browserJob(tool,[s.file],{edits:at}):s.file
+  const result=Object.keys(at).length?await browserJob(documentTool(),[s.file],{edits:at}):s.file
   if(s!==state||at!==changes())throw Error('The document changed. Please try again.')
   const out=new File([result],s.file.name,{type:result.type})
   if(s.kind==='pdf')return rotatedPDF(out,angles())
@@ -321,7 +366,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   if($('undo')){$('undo').disabled=!draft&&s.pos===0;$('redo').disabled=!!draft||s.pos===s.history.length-1}
   desktop?.sync()
   $('zoom').textContent=Math.round(s.zoom*100)+'%'
-  if($('changed'))$('changed').textContent=viewer?'Read-only':n+' change'+(n===1?'':'s')
+  if($('changed'))$('changed').textContent=viewer&&!n?'View':n+' change'+(n===1?'':'s')
   $('fileStatus').textContent=viewer?fmt(s.file.size):draft?'Editing':saved===changes()?(n?'Local copy · '+fmt(s.exportSize):fmt(s.file.size)):'Changes applied'
   if($('sheetList'))$('sheetList').value=s.index
   $('counter').textContent=s.kind==='xlsx'?'Sheet '+(s.index+1)+' / '+s.count:s.kind==='docx'?'Document':(s.kind==='pdf'?'Page ':'Slide ')+(s.index+1)+' / '+s.count
@@ -369,7 +414,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   mode=value;selected=null;picked=null
   if(mode==='highlight')color='#ffcc24'
   if(mode==='sign')color='#172845'
-  if(mode==='pen')color='#262626'
+  if(mode==='pen')color=isViewer()?$('ink').value:'#262626'
   if(mode==='date')dateInk=null
   $('ink').value=mode==='blank'?'#000000':mode==='date'?paperInk(0,0):color
   info(({object:'Tap an object or draw a box around it. Drag the white corners to adjust.',region:'Click or drag to select an area. Adjust the corners, then click inside to edit.',select:'Select text or move an object.',date:'Click to match nearby text or choose a color.',edit:'Select text to edit it.',add:'Click on the page to add text.',pen:'Drag on the page to draw.',sign:'Click to place or drag to size your signature.',highlight:'Drag across text to highlight.',rect:'Drag on the page to make a rectangle.',erase:state.kind==='pdf'?'Click text or a mark to erase. Drag across text to remove entire text runs.':'Click text, a cell or a mark to erase. Drag over image text to remove it.',blank:state.kind==='pdf'?'Click text to fit a black box or drag to cover an area. Visual cover only.':'Drag to cover. Visual cover only.'})[mode]||'Click to place or drag to size.')
@@ -381,7 +426,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   const s=state,v=++revision
   info('Opening page…')
   try{
-   if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(tool,[s.file],{page:index},'inspect'))
+   if(s.kind==='xlsx'&&!s.models.has(index))s.models.set(index,await browserJob(documentTool(),[s.file],{page:index},'inspect'))
    if(s.kind==='pdf')await s.pages.get(index,changes())
    if(state!==s||revision!==v)return
    s.index=index;s.data=s.models.get(index)||s.data
@@ -528,7 +573,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    target.querySelectorAll('[data-hit]').forEach(b=>b.onclick=()=>select(b.dataset.hit))
    if($('unselect'))$('unselect').onclick=()=>{selected=null;inspector();paint()}
    if($('copySel'))$('copySel').onclick=async()=>{try{await navigator.clipboard.writeText(r.text||'');info('Copied selected text.')}catch{info('Copy unavailable.',true)}}
-   $('propEdit').onclick=()=>{tool=tools[editorMap[state.kind]];snapshots.get(changes()).tool=tool;searchQuery='';selected=null;board();paint(true).then(scanPage)}
+   $('propEdit').onclick=openEditor
    return
   }
   if(!r){
@@ -659,7 +704,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }
  }
  let live=null,details=false,regionId=0,queuedGroup=null,openingGroup=null
- const editKeys=()=>openingGroup?.keys||(selected?[selected]:[])
+ const editKeys=()=>isViewer()?[]:openingGroup?.keys||(selected?[selected]:[])
  function mountFields(paper){
   const group=openingGroup
   const fields=editKeys().map(key=>inlineField(paper,key)).filter(Boolean)
@@ -959,10 +1004,11 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  }
  async function scanPage(){
   const s=state
-  if(!s||isViewer()||s.kind==='xlsx')return
+  if(!s||s.kind==='xlsx'||isViewer()&&s.kind!=='pdf')return
   updateScanUI(s)
   const index=s.index,model=s.data,pdf=s.kind==='pdf'
   if(s.scanning!==null||s.scanned.has(index))return
+  const signal=s.ocr.signal
   const hasText=pageRows(s).some(r=>!r.scan&&r.text?.trim())
   // Scan embedded pictures even when a Word document or slide also has native text.
   // Plain text PDFs don't need the OCR model.
@@ -971,7 +1017,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   if(!parts.length)return
   s.scanning=index
   const language=ocrLanguage(model.items.map(r=>r.text).join(' '))
-  const scanner=pageScanner(s.ocr.signal,language)
+  const scanner=pageScanner(signal,language)
   let count=0
   try{
    for(const part of parts){
@@ -987,7 +1033,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     const words=await scanner.read(source,displayWidth)
     // Finish a scan against its own model even if the scroll position
     // changed while the worker was reading it.
-    if(s!==state||(!pdf&&index!==s.index))return
+    if(signal.aborted||s!==state||(!pdf&&index!==s.index))return
     const slot=part?.slot??-1
     // A rescan only replaces untouched automatic regions.
     if(!words.length)continue
@@ -1005,19 +1051,21 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     }
    }
    s.scanned.add(index)
-   if(count&&!s.showText&&s.boxPreference!==false){
+   if(count&&!isViewer()&&!s.showText&&s.boxPreference!==false){
     s.showText=true
     $('surface').classList.add('showPreviews')
     if(editing()||mode==='region')$('paper').classList.add('showText')
     if($('boxes'))$('boxes').setAttribute('aria-pressed','true')
    }
    if(pdf&&index!==s.index)desktop?.refreshPreview(index)
-   if(count&&!draft&&!selected&&s===state&&index===s.index&&!paperHasArea())await paint()
+   if(count&&!draft&&!selected&&s===state&&index===s.index&&!paperHasArea()&&editing())await paint()
+   if(isViewer()&&s===state&&index===s.index){inspector();info(count?'Text ready to select or copy.':'Draw on a copy or open the editor.');return}
    if(s!==state||index!==s.index)return
    info(count||pageRows(s).length?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select and drag around the words in your picture.')
-  }catch(e){if(s===state&&index===s.index)info('Scan unavailable. Try a clearer scan. Use Select to mark text manually.',true)}
+  }catch(e){if(!signal.aborted&&s===state&&index===s.index)info('Scan unavailable. Try a clearer scan. Use Select to mark text manually.',true)}
   finally{
    scanner.close()
+   if(signal.aborted)return
    s.reading=null
    s.scanning=null
    if(s===state){updateScanUI(s);if(s.index!==index)scanPage()}
@@ -1217,7 +1265,22 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }
   function enableGraphics(){
    if(isViewer()||selected||!['select','region','object'].includes(mode))return
-   graphics=graphicPicker({paper,root,pictures:model.graphics,notify:info,duplicate(img,box){
+   graphics=graphicPicker({paper,root,pictures:model.graphics,notify:info,gallery:s.gallery??=[],
+    marks:Object.values(changes()).filter(m=>m.added&&m.page===s.index),
+    applyObject({original,box,img,mark,color}){
+     const W=paper.offsetWidth,H=paper.offsetHeight,next={...changes()}
+     if(s.kind==='docx'&&H>840)return info('Convert this long Word preview to PDF before moving artwork.',true)
+     const add=(kind,area,extra)=>{
+      const key=s.index+'.add.'+(++revision)
+      next[key]={x:area.x,y:area.y,w:area.w,h:area.h,...extra,key,kind,added:true,W,H,page:s.index}
+     }
+     if(mark)delete next[mark.key]
+     else add('patch',original,{color})
+     if(img)add('image',box,{img})
+     picked=null;selected=null;mode='select';commit(next);inspector();paint()
+     info(img?'Image updated.':'Object covered in this copy. Undo to restore.')
+    },
+    duplicate(img,box){
     const W=paper.offsetWidth,H=paper.offsetHeight
     if(s.kind==='docx'&&H>840)return info('Convert this multipage preview to PDF before placing a copy.',true)
     const key=s.index+'.add.'+(++revision)
@@ -1242,7 +1305,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    bind(c,w,h,marks,()=>c.getContext('2d').clearRect(0,0,w,h));drawMarks(c.getContext('2d'),marks);return
   }
   try{
-   const inline=selected&&editing()
+   const inline=!isViewer()&&selected&&editing()
    const keys=new Set(editKeys())
    const values=inline?{...changes()}:draft?{...changes(),[selected]:draft}:changes()
    if(inline)for(const key of keys)values[key]={...editRecord(key),removed:true}
@@ -1288,7 +1351,15 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    enableGraphics()
    if(inline)mountFields(paper)
    bind(c,W,H,marks,()=>g.drawImage(bg,0,0,W,H))
-  }catch(e){if(state===s)info(e.message,true)}
+  }catch(e){
+   if(state!==s||v!==viewToken)return
+   try{
+    const fallback=await readPDF(s.file,d=>render(d,s.index+1,108))
+    if(state!==s||v!==viewToken)return
+    redraw();paper.append(fallback);desktop?.orient()
+    info('Preview only. Could not load editing controls. '+e.message,true)
+   }catch{if(state===s)info('Could not display this page. '+e.message,true)}
+  }
  }
  function clearHandles(){
   picked=null
@@ -1410,6 +1481,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     b.onpointerup=ev=>{
      b.onpointermove(ev);b.onpointermove=b.onpointerup=b.onpointercancel=null
      if(moved)save(moved)
+     else if(m.kind==='image'&&graphics){clearHandles();graphics.open({...bounds(m),mark:m})}
      else if(m.kind==='text')select(m.key)
     }
     b.onpointercancel=()=>paint()
@@ -1418,7 +1490,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   paper.onpointerdown=e=>{if(!e.target.closest('.markTarget,.markActions'))clearHandles()}
   if(mode!=='erase'&&mode!=='region'&&mode!=='object')for(const m of marks){
    // Explicit text editing must reach text below highlights and other overlays.
-   if(m.added&&(mode!=='edit'||m.kind==='text'))targetFor(m)
+   if(m.added&&m.kind!=='patch'&&(mode!=='edit'||m.kind==='text')&&mode!=='pen')targetFor(m)
   }
   function officeHits(x,y,X,Y){
    const r=c.getBoundingClientRect()
@@ -1632,7 +1704,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    }
    c.onpointercancel=()=>{c.onpointermove=c.onpointerup=null;paint()}
    if(mode==='erase'){
-    const hit=[...marks].reverse().find(m=>m.added&&contains(m,x,y,3/zoom))
+    const hit=[...marks].reverse().find(m=>m.added&&m.kind!=='patch'&&contains(m,x,y,3/zoom))
     if(hit)return removeMark(hit.key)
     const items=s.kind==='pdf'?pdfItems():null
     const find=(X,Y)=>items?textHits(items,x,y,X,Y):officeHits(x,y,X,Y)
@@ -1687,7 +1759,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  }
  async function printDocument(){
   if(!state||state.busy||!apply())return
-  const s=state,edits=changes(),source=tool
+  const s=state,edits=changes(),source=documentTool()
   const finish=desktop?progress.start():null
   const printButton=$('printDocument')
   s.busy=true
@@ -1697,7 +1769,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=a26124d8a167')
+   const {preparePrint}=await import('./print.js?v=db8c542beeb1')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}
@@ -1724,7 +1796,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   try{
    // Reuse the local result until the edit history changes. No file transfer.
    if(!exportUrl||exportSnapshot!==at){
-    const f=viewer?s.file:await currentFile()
+    const f=await currentFile()
     if(s!==state)return
     if(exportUrl)URL.revokeObjectURL(exportUrl)
     exportUrl=URL.createObjectURL(f);exportSnapshot=at
@@ -1732,7 +1804,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    }
    const a=document.createElement('a')
    a.href=exportUrl
-   a.download=viewer?s.file.name:s.file.name.replace(/\.[^.]+$/,'')+'-edited.'+s.kind
+   a.download=viewer&&!Object.keys(at).length?s.file.name:s.file.name.replace(/\.[^.]+$/,'')+'-edited.'+s.kind
    root.append(a);a.click();a.remove();record(tool.id,'download');saved=at;toolbar();info('Local copy ready · '+fmt(s.exportSize))
   }catch(e){if(s===state)info(e.message,true)}
   finally{finish?.();if(s===state){s.busy=false;$('export').disabled=false}}

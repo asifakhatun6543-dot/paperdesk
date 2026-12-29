@@ -1,3 +1,4 @@
+import {editImage,cloneImage,turn,copyPNG,png} from './image-studio.js?v=3c592124a105'
 import {selectionFrame,resizeArea,fitArea} from './area-select.js?v=6384af58e300'
 import {localRect,localPoint,uprightSize,turnedCanvas} from './turns.js?v=17237e8e60a6'
 
@@ -70,16 +71,16 @@ function findInk({node,box},x,y){
  const a=inkRegion(g.getImageData(0,0,c.width,c.height).data,c.width,c.height,(x-box.x)/sx,(y-box.y)/sy)
  if(a)return {x:box.x+a.x*sx,y:box.y+a.y*sy,w:a.w*sx,h:a.h*sy}
 }
-export function graphicPicker({paper,pictures=[],root,notify,duplicate}){
+export function graphicPicker({paper,pictures=[],root,notify,duplicate,applyObject,gallery,marks=[]}){
  const zoom=+paper.dataset.zoom||1,angle=+paper.dataset.angle||0
  const rect=()=>paper.getBoundingClientRect()
  const geo=node=>localRect(node.getBoundingClientRect(),rect(),angle,zoom)
  const layers=()=>Array.from(paper.querySelectorAll('canvas,img')).filter(n=>n.offsetWidth&&n.offsetHeight).map(node=>({node,box:geo(node)}))
  const dimensions=()=>uprightSize(rect(),angle).map(n=>n/zoom)
  const pos=e=>localPoint(e.clientX,e.clientY,rect(),angle).map(n=>n/zoom)
- let frame,bar,box,controller
+ let frame,bar,box,controller,mask,dialog
  function close(){
-  controller?.abort();frame?.remove();bar?.remove();frame=bar=null
+  controller?.abort();mask?.remove();dialog?.close();dialog=null;frame?.remove();bar?.remove();frame=bar=null
  }
  // Symbols in Office documents can be Unicode glyphs rather than pictures.
  function symbols(area){
@@ -101,24 +102,26 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate}){
   const [W,H]=dimensions()
   const small=b=>b.w*b.h<W*H*.45&&b.w<W*.85
   const native=pictures.filter(b=>inside(b,x,y)).sort((a,b)=>a.w*a.h-b.w*b.h)[0]
-  if(native&&small(native))return native
+  const mark=marks.findLast(m=>m.kind==='image'&&inside(m,x,y))
+  if(mark)return {x:mark.x,y:mark.y,w:mark.w,h:mark.h,mark}
   for(const layer of layers().reverse()){
    if(!inside(layer.box,x,y))continue
    const image=layer.node.matches('.scanPicture>*,.sheetGraphic')
-   if(layer.node.matches('.slideGraphic'))return layer.box
-   if(image&&(small(layer.box)||layer.node.classList.contains('sheetGraphic')))return layer.box
+   if(layer.node.matches('.slideGraphic')&&small(layer.box))return layer.box
+   // A scanned page is a container. Look for ink around the tap first.
+   const placed=image?layer.box:native
    const hit=findInk(layer,x,y)
-   if(hit)return hit
-   if(image&&manual)return layer.box
+   if(placed&&small(placed)&&(!hit||hit.w*hit.h>placed.w*placed.h*.32))return placed
+   if(hit&&small(hit))return hit
   }
   if(manual){
    const symbol=symbols({x:x-2,y:y-2,w:4,h:4})[0]
    if(symbol)return symbol.b
   }
-  return native&&manual?native:null
+  return native&&small(native)?native:null
  }
  function snapshot(){
-  const all=layers().filter(l=>overlaps(l.box,box))
+  const all=layers().filter(l=>!l.node.closest('.graphicFrame')&&overlaps(l.box,box))
   const scale=Math.min(5,Math.max(2,...all.map(l=>(l.node.naturalWidth||l.node.width)/l.box.w)),Math.sqrt(8000000/(box.w*box.h)),8192/Math.max(box.w,box.h))
   const c=bitmap(box.w*scale,box.h*scale),g=c.getContext('2d')
   g.scale(c.width/box.w,c.height/box.h);g.translate(-box.x,-box.y)
@@ -161,48 +164,120 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate}){
   frame.tabIndex=0;frame.ariaLabel='Selected graphic. Drag to adjust the selection.'
   paper.append(frame)
   bar=document.createElement('div');bar.className='graphicTools';bar.role='toolbar';bar.ariaLabel='Graphic selection'
-  bar.innerHTML='<button data-op="copy">Copy</button><button data-op="duplicate">Duplicate</button><button data-op="png">Save PNG</button><button data-op="close" aria-label="Close selection">×</button>'
+  const icons={
+   move:'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4',
+   up:'M12 20V4M5 11l7-7 7 7',down:'M12 4v16M5 13l7 7 7-7',
+   edit:'M10 20H4V4h16v6M4 16l5-5 4 4m0 6 1-4 6-6 3 3-6 6-4 1M15 8h.1',
+   left:'M3 4v6h6M3 10a9 9 0 1 1 1 7',right:'M21 4v6h-6m6 0a9 9 0 1 0-1 7',
+   delete:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7',
+   copy:'M9 8h12v13H9zM5 16H3V3h12v2',duplicate:'M8 8h13v13H8zM5 16H3V3h12v2m0 6v7m-4-4h7',
+   png:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',close:'M6 6l12 12M6 18 18 6'
+  }
+  const buttons={move:'Move',ok:'Apply object',up:'Move up',down:'Move down',edit:'Edit image',left:'Rotate left',right:'Rotate right',delete:'Delete object',copy:'Copy',duplicate:'Duplicate',png:'Save PNG',close:'Cancel'}
+  bar.innerHTML=Object.entries(buttons).map(([op,title])=>`<button type="button" data-op="${op}" title="${title}" aria-label="${title}">${op==='ok'?'OK':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[op]}"/></svg>`}</button>`).join('')
   root.append(bar)
   controller=new AbortController()
   const signal=controller.signal
   window.addEventListener('scroll',place,{capture:true,passive:true,signal})
   window.addEventListener('resize',place,{passive:true,signal})
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}},{capture:true,signal})
-  document.addEventListener('pointerdown',e=>{if(!bar.contains(e.target)&&!frame.contains(e.target))close()},{capture:true,signal})
-  draw(fitArea(b,W,H,Math.min(16/zoom,W,H)))
-  frame.onpointerdown=e=>{
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog?.open){e.stopPropagation();close()}},{capture:true,signal})
+  document.addEventListener('pointerdown',e=>{if(!dialog?.open&&!bar.contains(e.target)&&!frame.contains(e.target))close()},{capture:true,signal})
+  draw(fitArea(b,W,H,Math.min(4/zoom,W,H)))
+  let original,graphic,preview,color='#ffffff'
+  const source=()=>graphic||(b.mark?cloneImage(b.mark.img):snapshot())
+  function begin(){
+   if(graphic)return
+   graphic=source()
+   original={...box}
+   // Sample a margin instead of assuming all paper is white.
+   const sample=bitmap(1,1),ctx=sample.getContext('2d')
+   ctx.fillStyle='white';ctx.fillRect(0,0,1,1)
+   for(const {node,box:r} of layers()){
+    const x=Math.max(0,box.x-1),y=box.y+box.h/2
+    if(!inside(r,x,y))continue
+    ctx.drawImage(node,(x-r.x)*(node.naturalWidth||node.width)/r.w,(y-r.y)*(node.naturalHeight||node.height)/r.h,1,1,0,0,1,1)
+   }
+   color='rgb('+Array.from(ctx.getImageData(0,0,1,1).data.slice(0,3)).join(',')+')'
+   mask=document.createElement('span')
+   Object.assign(mask.style,{position:'absolute',zIndex:11,pointerEvents:'none',left:box.x+'px',top:box.y+'px',width:box.w+'px',height:box.h+'px',background:color})
+   paper.append(mask)
+   preview=bitmap(1,1);preview.className='graphicPreview';frame.prepend(preview);refresh()
+  }
+  function refresh(){
+   preview.width=graphic.width;preview.height=graphic.height
+   preview.getContext('2d').drawImage(graphic,0,0)
+  }
+  function change(img){
+   const k=Math.min(box.w/img.width,box.h/img.height)
+   graphic=img;refresh()
+   draw(fitArea({x:box.x+(box.w-img.width*k)/2,y:box.y+(box.h-img.height*k)/2,w:img.width*k,h:img.height*k},W,H))
+  }
+  function finish(remove=false){
+   if(remove&&!graphic)begin()
+   if(graphic)applyObject({original,box,img:remove?null:graphic,mark:b.mark,color})
+   close()
+  }
+  const moveButton=bar.querySelector('[data-op=move]')
+  frame.onpointerdown=moveButton.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0)return
    e.preventDefault();e.stopPropagation()
-   const dir=e.target.dataset.corner,[x,y]=pos(e),start=box
-   frame.setPointerCapture(e.pointerId)
-   frame.onpointermove=ev=>{
+   const dir=e.target.dataset.corner,[x,y]=pos(e),start=box,target=e.currentTarget
+   target.setPointerCapture(e.pointerId)
+   target.onpointermove=ev=>{
     const [u,v]=pos(ev)
-    draw(dir?resizeArea(start,dir,u-x,v-y,W,H,Math.min(12/zoom,W,H)):fitArea({...start,x:start.x+u-x,y:start.y+v-y},W,H))
+    if(!dir&&Math.abs(u-x)+Math.abs(v-y)<1/zoom)return
+    if(!dir)begin()
+    draw(dir?resizeArea(start,dir,u-x,v-y,W,H,Math.min(6/zoom,W,H)):fitArea({...start,x:start.x+u-x,y:start.y+v-y},W,H))
    }
-   frame.onpointerup=frame.onpointercancel=ev=>{
+   target.onpointerup=target.onpointercancel=ev=>{
     if(ev.type==='pointercancel')draw(start)
-    frame.onpointermove=frame.onpointerup=frame.onpointercancel=null
+    target.onpointermove=target.onpointerup=target.onpointercancel=null
    }
   }
   bar.onclick=async e=>{
-   const op=e.target.dataset.op
+   const op=e.target.closest('button')?.dataset.op
    if(!op)return
-   if(op==='close')return close()
    try{
-    const c=snapshot()
-    if(op==='duplicate'){const original=box;close();duplicate(c,original);return}
-    // A duplicate lives in page space. A clipboard image or PNG leaves the page.
+    if(op==='close')return close()
+    if(op==='ok')return finish()
+    if(op==='delete')return finish(true)
+    if(op==='move'){frame.focus({preventScroll:true});notify('Drag the selection or use the arrow keys.');return}
+    if(op==='up'||op==='down')return nudge(0,op==='up'?-5:5)
+    if(op==='left'||op==='right'){
+     begin()
+     const k=Math.min(1,W/box.h,H/box.w)
+     draw(fitArea({x:box.x+(box.w-box.h*k)/2,y:box.y+(box.h-box.w*k)/2,w:box.h*k,h:box.w*k},W,H))
+     graphic=turn(graphic,op==='left'?-90:90);refresh();return
+    }
+    if(op==='edit'){
+     const c=source()
+     dialog=editImage(c,gallery,im=>{if(!signal.aborted){begin();change(im);finish()}})
+     return
+    }
+    const c=source()
+    if(op==='duplicate'){close();duplicate(c,box);return}
     const output=turnedCanvas(c,angle)
-    const blob=new Promise((resolve,reject)=>output.toBlob(b=>b?resolve(b):reject(Error('Choose a smaller area.'))))
     if(op==='copy'){
-     if(!window.ClipboardItem||!navigator.clipboard?.write)throw Error('Copy unavailable. Use Save PNG instead.')
-     await navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
-     if(!signal.aborted){e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1500)}
+     await copyPNG(output)
+     if(!signal.aborted)notify('Image copied.')
     }else{
-     const link=document.createElement('a'),url=URL.createObjectURL(await blob)
+     const link=document.createElement('a'),url=URL.createObjectURL(await png(output))
      link.href=url;link.download='selected-graphic.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),20000)
     }
    }catch(err){notify(err.name==='NotAllowedError'?'Clipboard blocked. Use Save PNG.':err.message,true)}
+  }
+  function nudge(dx,dy){
+   begin()
+   const r=angle*Math.PI/180
+   draw(fitArea({...box,x:box.x+(dx*Math.cos(r)+dy*Math.sin(r))/zoom,y:box.y+(dy*Math.cos(r)-dx*Math.sin(r))/zoom},W,H))
+  }
+  frame.onkeydown=e=>{
+   const key=e.key
+   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Delete'].includes(key))return
+   e.preventDefault();e.stopPropagation()
+   if(key==='Enter')return finish()
+   if(key==='Delete')return finish(true)
+   nudge((key==='ArrowRight')-(key==='ArrowLeft'),(key==='ArrowDown')-(key==='ArrowUp'))
   }
   return true
  }

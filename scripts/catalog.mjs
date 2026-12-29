@@ -50,6 +50,13 @@ add('pdf-border-maker','PDF Border Maker','rect','Draw a frame inside the page w
 add('mirror-pdf','Mirror PDF','mirror','Reflect page contents horizontally or vertically.'+raster,[pick('axis','Direction','Left to right','Top to bottom')])
 add('pdf-email-extractor','PDF Email Extractor','list','Review unique email addresses from selectable PDF text. For scanned documents, run OCR first.',[pick('format','Save as','TXT','CSV')],'txt')
 add('pdf-to-srt','PDF to SRT','text','Review captions from a text PDF. Untimed scripts receive estimated cue times. For scanned pages, run OCR first.',[num('seconds','Seconds per untimed cue',4,1,60)],'srt')
+catalog.tools=catalog.tools.filter(t=>t.id!=='extract-signature')
+catalog.tools.splice(catalog.tools.findLastIndex(t=>t.group==='PDF editing')+1,0,{
+ id:'extract-signature',title:'Copy & Extract Signature',group:'PDF editing',symbol:'pen',
+ details:'Select your handwritten signature in a PDF, photo, Word document, slide or spreadsheet. Copy it or save it as a transparent PNG. This extracts visible ink only.',
+ accept:['pdf','png','jpg','jpeg','webp','bmp','avif','docx','pptx','xlsx'],fields:[],out:'png',many:false,
+ action:'Save signature PNG',samples:['sample.pdf'],editor:'',need:'',examples:null
+})
 const ids=new Set()
 for(const t of catalog.tools){
  if(ids.has(t.id)||!/^[a-z0-9-]{1,30}$/.test(t.id))throw Error('Check id '+t.id)

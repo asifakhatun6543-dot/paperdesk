@@ -1,9 +1,9 @@
-import {pdfPictures} from './object-select.js?v=1fd745215af5'
+import {pdfPictures} from './object-select.js?v=3b7b3ad855e0'
 import {safeURL} from './format-bar.js?v=6f653324028a'
 import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=12e6950d8413'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=9320a4b321c9'
 import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=64db4ad4da75'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
@@ -1392,6 +1392,7 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
     const hs=list.map(w=>w.h).sort((a,b)=>a-b),medH=refH||hs[Math.floor(hs.length/2)]||16
     return {medH,items:list.filter(w=>{
      if(w.h>medH*2.4)return false
+     if(w.w>w.h*18&&/https?:|www\.|[/?=.%#]/i.test(w.text))return true
      const iy1=w.y+w.h*0.35,iy2=w.y+w.h*0.65
      const hitH=w.w>8&&hasHRule(w.x+2,w.x+w.w-2,iy1,iy2)
      const hitV=grid&&w.w>12&&hasVRule(w.x+4,w.x+w.w-4,w.y+2,w.y+w.h-2,true,Math.ceil(w.h*.18)+2)
@@ -1433,7 +1434,7 @@ export async function detectWords(source,signal,region=false,wordWidth=0,shared=
      target.w=Math.max(target.x+target.w,w.x+w.w)-nx
      target.h=Math.max(target.y+target.h,w.y+w.h)-ny
      target.x=nx;target.y=ny
-     target.text+=(gap>Math.max(2,target.h*.15)?' ':'')+w.text
+     target.text+=(gap>Math.max(2,target.h*.15)&&!(/(?:https?:|www\.)/i.test(target.text)&&gap<target.h*.7)?' ':'')+w.text
     }else merged.push({...w})
    }
    // Group stacked lines that share the exact same enclosed table cell without crossing any rule or column gap.
@@ -2030,6 +2031,31 @@ async function searchable(f,options){
 }
 
 export const fontCSS=r=>(r.italic?'italic ':'')+(r.bold?'bold ':'')+r.size+'px '+(r.font||'Arial')+',sans-serif'
+// Some PDF writers emit separate runs for the protocol, punctuation and
+// query string. Merge only tight, aligned URL fragments. Keep the original
+// drawing operators together so an edit also clears the entire old link.
+export function joinURLRuns(items){
+ const result=[]
+ for(const item of items){
+  const prev=result.at(-1)
+  if(prev&&!prev.unsupported&&!item.unsupported&&
+    /(?:https?:?|www\.)\S*$/i.test(prev.text)&&!/\s/.test(item.text.trim())&&
+    Math.abs(item.baseline-prev.baseline)<.2*prev.size&&
+    Math.abs(item.size-prev.size)<.25*prev.size){
+   const gap=item.x-(prev.x+prev.w)
+   if(gap>=-.15*prev.size&&gap<=.24*prev.size){
+    prev.text=prev.text.trimEnd()+item.text.trimStart()
+    prev.w=item.x+item.w-prev.x
+    prev.ops=[...new Set([...prev.ops,...item.ops])]
+    continue
+   }
+  }
+  result.push(item)
+ }
+ items.length=result.length
+ result.forEach((item,i)=>items[i]=item)
+ return items
+}
 export async function pageModel(doc,index,editing=false){
  const {OPS,Util}=await import('./assets/pdf.min.mjs'),page=await doc.getPage(index+1)
  const list=await page.getOperatorList(),content=await page.getTextContent(),ops=[],stack=[]
@@ -2053,7 +2079,7 @@ export async function pageModel(doc,index,editing=false){
   }
  }
  // A photo scan can have a small native header or a page number.
- const hasScanImage=list.fnArray.some((fn,i)=>{
+ const hasScanImage=(!horizontal.length&&list.fnArray.some(fn=>fn===OPS.constructPath||fn===OPS.paintImageMaskXObject))||list.fnArray.some((fn,i)=>{
   const args=list.argsArray[i]
   if(fn===OPS.paintImageXObject)return args[1]>=160&&args[2]>=48
   if(fn===OPS.paintInlineImageXObject)return args[0]?.width>=160&&args[0]?.height>=48
@@ -2074,6 +2100,7 @@ export async function pageModel(doc,index,editing=false){
   items.push({key:index+'.'+items.length,page:index,text:t.str,x,y:baseline-size*.94,w:t.width,h:size*1.2,baseline,size:+size.toFixed(2),font:fallback,bold:!!font?.bold||/bold/i.test(name),italic:!!font?.italic||/italic|oblique/i.test(name),color:'#202438',ops:[]})
  }
  linkTextOps(items,ops)
+ joinURLRuns(items)
  if(editing){
   const ctx=document.createElement('canvas').getContext('2d')
   for(const item of items)if(!item.unsupported){
@@ -2123,8 +2150,8 @@ export function drawMarks(g,marks){
     const scale=Math.min(r.w/r.img.width,r.h/r.img.height)
     g.drawImage(r.img,r.x,r.y,r.img.width*scale,r.img.height*scale)
    }
-  }else if(r.kind==='blank'){
-   g.fillStyle='#000000';g.fillRect(r.x,r.y,r.w,r.h)
+  }else if(r.kind==='blank'||r.kind==='patch'){
+   g.fillStyle=r.kind==='patch'?r.color:'#000000';g.fillRect(r.x,r.y,r.w,r.h)
   }else if(['sticky','date','watermark'].includes(r.kind)){
    const {x,y,w,h,label}=r
    if(r.kind==='sticky'){g.fillStyle=r.color||'#ffed97';g.fillRect(x,y,w,h)}

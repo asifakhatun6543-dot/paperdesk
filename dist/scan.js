@@ -228,7 +228,8 @@ export function scanLines(data){
     if(!/[\p{L}\p{N}&@#+:\-/]/u.test(text))continue
     if(text.length===1&&word.confidence!=null&&word.confidence<20)continue
     const {x0,y0,x1,y1}=word.bbox,w=x1-x0,h=y1-y0
-    if(w<2||h<4||w>h*24||h>w*14)continue
+    // A URL or long identifier can be one OCR token.
+    if(w<2||h<4||h>w*14||w>h*24&&(!/[\p{L}\p{N}]/u.test(text)||w>h*Math.max(24,text.length*1.8)))continue
     result.push({text,x:x0,y:y0,w,h})
    }
   }

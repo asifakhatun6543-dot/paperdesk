@@ -42,6 +42,7 @@ const names={
  stats:'Free Column Statistics Calculator',average:'Free Weighted Grade Calculator',count:'Free Word Counter & Reading Time Calculator'
 }
 const summaries={
+ 'extract-signature':'Copy your handwritten signature from a PDF, image, Word, PowerPoint or Excel file and save a transparent PNG.',
  scanpdf:'Scan documents with your camera or gallery. Rotate, reorder and save photos as one color or black-and-white PDF.',
  merge:'Combine PDF files into one document. Reorder the files and download your merged PDF.',
  split:'Split a PDF into equal page groups and download the parts together as a ZIP.',
