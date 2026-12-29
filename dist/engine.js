@@ -1,3 +1,4 @@
+import {pdfPictures} from './object-select.js?v=3f2e10a96bf3'
 import {safeURL} from './format-bar.js?v=6f653324028a'
 import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
@@ -352,15 +353,29 @@ async function table(f,k,o,action){
   if(k==='sheetedit')await textLinks(z,path,xml,items,o.edits,page)
   if(k==='formulas')continue
   if(action==='inspect'||action==='print'){
-   const overlays=[],drawing=first(xml,'drawing')
+   const overlays=[],pictures=[],drawing=first(xml,'drawing')
    if(drawing){
     const part=(await rels(z,path))[at(drawing,'r:id')]
     if(part&&z.file(part)){
      const shapes=await read(z,part),links=await rels(z,part)
-     for(const pic of all(shapes,'xdr:pic')){
-      if(!['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(first(pic,'xdr:cNvPr'),'name')))continue
+     // Both default and prefixed spreadsheetDrawing namespaces are common.
+     const local=(n,name)=>n?.elements?.find(e=>e.name?.split(':').pop()===name)
+     const root=local(shapes,'wsDr')
+     for(const anchor of root?.elements||[]){
+      const pic=local(anchor,'pic')
+      if(!pic)continue
+      const overlay=['Paperdesk overlay','PDFWITHLOVE overlay'].includes(at(local(local(pic,'nvPicPr'),'cNvPr'),'name'))
+      if(!overlay&&action==='print')continue
       const img=await officeImage(z,links,pic)
-      if(img)overlays.push(img)
+      if(!img)continue
+      if(overlay){overlays.push(img);continue}
+      const point=node=>({
+       col:+val(local(node,'col'))||0,row:+val(local(node,'row'))||0,
+       x:(+val(local(node,'colOff'))||0)/9525,y:(+val(local(node,'rowOff'))||0)/9525
+      })
+      const pos=local(anchor,'pos'),end=local(anchor,'to'),size=local(anchor,'ext')
+      const origin=pos?{x:+at(pos,'x')/9525,y:+at(pos,'y')/9525}:point(local(anchor,'from'))
+      pictures.push({img,origin,end:end?point(end):null,w:+at(size,'cx')/9525,h:+at(size,'cy')/9525})
      }
     }
    }
@@ -372,7 +387,7 @@ async function table(f,k,o,action){
     if((columns.length&&rows.length)||overlays.length)printable.push({page,rows,columns,overlays})
     continue
    }
-   return {items,overlays,count:sheets.length,sheetNames}
+   return {items,overlays,pictures,count:sheets.length,sheetNames}
   }
   if(k==='sheetedit'){if(styles)save(z,'xl/styles.xml',styles);await officeMarks(z,path,xml,o.edits,page);save(z,path,xml);continue}
   return rows
@@ -1685,7 +1700,9 @@ async function slideLayout(doc,W,H,z,links){
  }
  return {tables,pictures,w:W,h:H,bg:colorOf(at(first(first(doc,'p:bg'),'a:srgbClr'),'val')),shapes:all(doc,'p:sp').map((shape,j)=>{
   const pos=first(shape,'a:off'),box=first(shape,'a:ext'),pr=first(shape,'a:defRPr')
-  return {x:pos?+at(pos,'x')/12700:40,y:pos?+at(pos,'y')/12700:40+80*j,w:+at(box,'cx')/12700||W-80,h:+at(box,'cy')/12700||60,size:+at(pr,'sz')/100||(j?18:30),bold:at(pr,'b')==='1',color:colorOf(at(first(pr,'a:srgbClr'),'val')),ps:all(shape,'a:p').map(p=>ps.indexOf(p))}
+  const props=child(shape,'p:spPr'),geometry=at(child(props,'a:prstGeom'),'prst')
+  const fill=colorOf(at(first(child(props,'a:solidFill'),'a:srgbClr'),'val'))
+  return {geometry,fill,x:pos?+at(pos,'x')/12700:40,y:pos?+at(pos,'y')/12700:40+80*j,w:+at(box,'cx')/12700||W-80,h:+at(box,'cy')/12700||60,size:+at(pr,'sz')/100||(j?18:30),bold:at(pr,'b')==='1',color:colorOf(at(first(pr,'a:srgbClr'),'val')),ps:all(shape,'a:p').map(p=>ps.indexOf(p))}
  })}
 }
 
@@ -1963,7 +1980,7 @@ export async function pageModel(doc,index,editing=false){
    }
   }
  }
- return {displayRotation,renderRotation:view.rotation,hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
+ return {displayRotation,renderRotation:view.rotation,graphics:editing?pdfPictures(list,OPS,Util,view):[],hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
 }
 export async function pdfSurface(doc,model,changes={},scale=1.6){
  const p=await doc.getPage(model.index+1),view=p.getViewport({scale,rotation:model.renderRotation??p.rotate}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
@@ -2094,7 +2111,9 @@ async function officeMarks(z,path,doc,edits,page=0){
   if(drawing){
    part=(await rels(z,path))[at(drawing,'r:id')]
    xml=await read(z,part)
-   check(first(xml,'xdr:wsDr'),'Unsupported worksheet drawing. Remove annotations or use another workbook.')
+   const ws=first(xml,'wsDr')
+   if(ws&&!at(ws,'xmlns:xdr'))ws.attributes['xmlns:xdr']=a+'spreadsheetDrawing'
+   check(first(xml,'xdr:wsDr')||ws,'Unsupported worksheet drawing. Remove annotations or use another workbook.')
   }else{
    part='xl/drawings/'+uid+'.xml'
    await link(path,part,'drawing')
@@ -2104,8 +2123,8 @@ async function officeMarks(z,path,doc,edits,page=0){
    sheet.elements.splice(i<0?sheet.elements.length:i,0,node(`<drawing xmlns:r="${r}" r:id="${uid}"/>`))
   }
   await link(part,img,'image')
-  const size=dims(W*9525,H*9525),id=Math.max(1,...all(xml,'xdr:cNvPr').map(n=>+at(n,'id')))+1
-  first(xml,'xdr:wsDr').elements.push(node(`<xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext ${size}/>${pic('xdr',size,id)}<xdr:clientData/></xdr:absoluteAnchor>`))
+  const size=dims(W*9525,H*9525),id=Math.max(1,...[...all(xml,'xdr:cNvPr'),...all(xml,'cNvPr')].map(n=>+at(n,'id')))+1
+  ;(first(xml,'xdr:wsDr')||first(xml,'wsDr')).elements.push(node(`<xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext ${size}/>${pic('xdr',size,id)}<xdr:clientData/></xdr:absoluteAnchor>`))
   save(z,part,xml)
  }else{
   await link(path,img,'image')

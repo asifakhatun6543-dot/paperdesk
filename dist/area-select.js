@@ -46,7 +46,7 @@ export function pickArea(hits,box,x,y){
  }
  return best
 }
-export function areaSelect({paper,canvas,W,H,zoom,pos,at,open}){
+export function areaSelect({paper,canvas,W,H,zoom,pos,at,open,complete}){
  const min=Math.min(W,H,25/zoom)
  let frame,box,busy=false,blank=false,armed=false
  function display(area){
@@ -114,7 +114,11 @@ export function areaSelect({paper,canvas,W,H,zoom,pos,at,open}){
   canvas.onpointermove=draw
   canvas.onpointerup=canvas.onpointercancel=ev=>{
    if(ev.type==='pointercancel')frame.remove()
-   else draw(ev)
+   else{
+    draw(ev)
+    const [u,v]=pos(ev)
+    if(complete?.(box,x,y,Math.abs(x-u)+Math.abs(y-v)<4/zoom,target))frame.remove()
+   }
    canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
   }
  }

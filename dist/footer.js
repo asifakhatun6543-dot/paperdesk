@@ -179,6 +179,32 @@ function render(){
  <div class="pd-base"><p>“Thank you for choosing us — your trust means the world.”</p>
  <div>© ${new Date().getFullYear()} PWL <span>•</span> Made with love <svg aria-hidden="true" viewBox="0 0 28 38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M14 9C3 3 12-1 14 3c3-4 11 0 0 6zM9 23l9-11c2-2 5 0 3 3l-4 5c2-1 4 0 4 2 2-1 4 1 3 3 3 1 2 4 0 6l-3 3c-3 3-9 3-12 0l-6-7c-2-3 1-5 3-3l4 3m2-8-3-5c-2-3 1-5 3-3l4 4m1 5-3 4m7-2-4 5m7-2-4 5"/></svg> for people</div>
  <small><b>RS7</b> PRIVATE LIMITED COMPANY</small></div></div>`
+ const resources=footer.querySelector('.pd-resources')
+ const google=resources.querySelector('a[href*="google.com/preferences/favorites"]')
+ google.textContent=tr('Find us in Google Favorites ↗','Google Favorites में खोजें ↗')
+ const help=document.createElement('details')
+ help.className='pd-save'
+ const summary=document.createElement('summary')
+ summary.textContent=tr('Bookmark this site','इस साइट को बुकमार्क करें')
+ const instructions=document.createElement('p')
+ instructions.textContent=tr('If Google doesn’t list PDFWITHLOVE, press Ctrl+D (Mac ⌘D) to bookmark this page. On mobile, open your browser menu or Share and choose Add bookmark.','अगर साइट Google में नहीं दिखती तो Ctrl+D (Mac ⌘D) दबाएँ। मोबाइल पर ब्राउज़र मेन्यू या शेयर में बुकमार्क जोड़ें चुनें।')
+ const copy=document.createElement('button')
+ copy.type='button'
+ const title=tr('Copy website link','वेबसाइट लिंक कॉपी करें')
+ copy.textContent=title
+ copy.onclick=async()=>{
+  const url='https://pdfwithlove.in/'
+  try{
+   await navigator.clipboard.writeText(url)
+   copy.textContent=tr('Link copied','लिंक कॉपी हुआ')
+   setTimeout(()=>copy.textContent=title,1800)
+  }catch{
+   const input=document.createElement('input')
+   input.value=url;input.readOnly=true;input.setAttribute('aria-label',title)
+   copy.replaceWith(input);input.select()
+  }
+ }
+ help.append(summary,instructions,copy);resources.append(help)
  const select=footer.querySelector('select')
  select.value=language()
  select.onchange=()=>{
