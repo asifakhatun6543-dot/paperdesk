@@ -397,9 +397,9 @@ dialog.signBox .row .soft{margin-right:auto}
 #paper.page-xlsx span.piece,#paper.page-xlsx span.piece#inlineValue{display:block;padding:7px 10px;min-width:80px;text-align:left;line-height:inherit}
 #paper span.piece#inlineValue{z-index:9;line-height:inherit;min-width:0;min-height:0}
 #paper textarea#inlineValue.inPlace{font-kerning:normal;padding:0!important;border:0;overflow:hidden;resize:none;white-space:pre;max-width:none;max-height:none}
-#paper #selectionRing{border:0;outline:var(--unit) solid #3186ec;outline-offset:var(--unit);border-radius:0;z-index:12;background:none;box-shadow:none}
+#paper #selectionRing{border:0;outline:var(--unit) solid #3186ec;outline-offset:0;border-radius:0;z-index:12;background:none;box-shadow:none}
 #paper #selectionRing i{position:absolute;display:grid;place-items:center;width:calc(22 * var(--unit));height:calc(22 * var(--unit));pointer-events:auto;touch-action:none;transform:translate(-50%,-50%);cursor:nwse-resize}
-#paper #selectionRing i:after{content:"";width:calc(9 * var(--unit));height:calc(9 * var(--unit));border-radius:50%;background:white;border:var(--unit) solid #70acf3;box-shadow:0 1px 3px #18345c33}
+#paper #selectionRing i:after{content:"";width:calc(12 * var(--unit));height:calc(12 * var(--unit));border-radius:50%;background:#fff;border:0;box-shadow:0 var(--unit) calc(4 * var(--unit)) #10182852,0 0 calc(1.5 * var(--unit)) #10182842}
 #paper i[data-corner^="s"]{top:100%}
 #paper i[data-corner$="e"]{left:100%}
 #paper #selectionRing :is([data-corner="ne"],[data-corner="sw"]){cursor:nesw-resize}
@@ -446,3 +446,17 @@ dialog.signBox .row .soft{margin-right:auto}
 .workbench .textBar>select{appearance:auto;background-image:none}
 .workbench .textBar input[type=color]{min-width:16px;min-height:16px}
 #paper .markTarget[data-mark]:hover{outline:0;box-shadow:none}
+
+#paper #selectionRing.pendingArea{pointer-events:auto;touch-action:none;cursor:text;user-select:none;-webkit-user-select:none}
+#paper #selectionRing i[data-corner^=n]{top:0}
+#paper #selectionRing i[data-corner$=w]{left:0}
+.workbench .commands #shapePick{
+ appearance:none;field-sizing:content;width:auto;max-width:none;
+ padding:4px 18px 4px 6px;font:inherit;font-size:13px;font-weight:600;
+}
+.workbench .commands #shapePick,.workbench .commands #shapePick:has(option:not([value=""]):checked){
+ background-image:linear-gradient(45deg,transparent 48%,currentColor 49% 67%,transparent 68%),linear-gradient(-45deg,transparent 48%,currentColor 49% 67%,transparent 68%);
+ background-repeat:no-repeat;background-size:5px 6px;background-position:right 9px center,right 5px center
+}
+
+#paper.showText:has(.pendingArea) :is(.pdfHit,.piece){outline:none}

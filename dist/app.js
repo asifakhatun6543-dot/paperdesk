@@ -237,12 +237,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=446f8934062b',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=a382279bc1c7',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=446f8934062b')
+   const {workshop}=await import('./workshop.js?v=a382279bc1c7')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -453,7 +453,7 @@ function previewText(view,model,file){
  sheet.className='previewSheet'
  sheet.style.maxWidth=Math.min(1040,model.w*1.5)+'px'
  help.className='hint'
- help.textContent=model.items.length?'Click outlined text to edit it. Download the changed copy from the PDF editor.':'Open the PDF editor to scan English text automatically or use Select area.'
+ help.textContent=model.items.length?'Click outlined text to edit it. Download the changed copy from the PDF editor.':'Open the PDF editor and choose Select. Drag over the text, then click inside the box to edit.'
  im.replaceWith(help,sheet)
  sheet.append(im)
  for(const item of model.items){
