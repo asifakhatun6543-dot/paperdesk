@@ -7,7 +7,7 @@ import {desktopEditor,editorProgress} from './desktop-editor.js?v=01525eb2c5e9'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=37be4260c569'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=4e7bdc946e3b'
 import {picture,signature} from './sign.js?v=bd1097d0b416'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=872f4c9af9bd'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=b04cf27e78a3'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -1858,7 +1858,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=56d94acc18f6')
+   const {preparePrint}=await import('./print.js?v=39f9f5852059')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

@@ -1810,26 +1810,44 @@ async function callAI(prompt,imageDataUrl=null){
  const configured=aiProviders.filter(p=>p.key&&p.key.trim())
  check(configured.length,'Add your API key(s) in dist/ai-config.js to enable AI tools.')
  const errors=[]
- for(const p of configured){
-  const model=imageDataUrl?(p.visionModel||p.textModel):p.textModel
+ const tryChat=async(p,model)=>{
   const content=imageDataUrl?[{type:'text',text:prompt},{type:'image_url',image_url:{url:imageDataUrl}}]:prompt
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),25000)
   try{
-   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),25000)
    const res=await fetch(p.endpoint,{
     method:'POST',signal:ctrl.signal,
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.key.trim(),...(p.headers||{})},
     body:JSON.stringify({model,messages:[{role:'user',content}]})
    })
-   clearTimeout(timer)
    const data=await res.json().catch(()=>({}))
-   const text=data?.choices?.[0]?.message?.content
-   if(res.ok&&text)return text
-   errors.push(p.name+': '+(data?.error?.message||res.status))
+   return {ok:res.ok,status:res.status,text:data?.choices?.[0]?.message?.content||'',err:data?.error?.message||String(res.status)}
+  }finally{clearTimeout(timer)}
+ }
+ for(const p of configured){
+  const key=p.key.trim()
+  if(p.endpoint.includes('openrouter.ai')&&!key.startsWith('sk-or-')){
+   errors.push(p.name+': Invalid OpenRouter key format (must start with sk-or-)')
+   continue
+  }
+  const model=imageDataUrl?(p.visionModel||p.textModel):p.textModel
+  try{
+   let r=await tryChat(p,model)
+   if(!r.ok&&p.endpoint.includes('groq.com')&&/model|access|not exist/i.test(r.err)){
+    const mr=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+key}}).then(x=>x.json()).catch(()=>({}))
+    const list=(mr?.data||[]).map(m=>m.id).filter(id=>!/whisper|tts|guard|prompt-guard/i.test(id))
+    const picks=imageDataUrl?list.filter(id=>/vision|llama-4/i.test(id)):list.filter(id=>!/vision/i.test(id))
+    for(const alt of (picks.length?picks:list).slice(0,3)){
+     r=await tryChat(p,alt)
+     if(r.ok&&r.text)break
+    }
+   }
+   if(r.ok&&r.text)return r.text
+   errors.push(p.name+': '+r.err)
   }catch(e){
    errors.push(p.name+': '+e.message)
   }
  }
- throw Error('AI request failed. '+errors.slice(0,3).join(' | '))
+ throw Error('AI request failed. '+errors.join(' | '))
 }
 
 add('ai-summarize','AI Document Summarizer','Summarize PDF, Word, PowerPoint, Excel or text files directly in your browser.',[
