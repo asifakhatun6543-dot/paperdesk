@@ -404,9 +404,10 @@ dialog.signBox .row .soft{margin-right:auto}
 #paper i[data-corner$="e"]{left:100%}
 #paper #selectionRing :is([data-corner="ne"],[data-corner="sw"]){cursor:nesw-resize}
 .textBusy{position:fixed;pointer-events:none;z-index:9999;width:28px;height:28px;margin:-14px;border-radius:50%;background:#fffffff0;box-shadow:0 1px 5px #10386326}
-.textBusy span{position:absolute;left:12px;top:12px;width:4px;height:4px;border-radius:50%;background:#1264ff;transform:rotate(calc(var(--dot) * 36deg)) translateY(-10px);animation:dotPulse .7s linear infinite;animation-delay:calc((var(--dot) - 10) * 70ms)}
-@keyframes dotPulse{0%,100%{opacity:1}20%{opacity:.78}65%,82%{opacity:.12}}
-@keyframes textTurn{to{transform:rotate(360deg)}}
+/* Fixed light-to-dark trail. The whole ring turns, not just the opacity of each dot. */
+.textBusy span{position:absolute;left:12px;top:12px;width:4px;height:4px;border-radius:50%;background:#1264ff;transform:rotate(calc(var(--dot) * 36deg)) translateY(-10px);opacity:calc(.1 + var(--dot) * .1)}
+.textBusy,.canvasFrame .loadBadge svg{transform-origin:50% 50%;animation:editorRingTurn .54s linear infinite}
+@keyframes editorRingTurn{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 /* Screen-space controls and editable regions */
 .workbench .commands button{gap:6px;font:550 13px/1.25 system-ui,sans-serif;letter-spacing:-.01em;min-height:36px;border-radius:8px}
 .workbench .commands button svg{flex:none;stroke-linecap:round;stroke-linejoin:round}
@@ -600,8 +601,8 @@ dialog.imageStudio{margin:auto;padding:0;width:min(760px,96vw);height:min(620px,
 .canvasFrame :is(.loadBadge,.loadToast,.paperFlash){position:absolute;pointer-events:none;user-select:none;z-index:29}
 .canvasFrame :is(.loadBadge,.loadToast){left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;border-radius:24px;padding:9px 16px;width:max-content;max-width:92%;font:600 13px/1.4 system-ui;box-shadow:0 5px 22px #0b234022,0 1px 4px #10233f15}
 .loadBadge{top:16px;background:#fff;color:#15223a;border:1px solid #dee7f3}
-.loadBadge svg{display:block;flex:none;width:26px;height:26px;color:#00bce8;transform-origin:50% 50%;animation:textTurn .72s linear infinite}
-@keyframes loaderFade{0%,100%{opacity:1}50%{opacity:.38}}
+.loadBadge svg{display:block;flex:none;width:26px;height:26px;color:#00bce8;transform-box:view-box}
+.canvasFrame .loadBadge svg{animation-duration:.72s}
 .loadToast{bottom:74px;background:#122139;color:white;animation:notifyLoad 2.4s ease both}
 .loadToast svg{color:#66edbf;flex:none}
 .canvasFrame .paperFlash{inset:0;background:white;animation:paperReady .36s ease-out both;z-index:10}
@@ -703,9 +704,8 @@ dialog.imageStudio{background:var(--paper);color:var(--ink);border-radius:20px;w
  .imageStudio .studioControls label{display:grid;gap:0}
 }
 @media(prefers-reduced-motion:reduce){
- /* Keep a gentle progress signal when the site disables motion. No spin or flash. */
- .loadBadge svg,.textBusy span{animation:loaderFade 1.2s ease-in-out infinite!important}
- .textBusy span:nth-child(even){animation-delay:-.6s!important}
+ /* Limit the exception to these two small progress indicators. */
+ .textBusy,.canvasFrame .loadBadge svg{animation:editorRingTurn 1.1s linear infinite!important}
  .loadToast{animation:none}
  .canvasFrame .paperFlash{display:none}
 }
