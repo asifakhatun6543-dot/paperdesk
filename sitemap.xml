@@ -44,6 +44,7 @@
   <url><loc>https://pdfwithlove.in/tools/category/data/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/category/design/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/category/sound/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/category/ai/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/merge/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/split/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/extract/</loc></url>
@@ -672,4 +673,10 @@
   <url><loc>https://pdfwithlove.in/tools/decrypt-file/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/rsa-key-generator/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/key-pair-generator/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ai-summarize/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ai-image-analyze/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ai-doc-qa/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ai-translate/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ai-extract-json/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ai-rewrite/</loc></url>
 </urlset>

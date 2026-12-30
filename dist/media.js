@@ -1,4 +1,4 @@
-import {makeRepair,repairPhoto,fitRecording} from './repair.js?v=0ddf97d5013a'
+import {makeRepair,repairPhoto,fitRecording} from './repair.js?v=f67910068220'
 function span(o,duration){
  const start=Number(o.start||0),end=o.end?Number(o.end):duration
  if(!(start>=0&&start<end&&end<=duration+.001))throw Error('Choose a time range within '+duration.toFixed(2)+' seconds.')

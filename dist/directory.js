@@ -1,7 +1,7 @@
-import {mountRating} from './feedback.js?v=05c0c5b1d33f'
-import {paintNearby,navigation,guide,badge} from './guide.js?v=98209c2e596e'
-import {ic} from './icons.js?v=a99a0a72a796'
-import {translateUI} from './language.js?v=19139625d55d'
+import {mountRating} from './feedback.js?v=05b496a451d2'
+import {paintNearby,navigation,guide,badge} from './guide.js?v=0902a6516d95'
+import {ic} from './icons.js?v=1c8dc6a13f21'
+import {translateUI} from './language.js?v=1f2d0ccb2541'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
@@ -59,7 +59,7 @@ if(directory){
  window.addEventListener('hashchange',filter)
 }
 async function load(){
- const {tools,groups}=await (await fetch(new URL('./catalog.json?v=a0a4d871f4c9',import.meta.url))).json()
+ const {tools,groups}=await (await fetch(new URL('./catalog.json?v=bdd88243c33a',import.meta.url))).json()
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{

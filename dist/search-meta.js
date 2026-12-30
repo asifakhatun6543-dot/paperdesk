@@ -201,7 +201,7 @@ const summaries={
  htmlword:'Turn HTML headings and text into an editable Word document.',
  texthtml:'Convert plain text to a standalone HTML page with line breaks preserved.',
 }
-import {topics} from './search-topics.js?v=471c76cba548'
+import {topics} from './search-topics.js?v=d916a3b3c83c'
 export function searchMeta(t){
  if(topics[t.id]){
   const {title,summary,question,answer}=topics[t.id]

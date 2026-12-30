@@ -2,36 +2,84 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>404 · Page not found | PDFWITHLOVE</title>
-<link rel="icon" href="/dist/mark.svg"><link rel="stylesheet" href="/dist/footer.css?v=4ef914da38a9">
-<script>try{document.documentElement.dataset.theme=localStorage.paperdeskTheme}catch{}</script>
+<link rel="icon" href="/dist/mark.svg"><link rel="stylesheet" href="/dist/footer.css?v=2d8cf6b8cae9">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('paperdeskTheme')==='dark'?'dark':'light'}catch{}</script>
 <style>
-@media screen{*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}}
-body{margin:0;font:16px/1.55 system-ui,sans-serif;background:radial-gradient(ellipse at 50% 22%,#e8e4ff,transparent 49%),#f9f9fe;color:#20213b}
-header,main{padding:24px 5%}header a{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-size:22px;font-weight:750;letter-spacing:-.8px}
-main{text-align:center;max-width:640px;margin:0 auto 6vh}
-.art{display:flex;align-items:center;justify-content:center;font:bold clamp(110px,18vw,182px)/1 system-ui;color:#6253dd;gap:.04em}
-.art svg{width:.88em;filter:drop-shadow(0 10px 9px #432ea029);animation:float 3s ease-in-out infinite}
-.lens{animation:seek 3s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(3px) rotate(-6deg)}50%{transform:translateY(-7px) rotate(4deg)}}
-@keyframes seek{50%{transform:translate(-10px,5px)}}
-@media(prefers-reduced-motion:reduce){.art svg,.lens{animation:none}}
-h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.045em;line-height:1.17;margin:22px 0 12px}
-p{margin:0 auto 26px;max-width:380px;opacity:.8}
-form{display:flex;gap:8px;background:white;padding:7px;border:1px solid #d6d4ec;border-radius:16px;max-width:445px;margin:0 auto 24px;box-shadow:0 10px 28px #3427850d}
-input,button{font:inherit;border:0;border-radius:10px;padding:12px}
-input{min-width:0;flex:1;color:#20213b;background:white}
-button{background:#5746d0;color:white;cursor:pointer;padding-inline:20px;font-weight:600}
-main a{display:inline-block;color:#5142bd;font-weight:600;margin:6px 13px;text-underline-offset:4px}
-[data-theme=dark] body{background:radial-gradient(ellipse at 50% 20%,#302953,transparent 50%),#121420;color:#f6f5ff}
-[data-theme=dark] main a,[data-theme=dark] .art{color:#c1b7ff}
+:root{
+  --bg:#f4f6fb;--ink:#111827;--muted:#4b5563;--glass:rgba(255,255,255,.72);
+  --line:rgba(15,23,42,.12);--blue:#2563eb;--red:#b91c1c;--redHover:#991b1b;
+  --shadow:0 24px 60px rgba(15,23,42,.12),inset 0 1px 0 rgba(255,255,255,.9);
+}
+[data-theme=dark]{
+  --bg:#090b10;--ink:#f8fafc;--muted:#94a3b8;--glass:rgba(22,26,36,.74);
+  --line:rgba(255,255,255,.14);--shadow:0 28px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100dvh;display:flex;flex-direction:column;
+  font:16px/1.55 'Inter',system-ui,-apple-system,sans-serif;
+  background:var(--bg);color:var(--ink);overflow-x:hidden;position:relative;
+}
+.orbs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.36;animation:drift 12s ease-in-out infinite alternate}
+.orb.b{width:420px;height:420px;background:#2563eb;top:-110px;left:-90px}
+.orb.r{width:380px;height:380px;background:#b91c1c;bottom:40px;right:-90px;animation-delay:-5s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(32px,26px) scale(1.08)}}
+header{position:relative;z-index:2;padding:22px 5%;display:flex;align-items:center;justify-content:space-between}
+header a{display:inline-flex;align-items:center;gap:10px;color:#2563eb;text-decoration:none;font-size:21px;font-weight:800;letter-spacing:-.03em}
+main{position:relative;z-index:2;flex:1;display:grid;place-items:center;padding:20px 5% 60px}
+.card404{
+  width:min(640px,100%);padding:40px 32px;border-radius:28px;text-align:center;
+  background:var(--glass);border:1px solid var(--line);box-shadow:var(--shadow);
+  backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);
+  animation:popIn .55s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes popIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.art{display:flex;align-items:center;justify-content:center;font:900 clamp(92px,15vw,148px)/1 system-ui;color:var(--blue);gap:.08em;letter-spacing:-.04em}
+.art svg{width:.84em;filter:drop-shadow(0 14px 18px rgba(37,99,235,.22));animation:float 3.6s ease-in-out infinite}
+.scanbeam{animation:beam 2.6s ease-in-out infinite}
+.lens{animation:seek 3.6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(4px) rotate(-4deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes seek{0%,100%{transform:translate(0,0)}50%{transform:translate(-8px,5px)}}
+@keyframes beam{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:.9;transform:translateY(52px)}}
+@media(prefers-reduced-motion:reduce){.orb,.card404,.art svg,.lens,.scanbeam{animation:none}}
+.badge404{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--blue);background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.25);margin-bottom:10px;
+}
+h1{font-size:clamp(28px,4.6vw,40px);letter-spacing:-.035em;line-height:1.14;margin:14px 0 10px}
+p{margin:0 auto 24px;max-width:420px;color:var(--muted);font-size:15.5px}
+form{
+  display:flex;gap:8px;background:var(--glass);padding:6px;border:1px solid var(--line);
+  border-radius:16px;max-width:460px;margin:0 auto 22px;box-shadow:0 8px 24px rgba(15,23,42,.06);
+}
+input,button{font:inherit;border:0;border-radius:11px;padding:11px 14px}
+input{min-width:0;flex:1;color:var(--ink);background:transparent;outline:none}
+button{background:var(--red);color:#fff;cursor:pointer;padding-inline:20px;font-weight:700;transition:background .15s,transform .15s}
+button:hover{background:var(--redHover);transform:translateY(-1px)}
+.links404{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.links404 a{
+  display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;
+  text-decoration:none;font-weight:600;font-size:14.5px;color:var(--ink);
+  background:rgba(128,128,128,.1);border:1px solid var(--line);transition:background .15s,transform .15s;
+}
+.links404 a:hover{background:rgba(37,99,235,.12);border-color:rgba(37,99,235,.35);transform:translateY(-1px)}
 </style></head><body>
-<header><a href="/"><img src="/dist/mark.svg" alt="" width="36" height="36">PDFWITHLOVE</a></header>
-<main><div class="art" aria-hidden="true">4<svg viewBox="0 0 120 140">
-<path d="M22 9H76L105 38V118Q105 130 93 130H22Q10 130 10 118V21Q10 9 22 9" fill="white" stroke="#998bee" stroke-width="3"/>
-<path d="M76 9V30Q76 38 84 38H105" fill="#c6bfff"/>
-<path d="M29 41H55M29 60H84M29 79H84M29 98H57" stroke="#d4cff8" stroke-width="7" stroke-linecap="round"/>
-<g class="lens"><path d="M83 91L111 119" stroke="#403494" stroke-width="13" stroke-linecap="round"/><circle cx="66" cy="73" r="29" fill="#ddf9f6" fill-opacity=".9" stroke="#6150d6" stroke-width="8"/><path d="M51 69Q53 60 63 58" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/></g>
-</svg>4</div><h1>Page not found</h1><p>This link may be incorrect or out of date. Search for a tool to get back to work.</p>
-<form action="/" role="search"><input type="search" name="q" required maxlength="90" aria-label="Search tools" placeholder="Try “Merge PDF”"><button>Search</button></form>
-<a href="/">Back home</a><a href="/tools/">Browse all tools</a></main>
-<footer class="pd-footer"><a href="/">PDFWITHLOVE home</a></footer><script type="module" src="/dist/footer.js?v=c09726a02682"></script></body></html>
+<div class="orbs" aria-hidden="true"><div class="orb b"></div><div class="orb r"></div></div>
+<header><a href="/"><img src="/dist/mark.svg" alt="" width="34" height="34">PDFWITHLOVE</a></header>
+<main><div class="card404">
+<div class="badge404">Error 404</div>
+<div class="art" aria-hidden="true">4<svg viewBox="0 0 120 140">
+<path d="M22 9H76L105 38V118Q105 130 93 130H22Q10 130 10 118V21Q10 9 22 9" fill="#fff" stroke="#2563eb" stroke-width="3.2"/>
+<path d="M76 9V30Q76 38 84 38H105" fill="#bfdbfe"/>
+<path d="M29 41H55M29 60H84M29 79H84M29 98H57" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round"/>
+<line class="scanbeam" x1="18" y1="32" x2="96" y2="32" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+<g class="lens"><path d="M83 91L111 119" stroke="#1e3a8a" stroke-width="12" stroke-linecap="round"/><circle cx="66" cy="73" r="28" fill="#eff6ff" fill-opacity=".88" stroke="#2563eb" stroke-width="7.5"/><path d="M51 69Q53 60 63 58" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></g>
+</svg>4</div>
+<h1>Page not found</h1>
+<p>This link may be moved or out of date. Search from 600+ on-device tools to get right back to work.</p>
+<form action="/" role="search"><input type="search" name="q" required maxlength="90" aria-label="Search tools" placeholder="Search tools (e.g. Merge PDF, AI Summarizer)…"><button>Search</button></form>
+<div class="links404"><a href="/">Back home</a><a href="/tools/">Browse all tools</a></div>
+</div></main>
+<footer class="pd-footer"><a href="/">PDFWITHLOVE home</a></footer><script type="module" src="/dist/footer.js?v=dac9c06a86b1"></script></body></html>

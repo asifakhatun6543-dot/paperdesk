@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 628 tools in 22 categories. No account is required to use the tools.
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 634 tools in 23 categories. No account is required to use the tools.
 
 Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
 
@@ -58,6 +58,7 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 - [Data and CSV tools](https://pdfwithlove.in/tools/category/data/): Check rows and columns, validate CSV files, clean up tabular data and convert records between formats.
 - [Design and layout tools](https://pdfwithlove.in/tools/category/design/): Calculate aspect ratios, convert pixels to REM and work out responsive sizes for web layouts.
 - [Sound generators](https://pdfwithlove.in/tools/category/sound/): Generate tones, frequency sweeps and noise samples directly in your browser.
+- [AI document and image tools](https://pdfwithlove.in/tools/category/ai/): Summarize documents, analyze images, translate files and extract structured data with AI.
 
 ## Optional
 

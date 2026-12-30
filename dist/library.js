@@ -1,5 +1,5 @@
 // Catalog and browser preferences. History is an allowlist of event codes, never user files.
-import {topics} from './search-topics.js?v=471c76cba548'
+import {topics} from './search-topics.js?v=d916a3b3c83c'
 const popular=['merge','compress','docx2pdf','pdfdoc','split','imgpdf','scanpdf','pdfppt','pptx2pdf','lock','qrcode','jsonformat','ocr','pdfhtml','htmlpdf','rotate','pdfxls','xlsx2pdf','redact','imgsize','newdoc','newppt','count','plan','attendance','average','minutes']
 export const features=['pdfedit','docedit','pptedit','sheetedit']
 export const viewers=['pdfview','docxview','pptview','xlsxview']

@@ -1,10 +1,10 @@
-import {pdfPictures} from './object-select.js?v=272f10bc8693'
-import {safeURL} from './format-bar.js?v=3134fda94d72'
-import {wordLines,wordChanges,wordText,repairWordDrawings,orderRunProperties} from './word-runs.js?v=8a33f800fa79'
-import {wordScan} from './word-scan.js?v=2bb6accd2434'
-import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
-import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=9320a4b321c9'
-import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=64db4ad4da75'
+import {pdfPictures} from './object-select.js?v=881c012da7b1'
+import {safeURL} from './format-bar.js?v=dea035a0d41a'
+import {wordLines,wordChanges,wordText,repairWordDrawings,orderRunProperties} from './word-runs.js?v=c822cef31817'
+import {wordScan} from './word-scan.js?v=6fd44b9eb88d'
+import {compressors,fitTarget,lengthOf} from './targets.js?v=4699859b41ef'
+import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=37be4260c569'
+import {bounds,noteInk,linkTextOps,renderedInk} from './markup.js?v=4e7bdc946e3b'
 // All processing is local to the browser.
 const {PDFDocument:PDF,PDFName,PDFDict,PDFHexString,StandardFonts,rgb,degrees}=window.PDFLib
 const key=s=>PDFName.of(s),ext=f=>f.name.split('.').pop().toLowerCase(),bytes=async f=>new Uint8Array(await f.arrayBuffer())
@@ -12,7 +12,7 @@ const check=(x,msg='Check your input and try again.')=>{if(!x)throw Error(msg);r
 const pack=z=>z.generateAsync({type:'uint8array',compression:'DEFLATE',compressionOptions:{level:8}})
 const json=x=>JSON.stringify(x,null,2)
 const lines=s=>s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
-import {htmlDocument,htmlBlocks} from './webfiles.js?v=78d724189af9'
+import {htmlDocument,htmlBlocks} from './webfiles.js?v=51b6beab7362'
 const types={odt:'application/vnd.oasis.opendocument.text',odp:'application/vnd.oasis.opendocument.presentation',html:'text/html',txt:'text/plain',md:'text/markdown',json:'application/json',csv:'text/csv',pdf:'application/pdf',png:'image/png',webp:'image/webp',jpg:'image/jpeg',zip:'application/zip',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
 const script=path=>new Promise((done,fail)=>{let s=document.createElement('script');s.src=path;s.onload=done;s.onerror=()=>fail(Error('Check your connection and try again.'));document.head.append(s)})
 export async function browserJob(t,files,opts={},action='run'){
@@ -22,8 +22,8 @@ export async function browserJob(t,files,opts={},action='run'){
   try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
   finally{c.width=0}
  })
- if(t.toolbox)return (await import('./toolbox.js?v=8af12683b9f4')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
- if(t.action)return (await import('./utilities.js?v=3e50ecedf7c0')).utility(t,f,o)
+ if(t.toolbox)return (await import('./toolbox.js?v=f04eee71b43b')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV})
+ if(t.action)return (await import('./utilities.js?v=538bba7f617e')).utility(t,f,o)
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value
   if(field.kind==='number'){v=Number(v);check(Number.isInteger(v)&&v>=field.low&&v<=field.high,'Check '+field.label+'.')}
@@ -31,13 +31,13 @@ export async function browserJob(t,files,opts={},action='run'){
   o[x]=v
  }
  if(['alternate','compare','verify','imgdiff','stamp','docletter'].includes(k))check(files.length===2,'Please choose exactly two files.')
- if(t.pdfKit)return (await import('./pdf-kit.js?v=5a4bac1028f6')).runPDF(t,f,o,action,{readPDF,render,pageList,insertPage})
+ if(t.pdfKit)return (await import('./pdf-kit.js?v=75f7f94cbae9')).runPDF(t,f,o,action,{readPDF,render,pageList,insertPage})
  if(['joinrows','merge'].includes(k))check(files.length>1,'Please choose at least two files.')
  if(k==='stamp')check(ext(f)==='pdf'&&['jpg','png','jpeg'].includes(ext(files[1])),'Place a PDF first and an image second.')
  if(k==='docletter')check(ext(f)==='docx'&&ext(files[1])==='csv','Place a Word file first and a CSV second.')
  let d
  if(o.targetBytes&&compressors[k])d=await sizeJob(k,o,f)
- else if(k==='scanpdf')d=await (await import('./scanner.js?v=06eacc9e61cf')).createScanPDF(files,o,await PDF.create(),insertPage)
+ else if(k==='scanpdf')d=await (await import('./scanner.js?v=0e585188dcb8')).createScanPDF(files,o,await PDF.create(),insertPage)
  else if(k==='pdfhtml')d=await readPDF(f,async doc=>{
   const sections=[]
   for(const n of pageList(o.pages,doc.numPages)){
@@ -1670,7 +1670,7 @@ function odGrid(rows,name){
 async function convertOffice(k,f){
  if(k==='xlsx2ods')return odPackage('spreadsheet',odGrid(await table(f,k,{}),'Sheet1'))
  const suffix=ext(f)
- const legacy=(k==='docx2odt'&&suffix==='doc'||k==='pptx2odp'&&suffix==='ppt')?await import('./legacy-office.js?v=274d0597cd71'):null
+ const legacy=(k==='docx2odt'&&suffix==='doc'||k==='pptx2odp'&&suffix==='ppt')?await import('./legacy-office.js?v=61636ea1decd'):null
  if(legacy&&suffix==='doc')return odPackage('text',legacy.legacyDoc(await bytes(f)).map(s=>'<text:p>'+escape(s)+'</text:p>').join(''))
  const z=legacy?null:await archive(f)
  if(k==='pptx2odp'){

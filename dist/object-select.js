@@ -1,6 +1,6 @@
-import {editImage,cloneImage,turn,copyPNG,png} from './image-studio.js?v=da19ce2311cf'
-import {selectionFrame,resizeArea,fitArea} from './area-select.js?v=6384af58e300'
-import {localRect,localPoint,uprightSize,turnedCanvas} from './turns.js?v=17237e8e60a6'
+import {editImage,cloneImage,turn,copyPNG,png} from './image-studio.js?v=51e815185334'
+import {selectionFrame,resizeArea,fitArea} from './area-select.js?v=4f915685f492'
+import {localRect,localPoint,uprightSize,turnedCanvas} from './turns.js?v=1f50a4ff6433'
 
 // Read image placements in the same unrotated coordinate system as text.
 export function pdfPictures(list,OPS,Util,view){

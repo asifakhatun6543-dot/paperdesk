@@ -1,4 +1,4 @@
-import {openDelivery} from './delivery.js?v=3e098009d08e'
+import {openDelivery} from './delivery.js?v=a5f438b62756'
 // The visual crop rectangle uses fractions of the visible, rotated page.
 export function cropPanel({dialog,ic,s,pageRange,canvas,preview,submit}){
  const {w,h}=s.data

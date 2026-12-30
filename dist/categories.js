@@ -21,6 +21,7 @@ export const categories={
  Files:['files','File inspection and archive tools','Inspect file types and sizes, view bytes in hexadecimal or organize a collection of files in a ZIP archive.'],
  Data:['data','Data and CSV tools','Check rows and columns, validate CSV files, clean up tabular data and convert records between formats.'],
  Design:['design','Design and layout tools','Calculate aspect ratios, convert pixels to REM and work out responsive sizes for web layouts.'],
- Sound:['sound','Sound generators','Generate tones, frequency sweeps and noise samples directly in your browser.']
+ Sound:['sound','Sound generators','Generate tones, frequency sweeps and noise samples directly in your browser.'],
+ AI:['ai','AI document and image tools','Summarize documents, analyze images, translate files and extract structured data with AI.']
 }
 export const categoryPath=group=>'/tools/category/'+categories[group][0]+'/'

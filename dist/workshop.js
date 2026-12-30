@@ -1,13 +1,13 @@
-import {graphicPicker} from './object-select.js?v=272f10bc8693'
-import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
-import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=3134fda94d72'
-import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=fa32e0ed7e0f'
-import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor,editorProgress} from './desktop-editor.js?v=8091fb11c694'
-import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=9320a4b321c9'
-import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
-import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=36eb552169f5'
+import {graphicPicker} from './object-select.js?v=881c012da7b1'
+import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=4f915685f492'
+import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=dea035a0d41a'
+import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=f3a601b9f8d1'
+import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=1f50a4ff6433'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=01525eb2c5e9'
+import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=37be4260c569'
+import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=4e7bdc946e3b'
+import {picture,signature} from './sign.js?v=bd1097d0b416'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=872f4c9af9bd'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -1858,7 +1858,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=419f5ace2fe4')
+   const {preparePrint}=await import('./print.js?v=56d94acc18f6')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

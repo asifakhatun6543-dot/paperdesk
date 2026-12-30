@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.*
+ai-keys.local.json
 .DS_Store
 /check-out/
 *.log

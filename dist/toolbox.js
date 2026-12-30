@@ -1,3 +1,4 @@
+import {aiProviders} from './ai-config.js'
 // One registry for both the static catalog and the lazily loaded browser actions.
 export const extras=[]
 const handlers=new Map()
@@ -6,7 +7,7 @@ const check=(ok,msg='Please check your values.')=>ok||fail(msg)
 const field=(name,label,value,kind='text')=>Array.isArray(value)?{name,label,value:value[0],kind:'select',options:value}:{name,label,value:String(value),kind}
 const input=(value,label='Text')=>field('source',label,value,'area')
 const number=(name,label,value,low=0,high=10000)=>({...field(name,label,value,'number'),low,high})
-const groupIcons={'Text':'edit','Data':'sheet','Calculators':'grid','Design':'sun','Conversions':'swap','Business':'pages','Files':'folder','Social':'globe','Sound':'music',Developer:'code',Images:'image','PDF pages':'pages','PDF editing':'edit',Convert:'swap',Media:'play',Security:'shield','Study & office':'study'}
+const groupIcons={'Text':'edit','Data':'sheet','Calculators':'grid','Design':'sun','Conversions':'swap','Business':'pages','Files':'folder','Social':'globe','Sound':'music',Developer:'code',Images:'image','PDF pages':'pages','PDF editing':'edit',Convert:'swap',Media:'play',Security:'shield','Study & office':'study',AI:'sun'}
 let group='Text'
 function add(id,title,details,fields,run,out='txt',config={}){
  const tool={group,id,title,details,fields,accept:[],out,action:'Run tool',symbol:groupIcons[group],many:false,samples:[],editor:'',need:'',examples:null,toolbox:true,...config}
@@ -546,7 +547,7 @@ function insertSQL(rows,name){
 const table=field('table','Table name','results')
 function csvTool(id,title,desc,fields,fn,out='csv'){
  add(id,title,desc,[input(id==='tsv-to-csv'?sampleCSV.replaceAll(',','\t'):sampleCSV,id==='tsv-to-csv'?'TSV':'CSV'),...fields],async o=>{
-  const {default:csv}=await import('./assets/papaparse.js?v=49883c311833')
+  const {default:csv}=await import('./assets/papaparse.js?v=b23df50ee868')
   const {data,errors}=csv.parse(o.source,{delimiter:id==='tsv-to-csv'?'\t':delimiter(o.from)||',',skipEmptyLines:true})
   check(!errors.length,errors[0]?.message)
   check(data.length&&data.every(row=>row.length===data[0].length),'Check the column count in each row.')
@@ -844,7 +845,7 @@ function audioTool(id,title,details,fields,fn,out='wav',many=false){
  },out,{accept:audioFiles,samples:many?['demo.webm','demo.webm']:['demo.webm'],action:out==='wav'?'Create WAV':'Inspect audio',many,symbol:'music'})
 }
 async function audioFile(a,sampleRate=44100){
- const {wav}=await import('./media.js?v=f70f6670f1f1')
+ const {wav}=await import('./media.js?v=b1b8b0c7fa72')
  const length=a[0].length
  return wav({sampleRate,length,numberOfChannels:a.length,duration:length/sampleRate,getChannelData:k=>a[k]},{},'towav')
 }
@@ -909,7 +910,7 @@ synth('binaural-beats','Stereo tone pair','Generate a stereo file with a frequen
 synth('metronome','Metronome track','Create an evenly spaced click track at a chosen tempo.',[number('bpm','Beats per minute',90,20,400)],(t,o)=>{const phase=t%(60/o.bpm);return sine(phase,880)*Math.exp(-phase*60)})
 synth('dtmf-generator','DTMF tone generator','Synthesize the two frequencies of one telephone keypad button.',[field('key','Key',points('123A456B789C*0#D'))],(t,o)=>{const i='123A456B789C*0#D'.indexOf(o.key);return (sine(t,[697,770,852,941][Math.floor(i/4)])+sine(t,[1209,1336,1477,1633][i%4]))/2})
 
-const formats=()=>import('./assets/local-formats.js?v=ba55571ca683')
+const formats=()=>import('./assets/local-formats.js?v=cdf19f0b0b37')
 group='Images'
 for(const [id,title,description,fields] of [
  ['batch-convert','Batch convert images','Export a folder of pictures as JPG, PNG or WebP in one ZIP.',[field('format','Output format',['png','jpg','webp'])]],
@@ -1178,7 +1179,7 @@ textTool('agents-md-generator','AGENTS.md generator','Make a repository guide wi
 textTool('llms-txt-validator','llms.txt outline check','Check for a main heading, overview, sections and Markdown links in an llms.txt file.',s=>[['Main title',/^# .+/],['Overview',/^> .+/m],['Sections',/^## .+/m],['Links',/^[-*] \[.+\]\(https?:\/\/.+\)/m]].map(([k,r])=>k+'   '+(r.test(s)?'Found':'Missing')).join('\n'), '# Demo\n\n> Overview\n\n## Pages\n- [Home](https://example.org/)')
 textTool('ai-token-counter','Token estimate','Estimate tokens using a character ratio you choose. Actual tokenizer counts vary by model and language.',(s,o)=>Math.ceil(points(s).length/o.ratio)+' estimated tokens',example,[number('ratio','Approximate characters per token',4,1,20)])
 calc('llm-context-budget','Context budget','Calculate space left for input after reserving output and system tokens.','Context size|Reserved output|System tokens|Input tokens',[8192,1024,512,3000],(n,r,s,i)=>{ints(n,r,s,i);check(Math.min(n,r,s,i)>=0);return {'Available input':n-r-s,'Tokens left':n-r-s-i}})
-const syntax=()=>import('./assets/syntax.js?v=0d629f31abd1')
+const syntax=()=>import('./assets/syntax.js?v=4121eedc8f7f')
 textTool('toml-to-json','TOML to JSON','Convert TOML settings and nested tables to indented JSON.',async s=>json((await syntax()).toml(s)),'[project]\nname = "Demo"\nversion = 3',[],'json')
 textTool('graphql-formatter','GraphQL formatter','Parse and format GraphQL operations and fragments without sending a query.',async s=>{const {parse,print}=await syntax();return print(parse(s))},'query Catalog { books { title author } }')
 textTool('sql-formatter','SQL formatter','Indent standard SQL and capitalize keywords without running any queries.',async s=>{const {sql,formatDialect}=await syntax();return formatDialect(s,{dialect:sql,keywordCase:'upper'})},'select id, name from books where published = 1 order by name;',[],'sql')
@@ -1304,7 +1305,7 @@ for(const [id,name] of [['regex-tester','Regex tester'],['regex-splitter','Regex
  const split=id==='regex-splitter'
  textTool(id,name,'Use the '+name.toLowerCase()+' on pasted text. Enter a JavaScript pattern without slash delimiters.',(source,o)=>new Promise((resolve,reject)=>{
   check(o.pattern.trim()&&source.length<=250000,'Use a pattern and up to 250000 characters.')
-  const worker=new Worker(new URL('./expression-worker.js?v=63c78362aea6',import.meta.url))
+  const worker=new Worker(new URL('./expression-worker.js?v=bd5d15c37327',import.meta.url))
   function done(error,value){clearTimeout(timeout);worker.terminate();if(error)reject(Error(error));else resolve(id==='regex-tester'?json(value):list(value))}
   const timeout=setTimeout(()=>done('This pattern took too long. Try a simpler expression.'),2000)
   worker.onmessage=e=>done(e.data.error,e.data.value)
@@ -1391,7 +1392,7 @@ for(const [id,title,details,fields] of [
  ['video-crop','Crop video','Keep a selected rectangle of the frame and export a WebM copy.',[number('left','Left (%)',10,0,99),number('top','Top (%)',10,0,99),number('width','Width (%)',80,1,100),number('cropHeight','Height (%)',80,1,100)]],
  ['video-compress','Compress video','Set an approximate video bitrate for a WebM export. File size depends on the original encoding.',[number('kbps','Bitrate (kbps)',800,100,20000)]],
  ['video-converter','Video to WebM','Convert a browser-playable video into WebM in real time, with audio when available.',[]]
-])add(id,title,details,fields,async(o,[file],h,{signal,progress})=>(await import('./media.js?v=f70f6670f1f1')).mediaOutput(id,{...o,signal,progress},file),'webm',videoFile)
+])add(id,title,details,fields,async(o,[file],h,{signal,progress})=>(await import('./media.js?v=b1b8b0c7fa72')).mediaOutput(id,{...o,signal,progress},file),'webm',videoFile)
 add('video-to-gif','Video to GIF','Create a looping GIF from up to five seconds of local video. Audio is omitted.',[number('start','Start (seconds)',0,0,86400),number('seconds','Duration (seconds)',2,1,5),number('width','Width (px)',240,24,640)],async(o,[file],h,{signal})=>{
  const {GIFEncoder,quantize,applyPalette}=await formats(),encoder=GIFEncoder(),v=document.createElement('video'),url=URL.createObjectURL(file)
  const until=event=>new Promise((resolve,reject)=>{
@@ -1762,3 +1763,125 @@ add('key-pair-generator','Key pair generator','Generate an ECDSA (P-256/P-384) o
  const pub=await crypto.subtle.exportKey('spki',kp.publicKey),priv=await crypto.subtle.exportKey('pkcs8',kp.privateKey)
  return toPem('PUBLIC KEY',pub)+'\n\n'+toPem('PRIVATE KEY',priv)
 },'txt',{action:'Generate key pair'})
+
+group='AI'
+async function extractLocalText(file,helpers){
+ const ext=file.name.split('.').pop().toLowerCase()
+ if(['txt','md','csv','json','xml','html','log'].includes(ext))return (await file.text()).slice(0,80000)
+ if(ext==='pdf'&&helpers?.readPDF){
+  const parts=await helpers.readPDF(file,async d=>{
+   const pages=[]
+   const maxP=Math.min(d.numPages,30)
+   for(let p=1;p<=maxP;p++){
+    const page=await d.getPage(p),tc=await page.getTextContent()
+    const line=tc.items.map(i=>i.str).join(' ').trim()
+    if(line)pages.push(`[Page ${p}]\n${line}`)
+   }
+   return pages.join('\n\n')
+  })
+  return parts.slice(0,80000)
+ }
+ if(['docx','pptx','xlsx'].includes(ext)){
+  if(!window.JSZip)throw Error('ZIP reader not loaded yet. Reload and try again.')
+  const z=await window.JSZip.loadAsync(await file.arrayBuffer())
+  const xmlFiles=Object.keys(z.files).filter(n=>/^(word\/document|ppt\/slides\/slide\d+|xl\/sharedStrings|xl\/worksheets\/sheet\d+)\.xml$/i.test(n)).sort()
+  const out=[]
+  for(const name of xmlFiles.slice(0,40)){
+   const raw=await z.file(name).async('string')
+   const doc=new DOMParser().parseFromString(raw,'application/xml')
+   const text=(doc.documentElement?.textContent||'').replace(/\s+/g,' ').trim()
+   if(text)out.push(text)
+  }
+  return out.join('\n\n').slice(0,80000)
+ }
+ throw Error('Unsupported file type for text extraction.')
+}
+async function imageToDataUrl(file){
+ const im=await createImageBitmap(file)
+ try{
+  const maxDim=1600,scale=Math.min(1,maxDim/Math.max(im.width,im.height))
+  const c=document.createElement('canvas')
+  c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale))
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height)
+  return c.toDataURL('image/jpeg',0.88)
+ }finally{im.close()}
+}
+async function callAI(prompt,imageDataUrl=null){
+ const configured=aiProviders.filter(p=>p.key&&p.key.trim())
+ check(configured.length,'Add your API key(s) in dist/ai-config.js to enable AI tools.')
+ const errors=[]
+ for(const p of configured){
+  const model=imageDataUrl?(p.visionModel||p.textModel):p.textModel
+  const content=imageDataUrl?[{type:'text',text:prompt},{type:'image_url',image_url:{url:imageDataUrl}}]:prompt
+  try{
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),25000)
+   const res=await fetch(p.endpoint,{
+    method:'POST',signal:ctrl.signal,
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.key.trim(),...(p.headers||{})},
+    body:JSON.stringify({model,messages:[{role:'user',content}]})
+   })
+   clearTimeout(timer)
+   const data=await res.json().catch(()=>({}))
+   const text=data?.choices?.[0]?.message?.content
+   if(res.ok&&text)return text
+   errors.push(p.name+': '+(data?.error?.message||res.status))
+  }catch(e){
+   errors.push(p.name+': '+e.message)
+  }
+ }
+ throw Error('AI request failed. '+errors.slice(0,3).join(' | '))
+}
+
+add('ai-summarize','AI Document Summarizer','Summarize PDF, Word, PowerPoint, Excel or text files directly in your browser.',[
+ field('style','Summary format',['Executive Summary + Bullet Points','Key Takeaways Only','Detailed Section-by-Section','Action Items & Decisions'])
+],async(o,[f],helpers)=>{
+ const text=await extractLocalText(f,helpers)
+ check(text.trim(),'No readable text found in this file. For scanned images, use AI Image Analyzer.')
+ return await callAI(`Create a clear ${o.style} of the following document:\n\n${text}`)
+},'md',{accept:['pdf','docx','pptx','xlsx','txt','md','csv'],samples:['sample.pdf'],action:'Summarize with AI'})
+
+add('ai-image-analyze','AI Image Analyzer & OCR','Analyze images, scanned forms, receipts or screenshots and extract text or descriptions with AI.',[
+ field('task','Task',['Describe image & extract all visible text','Extract tables & structured key-value pairs','Explain diagram / chart','Custom question']),
+ field('question','Custom question (optional)','What are the key details in this image?')
+],async(o,[f])=>{
+ const dataUrl=await imageToDataUrl(f)
+ const prompt=o.task==='Custom question'?o.question:`${o.task}. Additional context: ${o.question}`
+ return await callAI(prompt,dataUrl)
+},'md',{accept:['jpg','jpeg','png','webp','bmp','gif'],samples:['sample.png'],action:'Analyze image with AI'})
+
+add('ai-doc-qa','AI Ask Document (Q&A)','Ask any question about a PDF, Word, Excel or PowerPoint file using AI.',[
+ field('question','Your question','What are the main dates, numbers, and conclusions in this document?','area')
+],async(o,[f],helpers)=>{
+ check(o.question.trim(),'Enter a question to ask.')
+ const text=await extractLocalText(f,helpers)
+ check(text.trim(),'No readable text found in this file.')
+ return await callAI(`Answer the user's question based strictly on the document below. Quote key facts where helpful.\n\nQuestion: ${o.question}\n\nDocument:\n${text}`)
+},'md',{accept:['pdf','docx','pptx','xlsx','txt','md','csv'],samples:['sample.pdf'],action:'Ask AI'})
+
+add('ai-translate','AI Document Translator','Translate PDF, Word, PowerPoint or text files into another language using AI.',[
+ field('language','Target language',['Hindi','English','Assamese','Spanish','French','German','Arabic','Japanese','Bengali'])
+],async(o,[f],helpers)=>{
+ const text=await extractLocalText(f,helpers)
+ check(text.trim(),'No readable text found in this file.')
+ return await callAI(`Translate the following document accurately into ${o.language}, preserving headings and bullet structure:\n\n${text}`)
+},'md',{accept:['pdf','docx','pptx','txt','md'],samples:['sample.pdf'],action:'Translate with AI'})
+
+add('ai-extract-json','AI Data & Invoice Extractor','Extract structured fields (names, dates, totals, line items) from documents or images into clean JSON.',[
+ field('fields','Fields to extract','title, date, total, names, addresses, line_items')
+],async(o,[f],helpers)=>{
+ const ext=f.name.split('.').pop().toLowerCase()
+ const isImg=['jpg','jpeg','png','webp','bmp'].includes(ext)
+ const out=isImg
+  ? await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}`,await imageToDataUrl(f))
+  : await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}\n\nDocument:\n${await extractLocalText(f,helpers)}`)
+ const cleaned=out.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim()
+ try{return JSON.stringify(JSON.parse(cleaned),null,2)}catch{return JSON.stringify({extracted:cleaned},null,2)}
+},'json',{accept:['pdf','docx','xlsx','txt','csv','jpg','jpeg','png','webp'],samples:['sample.pdf'],action:'Extract JSON with AI'})
+
+add('ai-rewrite','AI Rewrite & Proofread','Polish grammar, clarity and tone of a PDF, Word or text document using AI.',[
+ field('tone','Writing style',['Clear & Professional','Concise & Direct','Simple & Easy to Read','Formal Business','Fix Grammar Only'])
+],async(o,[f],helpers)=>{
+ const text=await extractLocalText(f,helpers)
+ check(text.trim(),'No readable text found in this file.')
+ return await callAI(`Rewrite the following text with the style "${o.tone}". Keep all facts accurate:\n\n${text}`)
+},'txt',{accept:['pdf','docx','txt','md'],samples:['sample.txt'],action:'Rewrite with AI'})

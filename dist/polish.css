@@ -549,10 +549,41 @@ a[href*="/contact-us/"]{color:#2563eb}
 #menu{width:40px;height:40px;border-radius:50%;color:var(--ink)}
 .bar.barStart .wbrand{display:flex!important;font-size:20px!important;gap:8px!important;margin:0 auto}
 @media(min-width:741px){
- header #searchlabel{display:flex}
+ header #searchlabel{display:flex;position:relative}
  header .search{width:40px;min-width:40px;height:40px;padding:0;justify-content:center;gap:0;cursor:pointer;overflow:hidden;transition:width .22s ease,padding .22s ease,background .15s}
  header .search:not(.open) input,header .search:not(.open) kbd{display:none}
- header .search.open{width:min(345px,40vw);min-width:220px;padding:0 12px;justify-content:flex-start;gap:9px;cursor:text}
+ header .search.open{width:min(360px,42vw);min-width:240px;padding:0 12px;justify-content:flex-start;gap:9px;cursor:text;overflow:visible}
+}
+header #searchlabel{position:relative}
+.searchDrop{
+ position:fixed;top:68px;right:16px;width:min(440px,calc(100vw - 24px));max-height:min(460px,70vh);overflow-y:auto;overflow-x:hidden;
+ border-radius:18px;padding:8px;z-index:260;
+ background:var(--panel);border:1px solid var(--line);
+ box-shadow:0 22px 54px rgba(15,23,42,.26);
+ backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+}
+[data-theme=light] .searchDrop{background:rgba(255,255,255,.95)}
+[data-theme=dark] .searchDrop{background:rgba(18,22,32,.95)}
+.searchDrop[hidden]{display:none!important}
+.searchDropHead{padding:6px 10px 8px;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.searchDropItem{
+ width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border:0;border-radius:12px;
+ background:transparent;color:var(--ink);text-align:left;cursor:pointer;transition:background .12s;
+}
+.searchDropItem:hover,.searchDropItem.active{background:rgba(37,99,235,.12)}
+.searchDropIcon{display:inline-flex;align-items:center;justify-content:center;flex:none;transform:scale(.82);transform-origin:center}
+.searchDropMeta{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+.searchDropMeta strong{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.searchDropMeta strong mark{background:rgba(37,99,235,.22);color:inherit;border-radius:4px;padding:0 2px}
+.searchDropMeta small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.searchDropGroup{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(128,128,128,.14);color:var(--muted);flex:none}
+.searchDropFoot{
+ width:100%;margin-top:4px;padding:10px 12px;border:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px;
+ background:transparent;color:#2563eb;font-size:13px;font-weight:700;text-align:center;cursor:pointer;
+}
+.searchDropFoot:hover{background:rgba(37,99,235,.08)}
+@media(max-width:740px){
+ .searchDrop{top:64px;left:12px!important;right:12px!important;width:auto!important;max-height:66dvh}
 }
 /* Match the tool canvas to the desktop window, including the editor's file picker. */
 @media(min-width:961px){

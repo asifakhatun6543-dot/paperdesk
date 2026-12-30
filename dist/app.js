@@ -1,10 +1,10 @@
-import {captureTool} from './capture.js?v=13b5ec6a4bdd'
-import {chooseAction} from './file-choice.js?v=66347320ae3a'
-import {mountRepair} from './repair.js?v=0ddf97d5013a'
-import {overview,mountWalkthrough} from './overview.js?v=3c14d22e3eec'
-import {controls,setupLimit,readLimit} from './targets.js?v=1950deec432f'
-import {categoryPath} from './categories.js?v=c65050d1437d'
-import {homepage,searchMeta,benefits} from './search-meta.js?v=ba8b6dab9162'
+import {captureTool} from './capture.js?v=6c19e026c8a1'
+import {chooseAction} from './file-choice.js?v=ed34256f534c'
+import {mountRepair} from './repair.js?v=f67910068220'
+import {overview,mountWalkthrough} from './overview.js?v=9cf17eecf944'
+import {controls,setupLimit,readLimit} from './targets.js?v=4699859b41ef'
+import {categoryPath} from './categories.js?v=2eb3df3debde'
+import {homepage,searchMeta,benefits} from './search-meta.js?v=58751dfd4a3a'
 function pageMeta(tool){
  const {title,description}=tool?searchMeta(tool):homepage
  document.title=title
@@ -13,9 +13,9 @@ function pageMeta(tool){
  document.querySelector('link[rel=canonical]').href=url
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
-import {contactPanel,mountContact,mountRating} from './feedback.js?v=05c0c5b1d33f'
-import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=98209c2e596e'
-import {translateUI} from './language.js?v=19139625d55d'
+import {contactPanel,mountContact,mountRating} from './feedback.js?v=05b496a451d2'
+import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=0902a6516d95'
+import {translateUI} from './language.js?v=1f2d0ccb2541'
 // Only jobs and editors use the large PDF/Office bundle. Share in-flight
 // loads and retry after transient network errors.
 let runtime
@@ -33,12 +33,12 @@ function ensureDocuments(){
  })
  return runtime
 }
-import {mountScanner} from './scanner.js?v=06eacc9e61cf'
-import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=16a95d1dcc42'
-import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
+import {mountScanner} from './scanner.js?v=0e585188dcb8'
+import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=bb64883f3dea'
+import {ic,toolIcon} from './icons.js?v=1c8dc6a13f21'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music'];
+const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music','sun'];
 let log,store
 try{store=window.localStorage}catch{}
 function paintTheme(){
@@ -233,17 +233,17 @@ function startWorkshop(id,file,sample=false,focusText=null){
   try{
    if(!document.querySelector('link[href*="penfaces.css"]')){
     const link=document.createElement('link')
-    link.rel='stylesheet';link.href=new URL('./penfaces.css?v=179fad59650d',import.meta.url)
+    link.rel='stylesheet';link.href=new URL('./penfaces.css?v=95c84ee17132',import.meta.url)
     link.fetchPriority='low';document.head.append(link)
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=4b079b725759',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=0533719a016e',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=4b079b725759')
+   const {workshop}=await import('./workshop.js?v=0533719a016e')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -344,7 +344,7 @@ function openTool(id,source){
   if(id==='extract-signature'||id==='image-viewer'){
    capture=captureTool(id==='extract-signature',zone,async()=>{
     await ensureDocuments()
-    return import('./engine.js?v=36eb552169f5')
+    return import('./engine.js?v=872f4c9af9bd')
    },byId,()=>{resetResult();setStatus()},err)
   }
   if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
@@ -408,7 +408,7 @@ function openTool(id,source){
  busy(false);
  window.scrollTo(0,0)
 }
-import {reviewPDF} from './pdf-review.js?v=323089e1018e'
+import {reviewPDF} from './pdf-review.js?v=21d5918786c4'
 function inputFiles(set,replace=false,action='input'){
  const t=current;
  if(set.some(f=>!f.size))return err(Error('This file is empty. Choose a file with content.'));
@@ -453,7 +453,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=36eb552169f5')
+ const {browserJob}=await import('./engine.js?v=872f4c9af9bd')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }
@@ -623,7 +623,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=a0a4d871f4c9');
+ const res=await fetch('./catalog.json?v=bdd88243c33a');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  categoryCounts=groups.map(g=>catalog.filter(t=>t.group===g).length)
@@ -645,17 +645,76 @@ async function init(){
  })
  $('menu').innerHTML=ic('menu',22);$('menu').onclick=()=>document.body.classList.add('menu-open');
  $('scrim').onclick=closeMenu;$('glass').innerHTML=ic('search',18);
- const openSearch=(focus=true)=>{$('searchlabel').classList.add('open');if(focus)requestAnimationFrame(()=>$('search').focus())}
+ const drop=document.createElement('div');drop.id='searchDrop';drop.className='searchDrop';drop.setAttribute('role','listbox');drop.hidden=true
+ document.body.append(drop)
+ const placeDrop=()=>{
+  const r=$('searchlabel').getBoundingClientRect()
+  drop.style.top=(Math.max(54,r.bottom)+8)+'px'
+  if(window.innerWidth>740){drop.style.left='auto';drop.style.right=Math.max(12,window.innerWidth-r.right)+'px'}
+ }
+ let dropIdx=-1,dropHits=[]
+ const hi=(text,q)=>{
+  if(!q)return esc(text)
+  const idx=text.toLowerCase().indexOf(q.toLowerCase())
+  if(idx<0)return esc(text)
+  return esc(text.slice(0,idx))+'<mark>'+esc(text.slice(idx,idx+q.length))+'</mark>'+esc(text.slice(idx+q.length))
+ }
+ const closeDrop=()=>{drop.hidden=true;dropIdx=-1}
+ const renderDrop=()=>{
+  const q=$('search').value.trim(),ql=q.toLowerCase()
+  if(!ql){
+   dropHits=catalog.filter(t=>['pdfedit','docedit','compress','merge','ai-summarize','ai-image-analyze','imgpdf','ocr'].includes(t.id)).slice(0,8)
+  }else{
+   const scored=catalog.map(t=>{
+    const tl=t.title.toLowerCase(),gl=t.group.toLowerCase()
+    const hay=[tl,gl,...t.accept,t.out,t.details.toLowerCase()].join(' ')
+    const words=ql.split(/\s+/).filter(Boolean)
+    if(!words.every(w=>hay.includes(w)))return null
+    const score=tl.startsWith(ql)?0:tl.includes(ql)?1:gl.includes(ql)?2:3
+    return {t,score}
+   }).filter(Boolean).sort((a,b)=>a.score-b.score||a.t.title.localeCompare(b.t.title))
+   dropHits=scored.slice(0,8).map(x=>x.t)
+  }
+  dropIdx=-1
+  if(!dropHits.length){
+   drop.innerHTML=`<div class="searchDropHead">No tools matching “${esc(q)}”</div>`
+   placeDrop();drop.hidden=false;return
+  }
+  drop.innerHTML=`<div class="searchDropHead">${ql?'Suggestions':'Popular & AI tools'}</div>`+
+   dropHits.map((t,i)=>`<button type="button" class="searchDropItem" role="option" data-drop="${esc(t.id)}" data-idx="${i}"><span class="searchDropIcon">${chip(t)}</span><span class="searchDropMeta"><strong>${hi(t.title,q)}</strong><small>${esc(t.details)}</small></span><span class="searchDropGroup">${esc(t.group)}</span></button>`).join('')+
+   (ql?`<button type="button" class="searchDropFoot" id="searchDropAll">See all results for “${esc(q)}” →</button>`:'')
+  placeDrop();drop.hidden=false
+ }
+ drop.addEventListener('pointerdown',e=>e.preventDefault())
+ drop.addEventListener('click',e=>{
+  const item=e.target.closest('[data-drop]')
+  if(item){e.stopPropagation();closeDrop();openTool(item.dataset.drop);return}
+  if(e.target.closest('#searchDropAll')){e.stopPropagation();closeDrop();home(group,false)}
+ })
+ const openSearch=(focus=true)=>{$('searchlabel').classList.add('open');renderDrop();if(focus)requestAnimationFrame(()=>$('search').focus())}
  $('searchlabel').onclick=e=>{if(!$('searchlabel').classList.contains('open')){e.preventDefault();openSearch(true)}}
- $('search').onblur=()=>{if(!$('search').value.trim())$('searchlabel').classList.remove('open')}
+ $('search').onfocus=()=>renderDrop()
+ $('search').onblur=()=>{setTimeout(()=>{closeDrop();if(!$('search').value.trim())$('searchlabel').classList.remove('open')},120)}
  // Coalesce rapid typing and IME updates without an artificial debounce.
  let searchFrame
  $('search').oninput=()=>{
+  renderDrop()
   cancelAnimationFrame(searchFrame)
   const v=version
   searchFrame=requestAnimationFrame(()=>{
    if(v===version&&!document.body.classList.contains('working'))home(group,false)
   })
+ }
+ $('search').onkeydown=e=>{
+  if(drop.hidden)return
+  const items=[...drop.querySelectorAll('.searchDropItem')]
+  if(e.key==='ArrowDown'&&items.length){e.preventDefault();dropIdx=(dropIdx+1)%items.length}
+  else if(e.key==='ArrowUp'&&items.length){e.preventDefault();dropIdx=(dropIdx-1+items.length)%items.length}
+  else if(e.key==='Enter'&&dropIdx>=0&&items[dropIdx]){e.preventDefault();const id=items[dropIdx].dataset.drop;closeDrop();openTool(id);return}
+  else if(e.key==='Escape'){closeDrop();return}
+  else return
+  items.forEach((el,i)=>el.classList.toggle('active',i===dropIdx))
+  items[dropIdx]?.scrollIntoView({block:'nearest'})
  }
  document.addEventListener('click',e=>{
   const contact=e.target.closest('a[href$="#contact"]')
@@ -692,7 +751,7 @@ async function init(){
 init().then(async()=>{
  const params=new URLSearchParams(location.search)
  if(location.hash.startsWith('#pwl=')){
-  const {invitation,receiveRequest}=await import('./delivery.js?v=3e098009d08e')
+  const {invitation,receiveRequest}=await import('./delivery.js?v=a5f438b62756')
   const request=invitation(location.hash)
   if(request){
    draw()

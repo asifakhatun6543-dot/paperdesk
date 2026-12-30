@@ -1,7 +1,7 @@
-import {categoryPath} from './categories.js?v=c65050d1437d'
-import {feedback} from './feedback.js?v=05c0c5b1d33f'
-import {languages,language,setLanguage,translateUI} from './language.js?v=19139625d55d'
-import {ic,toolIcon} from './icons.js?v=a99a0a72a796'
+import {categoryPath} from './categories.js?v=2eb3df3debde'
+import {feedback} from './feedback.js?v=05b496a451d2'
+import {languages,language,setLanguage,translateUI} from './language.js?v=1f2d0ccb2541'
+import {ic,toolIcon} from './icons.js?v=1c8dc6a13f21'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)
 // All links stay searchable and keyboard reachable. Build the detailed SVG

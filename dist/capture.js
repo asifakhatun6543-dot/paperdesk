@@ -1,4 +1,4 @@
-import {bitmap,point,dragBox,cropImage,copyPNG,png} from './image-studio.js?v=da19ce2311cf'
+import {bitmap,point,dragBox,cropImage,copyPNG,png} from './image-studio.js?v=51e815185334'
 
 // Remove only light paper in the rectangle the user selected.
 export function clearPaper(data,threshold){
