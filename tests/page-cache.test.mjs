@@ -85,3 +85,56 @@ test('Failed renders never replace the preview with a cached empty canvas',async
  assert.equal(attempts,2)
  assert.equal(cache.peek(0,{}),undefined)
 })
+
+function fakeSurface(value){
+ const data=Uint8ClampedArray.of(value,value,value,255)
+ return {width:1,height:1,getContext:()=>({getImageData:()=>({data})})}
+}
+test('A silent white render with page content retries in a fresh software decoder',async()=>{
+ const modes=[]
+ const state={models:new Map()}
+ const cache=pageCache(state,{
+  readPDF:(_,work,password,safe=false)=>{modes.push(safe);return work({safe})},
+  pageModel:async()=>({index:0,w:100,h:200,items:[],hasScanImage:true}),
+  pdfSurface:async(doc,model,values,scale,software)=>{
+   assert.equal(doc.safe,!!software)
+   return fakeSurface(software?0:255)
+  }
+ },true)
+ const page=await cache.get(0,{})
+ assert.deepEqual(modes,[false,true])
+ assert.equal(page.base.getContext().getImageData().data[0],0)
+ assert.equal(cache.peek(0,{}),page)
+ assert.equal(page.model,state.models.get(0))
+})
+test('Intentionally blank sheets and removed text remain blank',async()=>{
+ let reads=0
+ const cache=pageCache({models:new Map()},{
+  readPDF:(_,work)=>{reads++;return work({})},
+  pageModel:async(_,index)=>({index,w:100,h:200,items:index?[{key:'only'}]:[]}),
+  pdfSurface:async()=>fakeSurface(255)
+ },true)
+ await cache.get(0,{})
+ await cache.get(1,{only:{removed:true}})
+ assert.equal(reads,2)
+})
+test('Manual reload keeps the same model and edit values, with rollback on failure',async()=>{
+ let fail=false
+ const edits={title:{text:'updated'}}
+ const cache=pageCache({models:new Map()},{
+  readPDF:(_,work)=>work({}),
+  pageModel:async()=>({index:0,w:100,h:200,items:[{key:'title'}]}),
+  pdfSurface:async(doc,model,values,scale,software)=>{
+   assert.equal(values,edits)
+   if(software&&fail)throw Error('decoder failed')
+   return fakeSurface(0)
+  }
+ },true)
+ const initial=await cache.get(0,edits)
+ const replacement=await cache.reload(0,edits)
+ assert.notEqual(initial.base,replacement.base)
+ assert.equal(initial.model,replacement.model)
+ fail=true
+ await assert.rejects(cache.reload(0,edits),/decoder failed/)
+ assert.equal(cache.peek(0,edits),replacement)
+})

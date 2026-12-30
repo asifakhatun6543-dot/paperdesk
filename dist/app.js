@@ -238,12 +238,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=9b7ebf9f9a41',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=0abb4d6ee74d',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=9b7ebf9f9a41')
+   const {workshop}=await import('./workshop.js?v=0abb4d6ee74d')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -344,7 +344,7 @@ function openTool(id,source){
   if(id==='extract-signature'||id==='image-viewer'){
    capture=captureTool(id==='extract-signature',zone,async()=>{
     await ensureDocuments()
-    return import('./engine.js?v=6a3e9f93896c')
+    return import('./engine.js?v=f733b06cea61')
    },byId,()=>{resetResult();setStatus()},err)
   }
   if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
@@ -453,7 +453,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=6a3e9f93896c')
+ const {browserJob}=await import('./engine.js?v=f733b06cea61')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }

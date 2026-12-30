@@ -559,10 +559,10 @@ async function study(k,o,files){
  default:throw Error('Unsupported action.')
  }
 }
-function canvas(w,h,bg){
+function canvas(w,h,bg,options){
  check(w>0&&h>0&&w*h<=18000000&&Math.max(w,h)<=12500,'Image too large. Choose a smaller size or lower DPI.')
  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h))
- if(bg){const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
+ if(bg){const g=c.getContext('2d',options);g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
  return c
 }
 async function picture(f){
@@ -1045,7 +1045,7 @@ async function slideTask(z,id,o,action){
 // Reuse the PDF.js code across preview, thumbnails and downloads in this tab.
 // Each loading task still owns and destroys its own document.
 let pdfWorker
-export async function readPDF(f,fn,password){
+export async function readPDF(f,fn,password,compatibility=false){
  const lib=await import('./assets/pdf.min.mjs')
  lib.GlobalWorkerOptions.workerSrc=new URL('./assets/pdf.worker.min.mjs',import.meta.url).href
  const assets=new URL('./assets/',import.meta.url).href
@@ -1057,7 +1057,9 @@ export async function readPDF(f,fn,password){
  const task=lib.getDocument({worker:pdfWorker,password,data:await bytes(f),standardFontDataUrl:(assets.startsWith('file:')?new URL(assets).pathname:assets)+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false,enableXfa:false,
   // A 600 dpi A4 scan exceeds 34 MP. Let PDF.js resize the decoded
   // image to a bounded surface instead of discarding common large scans.
-  maxImageSize:64000000,canvasMaxAreaInBytes:32*1024*1024})
+  maxImageSize:64000000,canvasMaxAreaInBytes:32*1024*1024,
+  // On retry avoid browser image decoders, worker canvases and native font loading.
+  ...(compatibility?{isOffscreenCanvasSupported:false,isImageDecoderSupported:false,disableFontFace:true}:{})})
  try{const d=await task.promise;check(d.numPages<=100,'Use a PDF of up to 100 pages.');return await fn(d)}
  finally{await task.destroy()}
 }
@@ -2124,8 +2126,8 @@ export async function pageModel(doc,index,editing=false){
  }
  return {displayRotation,renderRotation:view.rotation,graphics:editing?pdfPictures(list,OPS,Util,view):[],hasScanImage,items:items.filter(r=>!r.unsupported),w:view.width,h:view.height,count:doc.numPages,index}
 }
-export async function pdfSurface(doc,model,changes={},scale=1.6){
- const p=await doc.getPage(model.index+1),view=p.getViewport({scale,rotation:model.renderRotation??p.rotate}),c=canvas(view.width,view.height,'white'),g=c.getContext('2d')
+export async function pdfSurface(doc,model,changes={},scale=1.6,compatibility=false){
+ const p=await doc.getPage(model.index+1),view=p.getViewport({scale,rotation:model.renderRotation??p.rotate}),c=canvas(view.width,view.height,'white',compatibility?{willReadFrequently:true}:undefined),g=c.getContext('2d')
  const edited=model.items.filter(r=>changes[r.key])
  const skip=new Set(edited.flatMap(r=>r.ops))
  await p.render({canvasContext:g,viewport:view,background:'white',operationsFilter:skip.size?i=>!skip.has(i):undefined}).promise

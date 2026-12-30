@@ -1,13 +1,13 @@
 import {graphicPicker} from './object-select.js?v=3b7b3ad855e0'
 import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
 import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=6f653324028a'
-import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=52787ffed5d4'
+import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=f8f3be73e25f'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor,editorProgress} from './desktop-editor.js?v=f9d4e9bfb8a9'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=0b9dcfc83bbf'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=9320a4b321c9'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=6a3e9f93896c'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=f733b06cea61'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -1327,14 +1327,29 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    s.cache=page
    redraw()
    const bg=s.cache.base
-   const c=document.createElement('canvas');c.width=bg.width;c.height=bg.height;paper.append(c)
-   const g=c.getContext('2d');g.drawImage(bg,0,0);g.scale(c.width/W,c.height/H)
-   const marks=activeMarks(model,values).filter(m=>!inline||!keys.has(m.key)).map(m=>{
+   const visibleMarks=activeMarks(model,values).filter(m=>!inline||!keys.has(m.key))
+   // Mount the rendered page itself for viewing and selection. A second
+   // full-size canvas is only needed when drawing or compositing edits.
+   const direct=editing()&&!visibleMarks.length&&!inline
+   const c=direct?bg:document.createElement('canvas')
+   if(!direct){c.width=bg.width;c.height=bg.height}
+   const g=c.getContext('2d')
+   if(!direct){g.drawImage(bg,0,0);g.scale(c.width/W,c.height/H)}
+   const marks=visibleMarks.map(m=>{
     if(m.kind!=='text')return m
     g.font=fontCSS(m)
     return {...m,w:m.w||g.measureText(m.text).width}
    })
    drawMarks(g,marks)
+   paper.append(c)
+   desktop?.orient()
+   c.oncontextrestored=()=>{
+    if(s!==state||!paper.contains(c))return
+    if(direct)s.pages.reload(s.index,values).then(()=>{
+     if(s===state&&paper.contains(c))paint()
+    }).catch(()=>{if(s===state)info('Use the page menu to reload the preview.',true)})
+    else paint()
+   }
    const thumb=$('mini'+s.index)
    if(thumb&&!draft&&!inline){
     thumb.dataset.turn=String(angles()[s.index]||0)
@@ -1363,7 +1378,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    }
    enableGraphics()
    if(inline)mountFields(paper)
-   bind(c,W,H,marks,()=>g.drawImage(bg,0,0,W,H))
+   if(!direct)bind(c,W,H,marks,()=>g.drawImage(bg,0,0,W,H))
   }catch(e){
    if(state!==s||v!==viewToken)return
    try{
@@ -1782,7 +1797,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=e1cd12e1329d')
+   const {preparePrint}=await import('./print.js?v=c0d0bf99d8c2')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

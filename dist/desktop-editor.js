@@ -171,6 +171,16 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,selec
  }
  async function action(id,index=s.index,data){
   if(!alive()||s.busy)return
+  if(id==='reload'){
+   if(!apply())return
+   s.busy=true
+   try{
+    await s.pages.reload(index,changes())
+    if(alive())await move(index)
+   }catch{if(alive())warn('Could not reload the page. Your edits are still here.')}
+   finally{s.busy=false}
+   return
+  }
   if(id==='merge'&&!data)return input.click()
   if(innerWidth<891&&root.classList.contains('showPages'))toggleRail(false)
   if(id==='rotate')return rotate({[index]:90})
@@ -258,7 +268,8 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,selec
  fileButton.onclick=()=>pop(fileButton,[['open','Upload new document','extract'],['merge','Merge with current','pages2']],id=>id==='open'?upload.click():action(id))
  const pageMenu=(anchor,i)=>pop(anchor,[
   ['rotate','Rotate','redo'],['duplicate','Duplicate','pages2'],['delete','Delete','delete',s.count===1&&s.kind==='pdf'],
-  ['arrange','Rearrange pages','order'],['crop','Crop and resize','resize']
+  ['arrange','Rearrange pages','order'],['crop','Crop and resize','resize'],
+  ...(pdf?[['reload','Reload preview','redo']]:[])
  ],id=>action(id,i))
  function toggleRail(value){
   if(!rail)return
@@ -508,9 +519,12 @@ export function desktopEditor({root,progress,s,tools,ic,esc,fmt,move,paint,selec
   if(anchor?.index===i)anchor.top=slots[i].getBoundingClientRect().top
   if(current!==i){
    if(previews[current]){
+    slots[current].append(previews[current])
     previews[current].hidden=false
    }
    if(previews[i]){
+    // Only one page surface may occupy the active slot, even if external CSS overrides hidden.
+    previews[i].remove()
     previews[i].hidden=true
     previews[i].replaceChildren();previews[i]._snapshot=null
     pending.delete(i)
