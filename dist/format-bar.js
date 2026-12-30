@@ -54,10 +54,15 @@ export function localSpinner(target){
  // Use a viewport layer, including when the page is turned.
  document.body.append(ring)
  Object.assign(ring.style,{left:(b.left+b.width/2)+'px',top:(b.top+b.height/2)+'px'})
- const start=performance.now()
- const hide=()=>ring.remove()
- addEventListener('scroll',hide,{once:true,capture:true})
- return ()=>{setTimeout(()=>{removeEventListener('scroll',hide,true);hide()},Math.max(0,260-(performance.now()-start)))}
+ // A layout or toolbar scroll should not dismiss the indicator. Start
+ // counting visible time at the first frame, not before synchronous work.
+ const surface=target.closest('#surface')
+ const events=new AbortController()
+ function hide(){events.abort();ring.remove()}
+ surface?.addEventListener('scroll',hide,{signal:events.signal})
+ document.addEventListener('beforeinput',hide,{signal:events.signal,once:true})
+ const painted=new Promise(resolve=>requestAnimationFrame(resolve))
+ return ()=>painted.then(start=>setTimeout(hide,Math.max(0,560-(performance.now()-start))))
 }
 export function formatBar({root,faces,esc,signal,run,drag}){
  const bar=document.createElement('div')

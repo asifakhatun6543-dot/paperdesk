@@ -1,13 +1,13 @@
 import {graphicPicker} from './object-select.js?v=272f10bc8693'
 import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
-import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=3e137c128ee5'
+import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=3134fda94d72'
 import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=fa32e0ed7e0f'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
 import {desktopEditor,editorProgress} from './desktop-editor.js?v=8091fb11c694'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=9320a4b321c9'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=8c8a3d257f48'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=36eb552169f5'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -340,7 +340,8 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  }
  async function currentFile(){
   const s=state,at=changes()
-  const result=Object.keys(at).length?await browserJob(documentTool(),[s.file],{edits:at}):s.file
+  const write=Object.keys(at).length||(s.kind==='docx'&&!isViewer()&&s.data.repairedDrawings)
+  const result=write?await browserJob(documentTool(),[s.file],{edits:at}):s.file
   if(s!==state||at!==changes())throw Error('The document changed. Please try again.')
   const out=new File([result],s.file.name,{type:result.type})
   if(s.kind==='pdf')return rotatedPDF(out,angles())
@@ -991,8 +992,8 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   badge.setAttribute('role','status')
   badge.innerHTML='<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M42 24C42 1 6 0 4 24C3 35 12 44 24 44C13 44 5 35 6 24C9 4 36 7 36 24A3 3 0 0 0 42 24Z"/></svg>Loading…'
   host.append(badge)
-  const start=performance.now()
-  return partial=>setTimeout(()=>{
+  const painted=new Promise(resolve=>requestAnimationFrame(resolve))
+  return partial=>painted.then(start=>setTimeout(()=>{
    if(!host.isConnected)return
    badge.remove()
    const toast=document.createElement('div')
@@ -1005,7 +1006,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    host.append(flash,toast)
    setTimeout(()=>flash.remove(),380)
    setTimeout(()=>toast.remove(),2400)
-  },Math.max(0,650-(performance.now()-start)))
+  },Math.max(0,900-(performance.now()-start))))
  }
  function pictures(s,index=s.index){
   return (s.kind==='docx'?s.data.layout:s.kind==='pptx'?s.data.layouts[index].pictures:[]).filter(p=>p.image&&!p.overlay)
@@ -1857,7 +1858,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=55e208e74631')
+   const {preparePrint}=await import('./print.js?v=419f5ace2fe4')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

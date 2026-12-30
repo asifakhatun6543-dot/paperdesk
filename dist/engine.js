@@ -1,6 +1,6 @@
 import {pdfPictures} from './object-select.js?v=272f10bc8693'
-import {safeURL} from './format-bar.js?v=3e137c128ee5'
-import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
+import {safeURL} from './format-bar.js?v=3134fda94d72'
+import {wordLines,wordChanges,wordText,repairWordDrawings,orderRunProperties} from './word-runs.js?v=8a33f800fa79'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'
 import {cleanBox,renderPicture,scanLines,prepareScan,drawFitted} from './scan.js?v=9320a4b321c9'
@@ -683,10 +683,14 @@ async function word(blocks){
  for(const b of blocks){
   if(b.pic){
    let [width,height]=fit(b.w,b.h,578,735)
-   children.push(new Paragraph({pageBreakBefore:i++>0,children:[new ImageRun({type:'jpg',data:b.pic,transformation:{width,height}})]}))
-   if(b.caption)children.push(new Paragraph({text:b.caption}))
-  }else if(b.title)children.push(new Paragraph({text:b.title,heading:HeadingLevel.HEADING_1}))
-  else children.push(new Paragraph({text:String(b)}))
+   // The bundled DOCX writer otherwise restarts wp:docPr at 1 for each ImageRun.
+   const id=++i
+   const image=new ImageRun({type:'jpg',data:b.pic,transformation:{width,height},
+    altText:{id,name:'Picture '+id,description:wordText(b.caption||'Page '+id)}})
+   children.push(new Paragraph({pageBreakBefore:id>1,children:[image]}))
+   if(b.caption)children.push(new Paragraph({text:wordText(b.caption)}))
+  }else if(b.title)children.push(new Paragraph({text:wordText(b.title),heading:HeadingLevel.HEADING_1}))
+  else children.push(new Paragraph({text:wordText(b)}))
  }
  return Packer.toBlob(new Document({creator:'PDFWITHLOVE',sections:[{children}]}))
 }
@@ -867,7 +871,7 @@ function editRuns(xml,slide,idx,id,o,items){
    if(['docfind','pptfind'].includes(id))set(n,text.split(o.find).join(o.replace))
    const change=id==='docfont'?o:e
    if(!change)continue
-   if(e){set(n,e.text);if(!slide)(n.attributes??={})['xml:space']='preserve'}
+   if(e){set(n,slide?e.text:wordText(e.text));if(!slide)(n.attributes??={})['xml:space']='preserve'}
    const pr=ensure(r,tag+'rPr',{},true)
    for(const [k,n] of [['bold','b'],['italic','i']])if(change[k]!=null){
     if(slide)pr.attributes[n]=change[k]?'1':'0'
@@ -879,6 +883,7 @@ function editRuns(xml,slide,idx,id,o,items){
     if(slide)ensure(pr,'a:solidFill',{},true).elements=[el('a:srgbClr',{val:change.color.slice(1)})]
     else ensure(pr,'w:color',{'w:val':change.color.slice(1)})
    }
+   if(!slide)orderRunProperties(pr)
   }
   if(id==='docclean')ensure(ensure(p,'w:pPr',{},true),'w:spacing',{'w:after':20*o.space})
  })
@@ -925,7 +930,8 @@ async function office(id,o,files,action){
  }
  editRuns(doc,false,0,id,o,items)
  if(id==='docedit'&&action==='inspect')await textLinks(z,path,doc,items)
- if(action==='inspect')return {items:wordLines(items),layout:await wordLayout(doc,z)}
+ const repairedDrawings=repairWordDrawings(all(doc,'wp:docPr'))
+ if(action==='inspect')return {items:wordLines(items),layout:await wordLayout(doc,z),repairedDrawings}
  if(id==='docedit'){
   await patchPictures(z,path,doc,o.edits,0)
   await officeMarks(z,path,doc,o.edits)
@@ -2278,7 +2284,9 @@ async function officeMarks(z,path,doc,edits,page=0){
    tree.elements.splice(i<0?tree.elements.length:i,0,node(pic('p',dims(W*12700,H*12700),id)))
   }else{
    const pg=first(doc,'w:pgSz'),size=dims((+at(pg,'w:w')||12240)*635,(+at(pg,'w:h')||15840)*635)
-   const id=Math.max(1,...all(doc,'wp:docPr').map(n=>+at(n,'id')))+1
+   const used=new Set(all(doc,'wp:docPr').map(n=>+at(n,'id')))
+   let id=1
+   while(used.has(id))id++
    const p=first(doc,'w:p')||ensure(first(doc,'w:body'),'w:p',{},true)
    p.elements.push(node(`<w:r><w:drawing><wp:anchor xmlns:wp="${a}wordprocessingDrawing" xmlns:a="${a}main" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent ${size}/><wp:wrapNone/><wp:docPr id="${id}" name="PDFWITHLOVE marks"/><a:graphic><a:graphicData uri="${a}picture">${pic('pic',size,id)}</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`))
   }

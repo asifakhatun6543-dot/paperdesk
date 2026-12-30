@@ -39,3 +39,44 @@ export function wordChanges(lines,edits){
  }
  return out
 }
+
+// Word requires a distinct non-visual drawing ID for each placement,
+// even if two pictures share the same media file. Preserve valid IDs.
+export function repairWordDrawings(nodes){
+ const used=new Set(),invalid=[]
+ for(const node of nodes){
+  const raw=node.attributes?.id,id=Number(raw)
+  if(!/^\d+$/.test(raw)||id>4294967295||used.has(id))invalid.push(node)
+  else used.add(id)
+ }
+ let next=1
+ for(const node of invalid){
+  while(used.has(next))next++
+  node.attributes??={}
+  node.attributes.id=String(next++)
+ }
+ let changed=invalid.length>0
+ for(const {attributes} of nodes){
+  if(!attributes.name?.trim()){
+   attributes.name='Picture '+attributes.id
+   changed=true
+  }
+  if(attributes.title===''){delete attributes.title;changed=true}
+ }
+ return changed
+}
+
+// Keep tabs, hard breaks, supplementary Unicode and international scripts.
+// Nulls and other XML 1.0 forbidden characters can occur in extracted PDF text.
+export function wordText(value){
+ return String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu,'')
+}
+
+const propertyOrder='rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath rPrChange'.split(' ')
+const order=new Map(propertyOrder.map((key,i)=>['w:'+key,i]))
+export function orderRunProperties(props){
+ const known=props.elements.filter(n=>order.has(n.name))
+ known.sort((a,b)=>order.get(a.name)-order.get(b.name))
+ let index=0
+ props.elements=props.elements.map(n=>order.has(n.name)?known[index++]:n)
+}
