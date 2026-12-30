@@ -45,3 +45,43 @@ test('Active page and preview use the same detected cell coordinates',()=>{
  const item={x:30,baseline:80,w:120,h:20,size:16,scan:{cellId:1}}
  assert.deepEqual(hitBounds(item,item),{x:30,y:60,w:120,h:20})
 })
+
+test('Opening a PDF prepares the first preview and text in one read',async()=>{
+ let reads=0,models=0
+ const cache=pageCache({models:new Map()},{
+  readPDF:(_,work)=>{reads++;return work({})},
+  pageModel:async()=>{models++;return {w:612,h:792,items:[]}},
+  pdfSurface:async()=>({width:1377,height:1782})
+ },true)
+ const first=await cache.get(0,{})
+ assert.equal(cache.peek(0,{}),first)
+ assert.equal(await cache.get(0,{}),first)
+ assert.equal(reads,1)
+ assert.equal(models,1)
+})
+test('A long receipt stays within the canvas edge limit and retries a lost surface once',async()=>{
+ const scales=[],model={w:500,h:20000,items:[]}
+ const cache=pageCache({models:new Map([[0,model]])},{
+  readPDF:(_,work)=>work({}),
+  pdfSurface:async(_,m,changes,scale)=>{
+   const lost=!scales.length
+   scales.push(scale)
+   return {width:m.w*scale,height:m.h*scale,getContext:()=>({isContextLost:()=>lost})}
+  }
+ },true)
+ const first=await cache.get(0,{})
+ assert.deepEqual(scales,[8192/20000,4096/20000])
+ assert.equal(first.base.height,4096)
+ assert.equal(first.model.h,20000)
+ assert.equal(cache.peek(0,{}),first)
+})
+test('Failed renders never replace the preview with a cached empty canvas',async()=>{
+ let attempts=0
+ const cache=pageCache({models:new Map([[0,{w:500,h:500,items:[]}]])},{
+  readPDF:(_,work)=>work({}),
+  pdfSurface:async()=>{attempts++;throw Error('Could not render page')}
+ },true)
+ await assert.rejects(cache.get(0,{}),/Could not render page/)
+ assert.equal(attempts,2)
+ assert.equal(cache.peek(0,{}),undefined)
+})

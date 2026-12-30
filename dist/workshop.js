@@ -1,13 +1,13 @@
 import {graphicPicker} from './object-select.js?v=3b7b3ad855e0'
 import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
 import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=6f653324028a'
-import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=ffaa8113bd3c'
+import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=52787ffed5d4'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
 import {desktopEditor,editorProgress} from './desktop-editor.js?v=f9d4e9bfb8a9'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=9320a4b321c9'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=b25574e937f9'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=6a3e9f93896c'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -94,14 +94,24 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    }
    if(kind!==tool.editor)throw Error("Choose a "+tool.editor.toUpperCase()+" file for this "+(isViewer()?"viewer":"editor")+".")
    if(!f.size)throw Error('Choose a nonempty PDF, DOCX, PPTX or XLSX.')
-   const data=await browserJob(documentTool(),[f],{page:0,viewer:isViewer()},'inspect')
+   // Keep the picker and its status visible until the first page is ready.
+   // Build the model and pixels from the same PDF.js document and cache both.
+   const next={file:f,kind,models:new Map()}
+   let data
+   if(kind==='pdf'){
+    next.pages=pageCache(next,{readPDF,pageModel,pdfSurface},!isViewer())
+    data=(await next.pages.get(0,{})).model
+   }else{
+    data=await browserJob(documentTool(),[f],{page:0,viewer:isViewer()},'inspect')
+    next.models.set(0,data)
+   }
    if(v!==seq)return
    saved={}
-   state={showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,file:f,kind,index:0,count:data.count||data.layouts?.length||1,data,models:new Map([[0,data]]),history:[saved],pos:0,zoom:1,busy:false}
+   state=Object.assign(next,{showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,index:0,count:data.count||data.layouts?.length||1,data,history:[saved],pos:0,zoom:1,busy:false})
    snapshots.set(saved,{file:f,tool})
    const focus=focusText
    focusText=null
-   board();await paint(true)
+   board(next.pages);await paint(true)
    if(v!==seq)return
    record(tool.id,example?'sample':'file')
    thumbnails(state)
@@ -134,9 +144,9 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }catch(e){if(s===state)info(e.message,true)}
   finally{s.busy=false}
  }
- function board(){
+ function board(preparedPages){
   desktop?.dispose();desktop=null
-  if(state.kind==='pdf')state.pages=pageCache(state,{readPDF,pageModel,pdfSurface},!isViewer())
+  if(state.kind==='pdf')state.pages=preparedPages||pageCache(state,{readPDF,pageModel,pdfSurface},!isViewer())
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer(),word=state.kind==='docx'&&!viewer
   root.innerHTML=mainBar()+`<div class="commands" aria-label="${viewer?'Viewer tools':'Editor tools'}">
   ${backButton()}<i></i>
@@ -384,15 +394,18 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   if(s.kind==='pptx')s.data.layouts.forEach((l,i)=>{
    const thumb=$('mini'+i);thumb.style.background=l.bg||'white';thumb.textContent=s.data.items.filter(r=>+r.key.split('.')[0]===i).map(r=>r.text).join(' ').slice(0,85)
   })
-  if(s.kind!=='pdf')return
+  if(s.kind!=='pdf'||(s.count===1&&$('mini0')?.dataset.fresh))return
   try{await readPDF(s.file,async d=>{
    s.pageSizes??=[]
    for(let i=0;i<d.numPages;i++){
     if(s!==state)return
-    const p=await d.getPage(i+1),c=await render(d,i+1,72*260/p.getViewport({scale:1}).width)
-    if(s!==state)return
-    s.pageSizes[i]=p.getViewport({scale:1})
-    if(!$('mini'+i))return
+    const p=await d.getPage(i+1)
+    if(s!==state||!$('mini'+i))return
+    const size=s.pageSizes[i]=p.getViewport({scale:1})
+    // paint() already made the active thumbnail. Avoid decoding a full scan twice.
+    if($('mini'+i).dataset.fresh)continue
+    const c=await render(d,i+1,72*Math.min(260/size.width,2048/size.height))
+    if(s!==state||!$('mini'+i))return
     if(!$('mini'+i).dataset.fresh)$('mini'+i).replaceChildren(c)
     desktop?.thumbnail(i)
    }
@@ -1769,7 +1782,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=db8c542beeb1')
+   const {preparePrint}=await import('./print.js?v=e1cd12e1329d')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

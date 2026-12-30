@@ -1054,7 +1054,10 @@ export async function readPDF(f,fn,password){
   const current=pdfWorker
   current.promise.catch(()=>{if(pdfWorker===current)pdfWorker=null})
  }
- const task=lib.getDocument({worker:pdfWorker,password,data:await bytes(f),standardFontDataUrl:(assets.startsWith('file:')?new URL(assets).pathname:assets)+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false,enableXfa:false,maxImageSize:36000000})
+ const task=lib.getDocument({worker:pdfWorker,password,data:await bytes(f),standardFontDataUrl:(assets.startsWith('file:')?new URL(assets).pathname:assets)+'standard_fonts/',wasmUrl:assets+'wasm/',isEvalSupported:false,enableXfa:false,
+  // A 600 dpi A4 scan exceeds 34 MP. Let PDF.js resize the decoded
+  // image to a bounded surface instead of discarding common large scans.
+  maxImageSize:64000000,canvasMaxAreaInBytes:32*1024*1024})
  try{const d=await task.promise;check(d.numPages<=100,'Use a PDF of up to 100 pages.');return await fn(d)}
  finally{await task.destroy()}
 }

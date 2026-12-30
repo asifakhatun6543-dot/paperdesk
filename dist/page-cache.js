@@ -26,8 +26,18 @@ export function pageCache(s,{readPDF,pageModel,pdfSurface},editing,budget=140000
  async function render(doc,i,values){
   const model=s.models.get(i)||await pageModel(doc,i,editing)
   s.models.set(i,model)
-  const scale=Math.min(2.25,Math.sqrt(14000000/(model.w*model.h)))
-  const base=await pdfSurface(doc,model,values,scale)
+  // Long receipts can exceed the canvas edge limit even when their area is small.
+  const scale=Math.min(2.25,8192/Math.max(model.w,model.h),Math.sqrt(14000000/(model.w*model.h)))
+  let base
+  try{
+   base=await pdfSurface(doc,model,values,scale)
+   if(base.getContext?.('2d')?.isContextLost?.())throw Error('Preview canvas unavailable.')
+  }catch{
+   // Retry once with a smaller backing store on memory-constrained devices.
+   // Page dimensions and all text coordinates stay in document units.
+   base=await pdfSurface(doc,model,values,scale/2)
+   if(base.getContext?.('2d')?.isContextLost?.())throw Error('Could not draw this page. Close other tabs and try again.')
+  }
   const item={model,base,code:key(model,values),pixels:base.width*base.height}
   remember(i,item)
   return item
