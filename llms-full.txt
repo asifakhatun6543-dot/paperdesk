@@ -733,6 +733,6 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 - [AI Document Summarizer](https://pdfwithlove.in/tools/ai-summarize/): Summarize PDF, Word, PowerPoint, Excel or text files directly in your browser. Input: PDF, DOCX, PPTX, XLSX, TXT, MD, CSV.
 - [AI Image Analyzer & OCR](https://pdfwithlove.in/tools/ai-image-analyze/): Analyze images, scanned forms, receipts or screenshots and extract text or descriptions with AI. Input: JPG, JPEG, PNG, WEBP, BMP, GIF.
 - [AI Ask Document (Q&A)](https://pdfwithlove.in/tools/ai-doc-qa/): Ask any question about a PDF, Word, Excel or PowerPoint file using AI. Input: PDF, DOCX, PPTX, XLSX, TXT, MD, CSV.
-- [AI Document Translator](https://pdfwithlove.in/tools/ai-translate/): Translate PDF, Word, PowerPoint or text files into another language using AI. Input: PDF, DOCX, PPTX, TXT, MD.
+- [AI Document Translator](https://pdfwithlove.in/tools/ai-translate/): Translate PDF, Word, PowerPoint or text files while keeping original fonts, colors and layout. Input: PDF, DOCX, PPTX, TXT, MD.
 - [AI Data & Invoice Extractor](https://pdfwithlove.in/tools/ai-extract-json/): Extract structured fields (names, dates, totals, line items) from documents or images into clean JSON. Input: PDF, DOCX, XLSX, TXT, CSV, JPG, JPEG, PNG, WEBP.
 - [AI Rewrite & Proofread](https://pdfwithlove.in/tools/ai-rewrite/): Polish grammar, clarity and tone of a PDF, Word or text document using AI. Input: PDF, DOCX, TXT, MD.

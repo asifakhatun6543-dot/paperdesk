@@ -27,6 +27,7 @@ export async function runTool(t,files,options={},helpers={}){
  }
  if(t.accept.length)check(files.length,'Choose a file.')
  const data=await handlers.get(t.id)(o,files,helpers,options)
+ if(data instanceof File)return data
  const type=({json:'application/json',csv:'text/csv',png:'image/png',zip:'application/zip',html:'text/html',pdf:'application/pdf',wav:'audio/wav',svg:'image/svg+xml',css:'text/css',tsv:'text/tab-separated-values'})[t.out]||'text/plain'
  if(data===''||data==null)fail('The result is empty. Check your input or adjust the settings.')
  if(typeof data==='number')check(Number.isFinite(data),'This result is outside the supported range.')
@@ -1771,10 +1772,18 @@ async function extractLocalText(file,helpers){
  if(ext==='pdf'&&helpers?.readPDF){
   const parts=await helpers.readPDF(file,async d=>{
    const pages=[]
-   const maxP=Math.min(d.numPages,30)
+   const maxP=Math.min(d.numPages,20)
    for(let p=1;p<=maxP;p++){
     const page=await d.getPage(p),tc=await page.getTextContent()
-    const line=tc.items.map(i=>i.str).join(' ').trim()
+    let line=tc.items.map(i=>i.str).join(' ').trim()
+    if(line.length<30&&helpers.render&&helpers.detectWords&&p<=5){
+     const c=await helpers.render(d,p,144)
+     try{
+      const words=await helpers.detectWords(c,new AbortController().signal,false,c.width)
+      const ocrText=words.map(w=>w.text).filter(Boolean).join(' ').trim()
+      if(ocrText.length>line.length)line=ocrText
+     }catch{}finally{c.width=0}
+    }
     if(line)pages.push(`[Page ${p}]\n${line}`)
    }
    return pages.join('\n\n')
@@ -1834,9 +1843,11 @@ async function callAI(prompt,imageDataUrl=null){
    let r=await tryChat(p,model)
    if(!r.ok&&p.endpoint.includes('groq.com')&&/model|access|not exist/i.test(r.err)){
     const mr=await fetch('https://api.groq.com/openai/v1/models',{headers:{'Authorization':'Bearer '+key}}).then(x=>x.json()).catch(()=>({}))
-    const list=(mr?.data||[]).map(m=>m.id).filter(id=>!/whisper|tts|guard|prompt-guard/i.test(id))
-    const picks=imageDataUrl?list.filter(id=>/vision|llama-4/i.test(id)):list.filter(id=>!/vision/i.test(id))
-    for(const alt of (picks.length?picks:list).slice(0,3)){
+    const list=(mr?.data||[]).map(m=>m.id).filter(id=>!/allam|playai|whisper|tts|guard|prompt-guard/i.test(id))
+    const preferred=['llama-3.3-70b-versatile','llama-3.1-8b-instant','openai/gpt-oss-120b','openai/gpt-oss-20b','qwen/qwen3-32b','meta-llama/llama-4-scout-17b-16e-instruct']
+    const ordered=[...preferred.filter(id=>list.includes(id)),...list.filter(id=>!preferred.includes(id))]
+    const picks=imageDataUrl?ordered.filter(id=>/vision|llama-4/i.test(id)):ordered.filter(id=>!/vision/i.test(id))
+    for(const alt of (picks.length?picks:ordered).slice(0,4)){
      r=await tryChat(p,alt)
      if(r.ok&&r.text)break
     }
@@ -1876,12 +1887,101 @@ add('ai-doc-qa','AI Ask Document (Q&A)','Ask any question about a PDF, Word, Exc
  return await callAI(`Answer the user's question based strictly on the document below. Quote key facts where helpful.\n\nQuestion: ${o.question}\n\nDocument:\n${text}`)
 },'md',{accept:['pdf','docx','pptx','xlsx','txt','md','csv'],samples:['sample.pdf'],action:'Ask AI'})
 
-add('ai-translate','AI Document Translator','Translate PDF, Word, PowerPoint or text files into another language using AI.',[
+const langNote={
+ Hindi:'Hindi (Devanagari script — हिन्दी; NEVER use Arabic or Urdu script)',
+ Assamese:'Assamese (অসমীয়া script)',
+ Bengali:'Bengali (বাংলা script)',
+ Arabic:'Arabic (العربية)',
+ Japanese:'Japanese (日本語)'
+}
+function sampleEdgeBg(ctx,x,y,w,h,cw,ch){
+ const px=Math.max(0,Math.floor(x)),py=Math.max(0,Math.floor(y))
+ const pw=Math.max(1,Math.min(cw-px,Math.ceil(w))),ph=Math.max(1,Math.min(ch-py,Math.ceil(h)))
+ const d=ctx.getImageData(px,py,pw,ph).data
+ let r=0,g=0,b=0,n=0
+ for(let i=0;i<pw;i++){
+  for(const row of [0,ph-1]){
+   const k=(row*pw+i)*4;r+=d[k];g+=d[k+1];b+=d[k+2];n++
+  }
+ }
+ if(!n)return '#ffffff'
+ return `rgb(${Math.round(r/n)},${Math.round(g/n)},${Math.round(b/n)})`
+}
+async function translateBatch(texts,language){
+ const note=langNote[language]||language
+ const prompt=`Translate each string in the JSON array below strictly into ${note}.\nKeep numbers, IDs, dates, roll numbers, and codes intact. Return ONLY a valid JSON array of ${texts.length} translated strings in the exact same order (no markdown, no explanation):\n${JSON.stringify(texts)}`
+ const raw=await callAI(prompt)
+ const cleaned=raw.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim()
+ const start=cleaned.indexOf('['),end=cleaned.lastIndexOf(']')
+ const parsed=JSON.parse(start>=0&&end>start?cleaned.slice(start,end+1):cleaned)
+ check(Array.isArray(parsed)&&parsed.length===texts.length,'Translation alignment mismatch. Please try again.')
+ return parsed.map(x=>String(x??''))
+}
+
+add('ai-translate','AI Document Translator','Translate PDF, Word, PowerPoint or text files while keeping original fonts, colors and layout.',[
  field('language','Target language',['Hindi','English','Assamese','Spanish','French','German','Arabic','Japanese','Bengali'])
 ],async(o,[f],helpers)=>{
+ const ext=f.name.split('.').pop().toLowerCase()
+ if(ext==='pdf'&&helpers?.readPDF&&helpers?.render&&helpers?.pageModel){
+  const outDoc=await window.PDFLib.PDFDocument.create()
+  await helpers.readPDF(f,async d=>{
+   const maxP=Math.min(d.numPages,15)
+   for(let p=1;p<=maxP;p++){
+    const model=await helpers.pageModel(d,p-1)
+    const c=await helpers.render(d,p,150)
+    try{
+     let items=model.items.filter(it=>it.text&&it.text.trim())
+     if(!items.length&&helpers.detectWords){
+      const words=await helpers.detectWords(c,new AbortController().signal,false,model.w)
+      items=words.filter(w=>w.text&&w.text.trim()).map(w=>({
+       text:w.text,x:w.box.x*model.w,y:w.box.y*model.h,w:w.box.w*model.w,h:w.box.h*model.h,
+       size:Math.max(7,Math.min(48,(w.box.h*model.h)/Math.max(1,w.text.split('\n').length)*0.9)),
+       baseline:(w.box.y+w.box.h*0.82)*model.h,font:'Arial',color:w.color||'#111827',bold:false,italic:false
+      }))
+     }
+     if(items.length){
+      const chunk=35
+      const translated=[]
+      for(let i=0;i<items.length;i+=chunk){
+       const slice=items.slice(i,i+chunk).map(it=>it.text)
+       try{translated.push(...await translateBatch(slice,o.language))}
+       catch{translated.push(...slice)}
+      }
+      const g=c.getContext('2d'),sx=c.width/model.w,sy=c.height/model.h
+      for(let i=0;i<items.length;i++){
+       const it=items[i],tr=translated[i]
+       if(!tr||tr===it.text)continue
+       const bx=it.x*sx,by=(it.baseline-it.size*0.95)*sy,bw=Math.max(4,it.w*sx),bh=Math.max(6,it.size*1.22*sy)
+       const bg=sampleEdgeBg(g,bx-1,by-1,bw+2,bh+2,c.width,c.height)
+       g.fillStyle=bg
+       g.fillRect(Math.max(0,bx-1),Math.max(0,by-1),bw+2,bh+2)
+       let sz=(it.size||11)*sy
+       const family=it.font||'Noto Sans, Nirmala UI, Arial, sans-serif'
+       const weight=it.bold?'bold ':''
+       const style=it.italic?'italic ':''
+       g.font=`${style}${weight}${sz}px ${family}, "Noto Sans Devanagari", "Nirmala UI", sans-serif`
+       const tw=g.measureText(tr).width
+       if(tw>bw&&tw>0)sz=Math.max(6,sz*(bw/tw)*0.97)
+       g.font=`${style}${weight}${sz}px ${family}, "Noto Sans Devanagari", "Nirmala UI", sans-serif`
+       g.fillStyle=it.color||'#111827'
+       g.fillText(tr,bx,it.baseline*sy)
+      }
+     }
+     const pngBytes=await new Promise(r=>c.toBlob(b=>b.arrayBuffer().then(r),'image/png'))
+     const img=await outDoc.embedPng(pngBytes)
+     const page=outDoc.addPage([model.w,model.h])
+     page.drawImage(img,{x:0,y:0,width:model.w,height:model.h})
+    }finally{c.width=0}
+   }
+  })
+  const pdfBytes=await outDoc.save()
+  const outName=f.name.replace(/\.pdf$/i,'')+'-'+o.language.toLowerCase()+'.pdf'
+  return new File([pdfBytes],outName,{type:'application/pdf'})
+ }
  const text=await extractLocalText(f,helpers)
  check(text.trim(),'No readable text found in this file.')
- return await callAI(`Translate the following document accurately into ${o.language}, preserving headings and bullet structure:\n\n${text}`)
+ const note=langNote[o.language]||o.language
+ return await callAI(`Translate the following document accurately into ${note}, preserving headings and bullet structure. Output ONLY the translation:\n\n${text}`)
 },'md',{accept:['pdf','docx','pptx','txt','md'],samples:['sample.pdf'],action:'Translate with AI'})
 
 add('ai-extract-json','AI Data & Invoice Extractor','Extract structured fields (names, dates, totals, line items) from documents or images into clean JSON.',[

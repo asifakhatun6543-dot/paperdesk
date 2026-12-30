@@ -59,7 +59,7 @@ if(directory){
  window.addEventListener('hashchange',filter)
 }
 async function load(){
- const {tools,groups}=await (await fetch(new URL('./catalog.json?v=bdd88243c33a',import.meta.url))).json()
+ const {tools,groups}=await (await fetch(new URL('./catalog.json?v=0fcc4b7e9a0b',import.meta.url))).json()
  const byId=new Map(tools.map(t=>[t.id,t]))
  navigation(tools,tools.filter(t=>t.editor).map(t=>t.id),groups,html)
  document.querySelector('header').addEventListener('click',e=>{

@@ -238,12 +238,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=9190c4e90b94',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=1424c5adca22',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=9190c4e90b94')
+   const {workshop}=await import('./workshop.js?v=1424c5adca22')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -344,7 +344,7 @@ function openTool(id,source){
   if(id==='extract-signature'||id==='image-viewer'){
    capture=captureTool(id==='extract-signature',zone,async()=>{
     await ensureDocuments()
-    return import('./engine.js?v=b04cf27e78a3')
+    return import('./engine.js?v=7f90cd3e3611')
    },byId,()=>{resetResult();setStatus()},err)
   }
   if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
@@ -453,7 +453,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=b04cf27e78a3')
+ const {browserJob}=await import('./engine.js?v=7f90cd3e3611')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }
@@ -623,7 +623,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=bdd88243c33a');
+ const res=await fetch('./catalog.json?v=0fcc4b7e9a0b');
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  categoryCounts=groups.map(g=>catalog.filter(t=>t.group===g).length)
