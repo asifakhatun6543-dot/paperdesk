@@ -1,4 +1,4 @@
-import {captureTool} from './capture.js?v=f91f3353b5c2'
+import {captureTool} from './capture.js?v=13b5ec6a4bdd'
 import {chooseAction} from './file-choice.js?v=66347320ae3a'
 import {mountRepair} from './repair.js?v=0ddf97d5013a'
 import {overview,mountWalkthrough} from './overview.js?v=3c14d22e3eec'
@@ -238,12 +238,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=0abb4d6ee74d',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=d80d30dcc7ce',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=0abb4d6ee74d')
+   const {workshop}=await import('./workshop.js?v=d80d30dcc7ce')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -344,7 +344,7 @@ function openTool(id,source){
   if(id==='extract-signature'||id==='image-viewer'){
    capture=captureTool(id==='extract-signature',zone,async()=>{
     await ensureDocuments()
-    return import('./engine.js?v=f733b06cea61')
+    return import('./engine.js?v=8c8a3d257f48')
    },byId,()=>{resetResult();setStatus()},err)
   }
   if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
@@ -453,7 +453,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=f733b06cea61')
+ const {browserJob}=await import('./engine.js?v=8c8a3d257f48')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }

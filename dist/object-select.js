@@ -1,4 +1,4 @@
-import {editImage,cloneImage,turn,copyPNG,png} from './image-studio.js?v=3c592124a105'
+import {editImage,cloneImage,turn,copyPNG,png} from './image-studio.js?v=da19ce2311cf'
 import {selectionFrame,resizeArea,fitArea} from './area-select.js?v=6384af58e300'
 import {localRect,localPoint,uprightSize,turnedCanvas} from './turns.js?v=17237e8e60a6'
 
@@ -149,7 +149,12 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate,applyObje
   if(bar.hidden)return
   const h=bar.offsetHeight,w=bar.offsetWidth
   bar.style.left=Math.max(6,Math.min(innerWidth-w-6,(b.left+b.right-w)/2))+'px'
-  bar.style.top=Math.max(surface.top+3,Math.min(surface.bottom-h-4,b.top-h-12>surface.top?b.top-h-12:b.bottom+12))+'px'
+  const top=Math.max(surface.top+3,Math.min(surface.bottom-h-4,b.top-h-12>surface.top?b.top-h-12:b.bottom+12))
+  bar.style.top=top+'px'
+  const menu=bar.querySelector('.graphicMenu')
+  const above=top>innerHeight-top-h
+  menu.classList.toggle('above',above)
+  menu.style.maxHeight=Math.max(42,(above?top:innerHeight-top-h)-14)+'px'
  }
  function draw(b){
   box=b
@@ -173,14 +178,32 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate,applyObje
    copy:'M9 8h12v13H9zM5 16H3V3h12v2',duplicate:'M8 8h13v13H8zM5 16H3V3h12v2m0 6v7m-4-4h7',
    png:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',close:'M6 6l12 12M6 18 18 6'
   }
-  const buttons={move:'Move',ok:'Apply object',up:'Move up',down:'Move down',edit:'Edit image',left:'Rotate left',right:'Rotate right',delete:'Delete object',copy:'Copy',duplicate:'Duplicate',png:'Save PNG',close:'Cancel'}
-  bar.innerHTML=Object.entries(buttons).map(([op,title])=>`<button type="button" data-op="${op}" title="${title}" aria-label="${title}">${op==='ok'?'OK':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[op]}"/></svg>`}</button>`).join('')
+  const buttons={move:'Move',ok:'Apply object',up:'Move up',down:'Move down',edit:'Edit image',left:'Rotate left',right:'Rotate right',delete:'Delete object',copy:'Copy',duplicate:'Duplicate',png:'Download PNG',close:'Close toolbar'}
+  const controls=Object.entries(buttons).map(([op,title])=>`<button type="button" data-op="${op}" title="${title}" aria-label="${title}">${op==='ok'?'OK':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[op]}"/></svg>`}</button>`)
+  bar.innerHTML=controls.slice(0,8).join('')+
+   '<button type="button" data-op="more" title="More actions" aria-label="More actions" aria-expanded="false" aria-controls="graphicMore"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="4" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="10" cy="16" r="1.7"/></svg></button>'+
+   '<div class="graphicMenu" id="graphicMore" role="group" aria-label="More actions" hidden>'+controls.slice(8).join('')+'</div>'
+  const menu=bar.querySelector('.graphicMenu'),more=bar.querySelector('[data-op=more]')
+  for(const b of menu.children)b.append(buttons[b.dataset.op])
+  function expand(show){
+   menu.hidden=!show
+   more.setAttribute('aria-expanded',String(show))
+   if(show)menu.firstElementChild.focus({preventScroll:true})
+   else if(menu.contains(document.activeElement))more.focus({preventScroll:true})
+  }
+  bar.onfocusout=e=>{if(!bar.contains(e.relatedTarget))expand(false)}
+  menu.onkeydown=e=>{
+   if(!['ArrowDown','ArrowUp'].includes(e.key))return
+   e.preventDefault();e.stopPropagation()
+   const a=[...menu.children]
+   a[(a.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+a.length)%a.length].focus()
+  }
   root.append(bar)
   controller=new AbortController()
   const signal=controller.signal
   window.addEventListener('scroll',place,{capture:true,passive:true,signal})
   window.addEventListener('resize',place,{passive:true,signal})
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog?.open){e.stopPropagation();close()}},{capture:true,signal})
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog?.open){e.stopPropagation();if(menu.hidden)close();else expand(false)}},{capture:true,signal})
   document.addEventListener('pointerdown',e=>{if(!dialog?.open&&!bar.contains(e.target)&&!frame.contains(e.target))close()},{capture:true,signal})
   draw(fitArea(b,W,H,Math.min(4/zoom,W,H)))
   let original,graphic,preview,color='#ffffff'
@@ -238,6 +261,8 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate,applyObje
    const op=e.target.closest('button')?.dataset.op
    if(!op)return
    try{
+    if(op==='more')return expand(menu.hidden)
+    expand(false)
     if(op==='close')return close()
     if(op==='ok')return finish()
     if(op==='delete')return finish(true)
@@ -264,7 +289,7 @@ export function graphicPicker({paper,pictures=[],root,notify,duplicate,applyObje
      const link=document.createElement('a'),url=URL.createObjectURL(await png(output))
      link.href=url;link.download='selected-graphic.png';link.click();setTimeout(()=>URL.revokeObjectURL(url),20000)
     }
-   }catch(err){notify(err.name==='NotAllowedError'?'Clipboard blocked. Use Save PNG.':err.message,true)}
+   }catch(err){notify(err.name==='NotAllowedError'?'Clipboard blocked. Use Download PNG.':err.message,true)}
   }
   function nudge(dx,dy){
    begin()

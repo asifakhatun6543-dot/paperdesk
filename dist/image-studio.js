@@ -52,21 +52,44 @@ export function dragBox(c,rect,change){
   }
  }
 }
+const studioPaths={
+ flip:'M3 11a9 9 0 1 1 3 8M3 4v7h7m1-1 4 4-4 4-4-4z',
+ crop:'M6 2v14q0 2 2 2h14M2 6h14q2 0 2 2v14',
+ erase:'M9 20H6l-4-4L15 3l7 7-10 10H9m-2-9 7 7m-2 2h10',
+ adjust:'M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0m8 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ close:'M6 6l12 12M6 18 18 6',undo:'M8 4 3 9l5 5M4 9h10a6 6 0 0 1 0 12h-2',redo:'M16 4l5 5-5 5m4-5H10a6 6 0 0 0 0 12h2',
+ plus:'M12 5v14M5 12h14',minus:'M5 12h14',apply:'M4 12l5 5L20 6',copy:'M8 8h13v13H8zM4 16H3V3h13v1m-2 10h3m-3 0h-2m2-2v4',
+ gallery:'M3 3h18v18H3zM3 16l5-5 4 4 4-6 5 7M9 7h.4',
+ upload:'M12 16V3M7 8l5-5 5 5M4 15v6h16v-6',capture:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ left:'M3 4v6h6M3 10a9 9 0 1 1 2 8',right:'M21 4v6h-6m6 0a9 9 0 1 0-2 8',
+ fx:'M12 2v3m0 5v4m0 5v3M8 5 2 19h6zM16 5l6 14h-6z',
+ fy:'M2 12h3m5 0h4m5 0h3M5 8l14-6v6zM5 16l14 6v-6z',
+ auto:'M5 16 17 4l3 3L8 19zM13 8l3 3M5 2v6M2 5h6m10 10v6m-3-3h6'
+}
+function decorate(scope){
+ for(const b of scope.querySelectorAll('button')){
+  const op=b.dataset.tab||b.dataset.do,path=studioPaths[op]
+  if(!path)continue
+  if(b.hasAttribute('aria-label'))b.textContent=''
+  b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+path+'"/></svg>')
+ }
+}
 export function editImage(original,gallery,apply){
  const d=document.createElement('dialog')
  d.className='imageStudio';d.setAttribute('aria-label','Edit your image')
- d.innerHTML=`<div class="studioheader"><strong>Edit your image</strong><button data-do="close" aria-label="Close">×</button></div>
- <div class="studionav"><button data-tab="flip">Flip / Rotate</button><button data-tab="crop">Crop</button><button data-tab="erase">Erase</button><button data-tab="adjust">Adjust</button>
+ d.innerHTML=`<div class="studioheader"><strong>Edit your image</strong><span class="studioSize"></span><button data-do="close" aria-label="Close">×</button></div>
+ <div class="studionav"><button data-tab="flip">Transform</button><button data-tab="crop">Crop</button><button data-tab="erase">Erase</button><button data-tab="adjust">Adjust</button>
  <button data-do="undo" title="Undo" aria-label="Undo">↶</button><button data-do="redo" title="Redo" aria-label="Redo">↷</button></div>
  <div class="studioControls"></div>
  <section class="studioStage"><div><canvas></canvas><i hidden></i></div></section>
  <div class="studioaside"><button data-do="plus" aria-label="Zoom in">+</button><button data-do="minus" aria-label="Zoom out">−</button></div>
  <div class="studioGallery" hidden><div class="studionav"><button data-do="all">All images</button><button data-do="recent">Recently added</button></div><div></div>
  <section class="studioCamera" hidden><video autoplay muted playsinline></video><button data-do="snap">Take photo</button> <button data-do="stop">Cancel</button></section>
- <div class="studiofooter"><button data-do="upload">Upload your image</button><button data-do="capture">Capture your image</button></div>
+ <div class="studiofooter"><button data-do="upload">Upload image</button><button data-do="capture">Camera</button></div>
  <input type="file" accept="image/*" multiple hidden><input type="file" accept="image/*" capture="environment" hidden></div>
  <small role="status"></small>
- <div class="studiofooter studioActions"><button data-do="gallery">Go to gallery</button><button data-do="copy">Save as copy</button><button data-do="apply">Apply changes</button></div>`
+ <div class="studiofooter studioActions"><button data-do="gallery">Gallery</button><button data-do="copy">Save as copy</button><button data-do="apply">Apply changes</button></div>`
+ decorate(d)
  document.body.append(d)
  const $=q=>d.querySelector(q),view=$('canvas'),rect=$('i'),controls=$('.studioControls'),stage=$('.studioStage'),grid=$('.studioGallery')
  const msg=t=>$('small').textContent=t
@@ -89,6 +112,7 @@ export function editImage(original,gallery,apply){
  function render(){
   const src=image()
   view.width=src.width;view.height=src.height
+  $('.studioSize').textContent=src.width+' × '+src.height+' px'
   view.getContext('2d').drawImage(src,0,0);fit()
   button('undo').disabled=!index&&!dirty;button('redo').disabled=index===history.length-1
  }
@@ -108,11 +132,12 @@ export function editImage(original,gallery,apply){
   view.style.cursor=['erase','crop'].includes(tab)?'crosshair':'default'
   view.style.touchAction=['erase','crop'].includes(tab)?'none':'auto'
   controls.innerHTML=({
-   flip:'<button data-do="fx">↔ Flip horizontal</button><button data-do="fy">↕ Flip vertical</button><button data-do="left">↶ Rotate left</button><button data-do="right">↷ Rotate right</button>',
+   flip:'<button data-do="fx">Flip horizontal</button><button data-do="fy">Flip vertical</button><button data-do="left">Rotate left</button><button data-do="right">Rotate right</button>',
    crop:'<button data-do="crop">Apply crop</button><span>Drag across the image to select a crop.</span>',
    erase:'<label>Thickness <input type="range" min="2" max="64" value="15"></label>',
    adjust:'<button data-do="auto">Auto adjust</button>'+['Brightness','Contrast','Opacity'].map((name,i)=>'<label>'+name+'<input type="range" min="0" max="'+(i===2?100:200)+'" value="100"></label>').join('')
   })[tab]
+  decorate(controls)
   render()
   if(tab==='crop')dragBox(view,rect,b=>box=b)
   if(tab==='adjust')controls.oninput=adjust
@@ -141,7 +166,8 @@ export function editImage(original,gallery,apply){
  function toggle(show){
   stopCamera();msg('')
   grid.hidden=!show;stage.hidden=show;controls.hidden=show;$('.studionav').hidden=show;$('.studioaside').hidden=show
-  $('.studioActions').hidden=show;$('strong').textContent=show?'Image wizard':'Edit your image'
+  $('.studioActions').hidden=show;$('strong').textContent=show?'Image gallery':'Edit your image'
+  $('.studioSize').hidden=show
   if(show)list(false)
   else fit()
  }

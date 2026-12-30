@@ -1,5 +1,5 @@
-import {pdfPictures} from './object-select.js?v=3b7b3ad855e0'
-import {safeURL} from './format-bar.js?v=6f653324028a'
+import {pdfPictures} from './object-select.js?v=272f10bc8693'
+import {safeURL} from './format-bar.js?v=3e137c128ee5'
 import {wordLines,wordChanges} from './word-runs.js?v=b9346ecd022f'
 import {wordScan} from './word-scan.js?v=2bb6accd2434'
 import {compressors,fitTarget,lengthOf} from './targets.js?v=1950deec432f'

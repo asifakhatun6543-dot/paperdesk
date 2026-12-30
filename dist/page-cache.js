@@ -45,9 +45,22 @@ export function pageCache(s,{readPDF,pageModel,pdfSurface},editing,budget=140000
   pixels-=item.pixels
   entries.delete(i)
  }
+ // Background selection preparation and nearby previews must share one
+ // model, otherwise a later render can replace the recognized text.
+ const preparing=new Map()
+ function inspect(doc,i){
+  if(s.models.has(i))return s.models.get(i)
+  if(!preparing.has(i)){
+   const work=Promise.resolve().then(()=>pageModel(doc,i,editing)).then(model=>{
+    s.models.set(i,model)
+    return model
+   }).finally(()=>preparing.delete(i))
+   preparing.set(i,work)
+  }
+  return preparing.get(i)
+ }
  async function render(doc,i,values,safe=false){
-  const model=s.models.get(i)||await pageModel(doc,i,editing)
-  s.models.set(i,model)
+  const model=await inspect(doc,i)
   // Long receipts can exceed the canvas edge limit even when their area is small.
   const scale=Math.min(2.25,8192/Math.max(model.w,model.h),Math.sqrt(14000000/(model.w*model.h)))
   const code=key(model,values)
@@ -102,7 +115,7 @@ export function pageCache(s,{readPDF,pageModel,pdfSurface},editing,budget=140000
    throw error
   }
  }
- return {get,peek,reload}
+ return {get,peek,reload,inspect}
 }
 
 // Work in the unrotated page coordinate space for both the image and its hits.

@@ -1,13 +1,13 @@
-import {graphicPicker} from './object-select.js?v=3b7b3ad855e0'
+import {graphicPicker} from './object-select.js?v=272f10bc8693'
 import {areaKeys,areaSelect,pickArea,selectionFrame} from './area-select.js?v=6384af58e300'
-import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=6f653324028a'
-import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=f8f3be73e25f'
+import {formatBar,moreTextTools,hyperlink,localSpinner} from './format-bar.js?v=3e137c128ee5'
+import {pageCache,previewLayer,hitBounds} from './page-cache.js?v=fa32e0ed7e0f'
 import {localRect,localPoint,uprightSize,rotatedPDF,turnedCanvas} from './turns.js?v=17237e8e60a6'
-import {desktopEditor,editorProgress} from './desktop-editor.js?v=0b9dcfc83bbf'
+import {desktopEditor,editorProgress} from './desktop-editor.js?v=8091fb11c694'
 import {sourceCanvas,renderPicture,rectPixels} from './scan.js?v=9320a4b321c9'
 import {bounds,contains,shift,textHits,inkBox,dateColor,renderedInk,editorDialog} from './markup.js?v=64db4ad4da75'
 import {picture,signature} from './sign.js?v=c60fcdd156fa'
-import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=f733b06cea61'
+import {ocrLanguage,printSheets,workbookPDF,pageScanner,browserJob,readPDF,pageModel,pdfSurface,drawMarks,activeMarks,render,fontCSS} from './engine.js?v=8c8a3d257f48'
 const $=id=>document.getElementById(id)
 const S=(n,min,max)=>Math.max(min,Math.min(max,n))
 const faces=['Arial','Times New Roman','Georgia','Courier New','Calibri','Verdana','Tahoma','Trebuchet MS','Helvetica','Cambria','Garamond','Segoe UI','Comic Sans MS','Noto Sans','Nirmala UI']
@@ -107,20 +107,23 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
    }
    if(v!==seq)return
    saved={}
-   state=Object.assign(next,{showText:false,sources:new Map(),scanned:new Set(),scanning:null,reading:null,ocr:new AbortController(),regions:0,index:0,count:data.count||data.layouts?.length||1,data,history:[saved],pos:0,zoom:1,busy:false})
+   state=Object.assign(next,{showText:false,sources:new Map(),scanned:new Set(),preparing:null,reading:null,ocr:new AbortController(),regions:0,index:0,count:data.count||data.layouts?.length||1,data,history:[saved],pos:0,zoom:1,busy:false})
    snapshots.set(saved,{file:f,tool})
    const focus=focusText
    focusText=null
-   board(next.pages);await paint(true)
+   board(next.pages)
+   const feedback=isViewer()?null:loadingFeedback()
+   await paint(true)
    if(v!==seq)return
    record(tool.id,example?'sample':'file')
    thumbnails(state)
+   const ready=scanPage()
+   if(feedback)ready.then(feedback,()=>feedback(true))
    if(focus?.request&&v===seq){
     root.querySelector(focus.request==='sign'?'button[data-mode=sign]':'button[data-mode=add]')?.click()
     return
    }
    if(focus?.page)await move(focus.page)
-   else scanPage()
    if(focus&&v===seq&&state?.index===focus.page&&currentItem(focus.key))await select(focus.key)
   }catch(err){if(v===seq){record(tool.id,'failed');if(state){state=null;choose(tool.id,false)}info(/password|encrypted/i.test(err.message)?'Open a copy with its password removed first.':err.message,true)}}
  }
@@ -134,7 +137,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     const index=s.index
     const data=await readPDF(s.file,d=>pageModel(d,index,true))
     if(s!==state||index!==s.index)return
-    s.ocr.abort();s.ocr=new AbortController();s.scanning=null;s.reading=null
+    s.ocr.abort();s.ocr=new AbortController();s.preparing=null;s.reading=null
     s.models=new Map([[index,data]]);s.data=data;s.scanned.clear()
    }
    tool=tools[editorMap[s.kind]]
@@ -148,6 +151,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   desktop?.dispose();desktop=null
   if(state.kind==='pdf')state.pages=preparedPages||pageCache(state,{readPDF,pageModel,pdfSurface},!isViewer())
   const pdf=state.kind==='pdf',sheet=state.kind==='xlsx',viewer=isViewer(),word=state.kind==='docx'&&!viewer
+  state.showText=!viewer&&state.boxPreference!==false
   root.innerHTML=mainBar()+`<div class="commands" aria-label="${viewer?'Viewer tools':'Editor tools'}">
   ${backButton()}<i></i>
   ${viewer?`
@@ -271,6 +275,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
     else color=e.target.value
    }
    if(!sheet){
+    $('boxes').setAttribute('aria-pressed',String(state.showText))
     $('boxes').onclick=()=>{
      state.showText=!state.showText
      state.boxPreference=state.showText
@@ -365,7 +370,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   }
   state={file:source.file,kind,index,count:data.count||data.layouts?.length||1,data,
    models:new Map([[index,data]]),showText:false,scanned:new Set(),sources:new Map(),
-   scanning:null,reading:null,regions:0,ocr:new AbortController(),history,pos:position,
+   preparing:null,reading:null,regions:0,ocr:new AbortController(),history,pos:position,
    zoom:s.zoom,busy:false,exportSize:s.exportSize}
   board()
   await paint(true)
@@ -978,11 +983,35 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   refresh()
   return entry
  }
- function pictures(s){
-  return (s.kind==='docx'?s.data.layout:s.kind==='pptx'?s.data.layouts[s.index].pictures:[]).filter(p=>p.image&&!p.overlay)
+ function loadingFeedback(){
+  const host=root.querySelector('.canvasFrame')
+  if(!host)return
+  const badge=document.createElement('div')
+  badge.className='loadBadge'
+  badge.setAttribute('role','status')
+  badge.innerHTML='<svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M42 24C42 1 6 0 4 24C3 35 12 44 24 44C13 44 5 35 6 24C9 4 36 7 36 24A3 3 0 0 0 42 24Z"/></svg>Loading…'
+  host.append(badge)
+  const start=performance.now()
+  return partial=>setTimeout(()=>{
+   if(!host.isConnected)return
+   badge.remove()
+   const toast=document.createElement('div')
+   toast.className='loadToast'
+   toast.setAttribute('role','status')
+   toast.innerHTML=ic(partial?'edit':'check',17)
+   toast.append(partial?'File opened. Use Select for missed text.':'Document ready')
+   const flash=document.createElement('div')
+   flash.className='paperFlash'
+   host.append(flash,toast)
+   setTimeout(()=>flash.remove(),380)
+   setTimeout(()=>toast.remove(),2400)
+  },Math.max(0,650-(performance.now()-start)))
  }
- function pageRows(s){
-  return s.data.items.filter(r=>s.kind!=='pptx'||+r.key.split('.')[0]===s.index)
+ function pictures(s,index=s.index){
+  return (s.kind==='docx'?s.data.layout:s.kind==='pptx'?s.data.layouts[index].pictures:[]).filter(p=>p.image&&!p.overlay)
+ }
+ function pageRows(s,index=s.index,model=s.data){
+  return model.items.filter(r=>s.kind!=='pptx'||+r.key.split('.')[0]===index)
  }
  function paperHasArea(){return !!$('paper')?.querySelector('.pendingArea,.graphicFrame')}
  function updateScanUI(s){
@@ -1000,8 +1029,9 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
  }
  function addRegion(s,slot,box,text='',color='#1e2436',cellId,layout,model=s.data,index=s.index){
   const pdf=s.kind==='pdf'
-  const frame=pdf?null:$('paper').querySelector('[data-slot="'+slot+'"]')
-  const W=pdf?model.w:frame.offsetWidth,H=pdf?model.h:frame.offsetHeight
+  const slide=s.kind==='pptx'?pictures(s,index).find(p=>p.slot===slot):null
+  const frame=pdf||slide?null:$('paper').querySelector('[data-slot="'+slot+'"]')
+  const W=pdf?model.w:slide?slide.w:frame.offsetWidth,H=pdf?model.h:slide?slide.h:frame.offsetHeight
   const x=box.x*W,y=box.y*H,w=box.w*W,h=box.h*H
   const lineCount=Math.max(1,(text||'').split('\n').length)
   const size=+Math.max(1,Math.min(300,layout?layout.lines[0].size*H/layout.height:(h/lineCount)*1.23)).toFixed(1)
@@ -1015,74 +1045,104 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   model.items.push(r);model.byKey?.set(key,r)
   return r
  }
+ // One queue per open document. A page jump reprioritizes the next job,
+ // without cancelling, reprocessing, or painting over the active page.
  async function scanPage(){
   const s=state
-  if(!s||s.kind==='xlsx'||isViewer()&&s.kind!=='pdf')return
+  if(!s)return
   updateScanUI(s)
-  const index=s.index,model=s.data,pdf=s.kind==='pdf'
-  if(s.scanning!==null||s.scanned.has(index))return
-  const signal=s.ocr.signal
-  const hasText=pageRows(s).some(r=>!r.scan&&r.text?.trim())
-  // Scan embedded pictures even when a Word document or slide also has native text.
-  // Plain text PDFs don't need the OCR model.
-  if(s.kind==='pdf'&&!s.data.hasScanImage)return
-  const parts=s.kind==='pdf'?[null]:pictures(s)
-  if(!parts.length)return
-  s.scanning=index
-  const language=ocrLanguage(model.items.map(r=>r.text).join(' '))
-  const scanner=pageScanner(signal,language)
-  let count=0
-  try{
-   for(const part of parts){
-    const source=await scanSource(s,part)
-    if(s!==state||(!pdf&&index!==s.index)||!source)return
-    if(part&&hasText&&(source.width<96||source.height<28))continue
-    const displayWidth=s.kind==='docx'?$('paper').querySelector('[data-slot="'+part.slot+'"]')?.offsetWidth||source.width:0
-    if(s.reading!==index){
-     s.reading=index
-     updateScanUI(s)
-     info('Finding text on this device…')
+  if(s.preparing)return s.preparing
+  const viewer=isViewer(),pdf=s.kind==='pdf',signal=s.ocr.signal
+  if(viewer&&!pdf)return
+  const active=()=>s===state&&!signal.aborted
+  const pending=new Set()
+  if(viewer)pending.add(s.index)
+  else for(let i=0;i<s.count;i++)if(!s.scanned.has(i))pending.add(i)
+  if(!pending.size||(viewer&&s.scanned.has(s.index)))return
+  let scanner,language,partial=false
+  async function run(doc){
+   while(active()&&pending.size){
+    const index=pending.has(s.index)?s.index:pending.values().next().value
+    pending.delete(index)
+    try{
+     if(s.kind==='xlsx'){
+      if(!s.models.has(index)){
+       const sheet=await browserJob(documentTool(),[s.file],{page:index},'inspect')
+       if(active()&&!s.models.has(index))s.models.set(index,sheet)
+      }
+     }else{
+      const model=pdf?await s.pages.inspect(doc,index):s.data
+      if(!active())return
+      const parts=pdf?(model.hasScanImage?[null]:[]):pictures(s,index)
+      if(parts.length){
+       const lang=ocrLanguage(pageRows(s,index,model).map(r=>r.text).join(' '))
+       if(lang!==language||!scanner){scanner?.close();language=lang;scanner=pageScanner(signal,lang)}
+       const base=pdf?(await s.pages.get(index,changes(),doc)).base:null
+       if(!active())return
+       await scanModel(s,index,model,parts,base,scanner,signal)
+       if(!pageRows(s,index,model).some(r=>r.text?.trim()))partial=true
+      }
+     }
+     s.scanned.add(index)
+    }catch{
+     if(!active())return
+     partial=true
+     scanner?.close();scanner=null
+     if(index===s.index)info('Some text could not be detected. Use Select to mark it manually.',true)
+    }finally{
+     if(active()){s.reading=null;updateScanUI(s)}
     }
-    const words=await scanner.read(source,displayWidth)
-    // Finish a scan against its own model even if the scroll position
-    // changed while the worker was reading it.
-    if(signal.aborted||s!==state||(!pdf&&index!==s.index))return
-    const slot=part?.slot??-1
-    // A rescan only replaces untouched automatic regions.
-    if(!words.length)continue
-    model.items=model.items.filter(r=>!(r.auto&&r.page===index&&r.scan.slot===slot&&!s.history.some(h=>h[r.key])&&selected!==r.key))
-    model.byKey=null
-    const rows=pdf?model.items.slice():pageRows(s)
-    for(const {box,text,color,cellId,layout} of words){
-     const cx=box.x+box.w/2,cy=box.y+box.h/2
-     if(rows.some(r=>{
-      if(!r.scan)return s.kind==='pdf'&&contains(r,cx*model.w,cy*model.h,2)
-      const b=r.scan.box
-      return r.scan.slot===slot&&cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h
-     }))continue
-     rows.push(addRegion(s,slot,box,text,color,cellId,layout,model,index));rows.at(-1).auto=true;count++
-    }
+    if(viewer&&!s.scanned.has(s.index)&&s.index!==index)pending.add(s.index)
+    if(pending.size)await new Promise(resolve=>setTimeout(resolve,0))
    }
-   s.scanned.add(index)
-   if(count&&!isViewer()&&!s.showText&&s.boxPreference!==false){
-    s.showText=true
-    $('surface').classList.add('showPreviews')
-    if(editing()||mode==='region')$('paper').classList.add('showText')
-    if($('boxes'))$('boxes').setAttribute('aria-pressed','true')
-   }
-   if(pdf&&index!==s.index)desktop?.refreshPreview(index)
-   if(count&&!draft&&!selected&&s===state&&index===s.index&&!paperHasArea()&&editing())await paint()
-   if(isViewer()&&s===state&&index===s.index){inspector();info(count?'Text ready to select or copy.':'Draw on a copy or open the editor.');return}
-   if(s!==state||index!==s.index)return
-   info(count||pageRows(s).length?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select and drag around the words in your picture.')
-  }catch(e){if(!signal.aborted&&s===state&&index===s.index)info('Scan unavailable. Try a clearer scan. Use Select to mark text manually.',true)}
-  finally{
-   scanner.close()
-   if(signal.aborted)return
-   s.reading=null
-   s.scanning=null
-   if(s===state){updateScanUI(s);if(s.index!==index)scanPage()}
   }
+  const needsDocument=pdf&&[...pending].some(i=>!s.models.has(i))
+  const work=Promise.resolve().then(()=>needsDocument?readPDF(s.file,run):run()).then(()=>partial,()=>true).finally(()=>{
+   scanner?.close()
+   if(s.preparing===work)s.preparing=null
+  })
+  s.preparing=work
+  return work
+ }
+ async function scanModel(s,index,model,parts,base,scanner,signal){
+  const pdf=s.kind==='pdf'
+  const hasText=pageRows(s,index,model).some(r=>!r.scan&&r.text?.trim())
+  let count=0
+  for(const part of parts){
+   const source=base||await scanSource(s,part)
+   if(signal.aborted||s!==state||!source)return
+   if(part&&hasText&&(source.width<96||source.height<28))continue
+   const displayWidth=s.kind==='docx'?$('paper').querySelector('[data-slot="'+part.slot+'"]')?.offsetWidth||source.width:0
+   if(s.reading!==index){
+    s.reading=index
+    updateScanUI(s)
+    if(index===s.index)info('Preparing text on this device…')
+   }
+   const words=await scanner.read(source,displayWidth)
+   // Finish a scan against its own model even if the scroll position
+   // changed while the worker was reading it.
+   if(signal.aborted||s!==state)return
+   const slot=part?.slot??-1
+   // A rescan only replaces untouched automatic regions.
+   if(!words.length)continue
+   model.items=model.items.filter(r=>!(r.auto&&r.page===index&&r.scan.slot===slot&&!s.history.some(h=>h[r.key])&&selected!==r.key))
+   model.byKey=null
+   const rows=pageRows(s,index,model)
+   for(const {box,text,color,cellId,layout} of words){
+    const cx=box.x+box.w/2,cy=box.y+box.h/2
+    if(rows.some(r=>{
+     if(!r.scan)return s.kind==='pdf'&&contains(r,cx*model.w,cy*model.h,2)
+     const b=r.scan.box
+     return r.scan.slot===slot&&cx>=b.x&&cx<=b.x+b.w&&cy>=b.y&&cy<=b.y+b.h
+    }))continue
+    rows.push(addRegion(s,slot,box,text,color,cellId,layout,model,index));rows.at(-1).auto=true;count++
+   }
+  }
+  if(pdf&&index!==s.index)desktop?.refreshPreview(index)
+  if(count&&!draft&&!selected&&s===state&&index===s.index&&!paperHasArea()&&editing())await paint()
+  if(isViewer()&&s===state&&index===s.index){inspector();info(count?'Text ready to select or copy.':'Draw on a copy or open the editor.');return}
+  if(s!==state||index!==s.index)return
+  info(count||pageRows(s).length?'Click a detected word to edit or choose Erase. Check scanned text before saving.':'Use Select and drag around the words in your picture.')
  }
  function scanPicture(s,part){
   const wrap=document.createElement('div')
@@ -1797,7 +1857,7 @@ export function workshop({root,handlers,showEntry,focusText,translateUI,openTool
   info('Preparing document for printing…')
   try{
    s.releasePrint?.()
-   const {preparePrint}=await import('./print.js?v=c0d0bf99d8c2')
+   const {preparePrint}=await import('./print.js?v=55e208e74631')
    const printable=Object.values(angles()).some(Boolean)?{...s,file:await desktop.asPdf(await currentFile()),kind:'pdf'}:s
    const job=await preparePrint(printable,source,printable===s?edits:{},tools,message=>{if(s===state)info(message)})
    if(s!==state){job.release();return}

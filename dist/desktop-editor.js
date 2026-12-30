@@ -1,7 +1,7 @@
 import {orientLayer,turnedCanvas} from './turns.js?v=17237e8e60a6'
 import {organize,officeOrder} from './organize.js?v=085c65409453'
 import {changePages,pageRange} from './page-actions.js?v=e24ab006e353'
-import {cropPanel,finishPanel} from './editor-panels.js?v=44611ac68dbb'
+import {cropPanel,finishPanel} from './editor-panels.js?v=53b347c12883'
 
 const waitMessage='<strong>Working on it…</strong><small>Please wait</small>'
 

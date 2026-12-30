@@ -92,16 +92,27 @@ export function cropPanel({dialog,ic,s,pageRange,canvas,preview,submit}){
 }
 
 export function finishPanel({dialog,withWait,ic,esc,fmt,file,kind,asPdf,convert,download,printDocument,action,alive}){
- const d=dialog('finishDesk','What would you like to do?')
+ const d=dialog('finishDesk','Save and share')
  const icons={download:'M12 3v11m-4-4 4 4 4-4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',envelope:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM4 7l8 6 8-6',pen:'M4 16l1-4 10-10 4 4L9 16l-5 1zM13 4l4 4M3 21q4-4 8-1t9-2',print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1',share:'M8 11l8-5M8 13l8 5M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0',phone:'M6 2h12v20H6zM11 19h2',fax:'M6 9V3h12v6M3 9h18v12H3zM7 13v4m4-4h1m4 0h1m-6 4h1m4 0h1'}
- const tile=([id,title,icon])=>`<button data-task="${id}">${icons[icon]?'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[icon]+'"/></svg>':ic(icon,21)}${title}</button>`
+ Object.assign(icons,{
+  pdf:'M6 3h8l5 5v13H5V3h1m8 0v6h5M7.5 17c3-2 6-8 4-9s0 8 5 8c1-2-9-2-9 1Z',
+  word:'M5 3h10l4 4v14H5zM14 3v5h5M8 11l2 6 2-4 2 4 2-6',
+  sheet:'M5 3h10l4 4v14H5zM14 3v5h5M5 11h14M5 16h14M10 11v10',
+  slides:'M2 4h20M4 4v13h16V4M12 17v4m-3 0h6M8 13v-2m4 2V8m4 5V9',
+  image:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M3 17l5-5 4 4 4-6 5 6M10 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  pages2:'M8 7h11a2 2 0 0 1 2 2v11H8zM4 16H3V3h13v1M11 14h7m-3.5-3.5v7',
+  order:'M3 4h7v10H3zM14 10h7v10h-7zM14 5h6l-2-2m2 2-2 2M10 19H4l2-2m-2 2 2 2',
+  compressFile:'M3 3l6 6m-5 0h5V4m12-1-6 6m0-5v5h5M3 21l6-6m-5 0h5v5m12 1-6-6m0 5v-5h5',
+  link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'
+ })
+ const tile=([id,title,icon])=>`<button data-task="${id}"><span class="taskIcon" aria-hidden="true">${icons[icon]?'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[icon]+'"/></svg>':ic(icon,21)}</span><span>${title}</span></button>`
  const group=(title,items)=>'<section><h3>'+title+'</h3><div>'+items.map(tile).join('')+'</div></section>'
- const share=['share','Share','share'],print=['print','Print','print'],mail=['email','Email','envelope'],sign=['request',innerWidth<420?'Get signed':'Request e-signatures','pen']
- d.innerHTML=`<div class="panelHead"><strong>What would you like to do?</strong><button data-close aria-label="Close">${ic('close')}</button></div>
+ const share=['share','Share','share'],print=['print','Print','print'],mail=['email','Email','envelope'],sign=['request','Request signatures','pen']
+ d.innerHTML=`<div class="panelHead"><strong>Save and share</strong><button data-close aria-label="Close">${ic('close')}</button></div>
  <div class="pinnedTools finishBody">
  ${group('Suggested',[['pdf','Download PDF','download'],print,mail,sign,share])}
  </div><div class="finishBody moreActions">
- ${group('Save as',[['pdf','PDF','word'],['docx','Word','word'],['xlsx','Excel','sheet'],['pptx','PowerPoint','slides'],['image','Image','image']])}
+ ${group('Save as',[['pdf','PDF','pdf'],['docx','Word','word'],['xlsx','Excel','sheet'],['pptx','PowerPoint','slides'],['image','Image','image']])}
  ${group('Collaborate',[sign,share,['fill','Request fill link','link']])}
  ${group('Send to',[mail,['phone','Phone','phone'],['fax','Save for fax','fax'],print])}
  ${group('More tools',[['merge','Merge','pages2'],['arrange','Rearrange pages','order'],['compress','Compress','compressFile']])}

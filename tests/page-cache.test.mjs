@@ -138,3 +138,34 @@ test('Manual reload keeps the same model and edit values, with rollback on failu
  await assert.rejects(cache.reload(0,edits),/decoder failed/)
  assert.equal(cache.peek(0,edits),replacement)
 })
+
+test('Background selection and a visible preview use one model without rasterizing every page',async()=>{
+ const state={models:new Map()}
+ let inspections=0,renders=0
+ const cache=pageCache(state,{
+  readPDF:(_,work)=>work({}),
+  pageModel:async(_,index)=>{inspections++;return {index,w:100,h:100,items:[]}},
+  pdfSurface:async()=>{renders++;return {width:100,height:100}}
+ },true)
+ const [model,visible]=await Promise.all([cache.inspect({},1),cache.get(1,{})])
+ assert.equal(model,visible.model)
+ assert.equal(inspections,1)
+ model.items.push({key:'recognized',scan:{cellId:2}})
+ assert.equal(cache.peek(1,{}).model.items[0].scan.cellId,2)
+ await cache.inspect({},2)
+ assert.equal(inspections,2)
+ assert.equal(renders,1)
+})
+test('An unavailable page model can be retried independently of other pages',async()=>{
+ let fail=true
+ const cache=pageCache({models:new Map()},{
+  pageModel:async(_,index)=>{
+   if(index===1&&fail)throw Error('Page unavailable')
+   return {index,items:[]}
+  }
+ },true)
+ await assert.rejects(cache.inspect({},1),/unavailable/)
+ assert.equal((await cache.inspect({},2)).index,2)
+ fail=false
+ assert.equal((await cache.inspect({},1)).index,1)
+})

@@ -45,6 +45,11 @@ export function localSpinner(target){
  document.querySelector('.textBusy')?.remove()
  const ring=document.createElement('i')
  ring.className='textBusy';ring.setAttribute('role','status');ring.ariaLabel='Preparing text'
+ for(let i=0;i<10;i++){
+  const dot=document.createElement('span')
+  dot.style.setProperty('--dot',i)
+  ring.append(dot)
+ }
  const b=target.getBoundingClientRect()
  // Use a viewport layer, including when the page is turned.
  document.body.append(ring)
