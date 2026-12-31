@@ -60,6 +60,18 @@ function versioned(html){
  })
 }
 output('404.html',versioned(readFileSync(join(root,'404.html'),'utf8')))
+const {languages}=await import('../dist/language.js')
+const distHomeHtml=readFileSync(join(root,'dist/index.html'),'utf8')
+for(const code of Object.keys(languages)){
+ if(code==='en')continue
+ const dirAttr=(code==='ar'||code==='ur')?' dir="rtl"':''
+ const langPage=distHomeHtml
+  .replace(/<html lang="en">/i,`<html lang="${code}"${dirAttr}>`)
+  .replace(/<script>\s*try\{document\.documentElement\.dataset\.theme/i,`<script>try{localStorage.setItem('paperdeskLanguage','${code}')}catch{}\n</script>\n<script>try{document.documentElement.dataset.theme`)
+  .replace(/rel="canonical" href="https:\/\/pdfwithlove\.in\/"/,`rel="canonical" href="${base}/${code}/"`)
+  .replace(/(href|src)="\.\/([^"]+)"/g,'$1="/dist/$2"')
+ output(`${code}/index.html`,langPage)
+}
 const shell=(title,description,canonical,body,head="")=>versioned(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><link rel="preload" as="fetch" href="/dist/catalog.json" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1">

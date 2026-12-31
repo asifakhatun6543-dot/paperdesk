@@ -1,6 +1,6 @@
 import {categoryPath} from './categories.js?v=2eb3df3debde'
 import {feedback} from './feedback.js?v=05b496a451d2'
-import {languages,language,setLanguage,translateUI} from './language.js?v=c25de8bdf02e'
+import {languages,language,setLanguage,translateUI} from './language.js?v=1753329e01c3'
 import {ic,toolIcon} from './icons.js?v=1c8dc6a13f21'
 
 export const badge=(t,groups)=>toolIcon(t,groups.indexOf(t.group),ic)

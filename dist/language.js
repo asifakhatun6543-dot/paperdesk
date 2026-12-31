@@ -72,9 +72,14 @@ const translations=Object.fromEntries(Object.entries(navCopy).map(([lang,value])
 }))
 
 let current='en'
+const langFromPath=()=>{
+ const seg=(location.pathname||'').split('/').filter(Boolean)[0]
+ return seg&&Object.hasOwn(languages,seg)&&seg!=='en'?seg:null
+}
 try{
- const p=new URLSearchParams(location.search).get('lang')
- if(p&&Object.hasOwn(languages,p)){current=p;localStorage.setItem('paperdeskLanguage',current)}
+ const qp=new URLSearchParams(location.search).get('lang'),pp=langFromPath()
+ if(pp){current=pp;localStorage.setItem('paperdeskLanguage',current)}
+ else if(qp&&Object.hasOwn(languages,qp)){current=qp;localStorage.setItem('paperdeskLanguage',current)}
  else{const l=localStorage.getItem('paperdeskLanguage');if(Object.hasOwn(languages,l))current=l}
 }catch{}
 export const language=()=>current
@@ -145,10 +150,29 @@ const actionVerbs={
  Format:{es:'Formatear',fr:'Formater',de:'Formatieren',it:'Formatta',pt:'Formatar',nl:'Opmaak',pl:'Formatuj',ru:'Форматировать',uk:'Форматувати',tr:'Biçimlendir',ca:'Formatar',ar:'تنسيق',ur:'فارمیٹ کریں',hi:'फ़ॉर्मैट करें',as:'ফৰ্মেট কৰক',bn:'ফরম্যাট',zh:'格式化','zh-TW':'格式化',ja:'整形',ko:'서식 지정',vi:'Định dạng',th:'จัดรูปแบบ',id:'Format',ms:'Format',fil:'I-format',ht:'Fòmate'}
 }
 
+const extraSentence={
+ 'Choose a file or try a sample.':{hi:'फ़ाइल चुनें या नमूना आज़माएँ।',es:'Elige un archivo o prueba un ejemplo.',fr:'Choisissez un fichier ou essayez un exemple.',de:'Wählen Sie eine Datei oder testen Sie ein Beispiel.',ar:'اختر ملفًا أو جرّب مثالًا.',pt:'Escolha um arquivo ou teste um exemplo.',ru:'Выберите файл или попробуйте пример.',as:'ফাইল বাছক বা এটা নমুনা চাওক।',bn:'একটি ফাইল বাছুন বা নমুনা দেখুন।',ur:'فائل منتخب کریں یا نمونہ آزمائیں۔'},
+ 'Unsupported file format.':{hi:'असमर्थित फ़ाइल फ़ॉर्मैट।',es:'Formato de archivo no compatible.',fr:'Format de fichier non pris en charge.',de:'Nicht unterstütztes Dateiformat.',ar:'تنسيق الملف غير مدعوم.',pt:'Formato de arquivo não suportado.',ru:'Неподдерживаемый формат файла.',as:'অসমৰ্থিত ফাইল ফৰ্মেট।',bn:'অসমর্থিত ফাইল ফরম্যাট।',ur:'غیر معاونت یافتہ فائل فارمیٹ۔'},
+ 'Processing on this device…':{hi:'आपके डिवाइस पर प्रोसेस हो रहा है…',es:'Procesando en este dispositivo…',fr:'Traitement sur cet appareil…',de:'Wird auf diesem Gerät verarbeitet…',ar:'جارٍ المعالجة على هذا الجهاز…',pt:'Processando neste dispositivo…',ru:'Обработка на этом устройстве…',as:'আপোনাৰ ডিভাইচত প্ৰক্ৰিয়া চলি আছে…',bn:'আপনার ডিভাইসে প্রসেস হচ্ছে…',ur:'آپ کے آلے پر پروسیسنگ ہو رہی ہے…'},
+ 'Opening sample…':{hi:'नमूना खुल रहा है…',es:'Abriendo ejemplo…',fr:'Ouverture de l’exemple…',de:'Beispiel wird geöffnet…',ar:'جارٍ فتح المثال…',pt:'Abrindo exemplo…',ru:'Открытие примера…',as:'নমুনা খোলা হৈছে…',bn:'নমুনা খোলা হচ্ছে…',ur:'نمونہ کھل رہا ہے…'},
+ 'Copied ✓':{hi:'कॉपी हो गया ✓',es:'Copiado ✓',fr:'Copié ✓',de:'Kopiert ✓',ar:'تم النسخ ✓',pt:'Copiado ✓',ru:'Скопировано ✓',as:'কপি হ’ল ✓',bn:'কপি হয়েছে ✓',ur:'کاپی ہو گیا ✓'},
+ 'No readable text found in this file.':{hi:'इस फ़ाइल में पढ़ने योग्य टेक्स्ट नहीं मिला।',es:'No se encontró texto legible en este archivo.',fr:'Aucun texte lisible trouvé dans ce fichier.',de:'Kein lesbarer Text in dieser Datei gefunden.',ar:'لم يتم العثور على نص قابل للقراءة في هذا الملف.',pt:'Nenhum texto legível encontrado neste arquivo.',ru:'Читаемый текст в этом файле не найден.',as:'এই ফাইলত পঢ়িব পৰা লিখনি পোৱা নগ’ল।',bn:'এই ফাইলে পড়ার মতো লেখা পাওয়া যায়নি।',ur:'اس فائل میں پڑھنے کے قابل متن نہیں ملا۔'},
+ 'Select a text item and make a change before exporting.':{hi:'निर्यात करने से पहले कोई टेक्स्ट चुनें और बदलाव करें।',es:'Selecciona un texto y realiza un cambio antes de exportar.',fr:'Sélectionnez un texte et modifiez-le avant d’exporter.',de:'Wählen Sie einen Text aus und ändern Sie ihn vor dem Export.',ar:'حدد نصًا وأجرِ تعديلًا قبل التصدير.',pt:'Selecione um texto e faça uma alteração antes de exportar.',ru:'Выберите текст и внесите изменения перед экспортом.',as:'ৰপ্তানি কৰাৰ আগতে এটা লিখনি বাছি সলনি কৰক।',bn:'এক্সপোর্ট করার আগে একটি লেখা বেছে নিয়ে পরিবর্তন করুন।',ur:'ایکسپورٹ کرنے سے پہلے کوئی متن منتخب کر کے تبدیلی کریں۔'},
+ 'Join files in the order shown. Reorder the list before exporting.':{hi:'दिखाए गए क्रम में फ़ाइलें जोड़ें। निर्यात से पहले सूची का क्रम बदलें।',es:'Une archivos en el orden mostrado. Reordena la lista antes de exportar.',fr:'Fusionnez les fichiers dans l’ordre affiché. Réorganisez la liste avant d’exporter.',de:'Fügen Sie Dateien in der gezeigten Reihenfolge zusammen.',ar:'ادمج الملفات بالترتيب المعروض. أعد ترتيب القائمة قبل التصدير.',pt:'Junte arquivos na ordem exibida. Reordene a lista antes de exportar.',ru:'Объединяйте файлы в указанном порядке. Измените порядок перед экспортом.',as:'দেখুওৱা ক্ৰমত ফাইলবোৰ একত্ৰিত কৰক। ৰপ্তানিৰ আগতে তালিকা সজাওক।',bn:'দেখানো ক্রমে ফাইল যুক্ত করুন। এক্সপোর্টের আগে তালিকা সাজিয়ে নিন।',ur:'دکھائی گئی ترتیب میں فائلیں جوڑیں۔ ایکسپورٹ سے پہلے فہرست ترتیب دیں۔'},
+ 'Save a ZIP of consecutive groups of pages.':{hi:'पन्नों के लगातार समूहों की एक ZIP फ़ाइल सहेजें।',es:'Guarda un ZIP con grupos consecutivos de páginas.',fr:'Enregistrez un ZIP de groupes de pages consécutives.',de:'Speichern Sie eine ZIP-Datei fortlaufender Seitengruppen.',ar:'احفظ ملف ZIP لمجموعات متتالية من الصفحات.',pt:'Salve um ZIP com grupos consecutivos de páginas.',ru:'Сохраните ZIP с последовательными группами страниц.',as:'ক্ৰমিক পৃষ্ঠাসমূহৰ এটা ZIP ফাইল সংৰক্ষণ কৰক।',bn:'ধারাবাহিক পাতার গ্রুপগুলো একটি ZIP-এ সংরক্ষণ করুন।',ur:'مسلسل صفحات کے گروپس کی ZIP فائل محفوظ کریں۔'},
+ 'Summarize PDF, Word, PowerPoint, Excel or text files directly in your browser.':{hi:'अपने ब्राउज़र में सीधे PDF, Word, PowerPoint, Excel या टेक्स्ट फ़ाइलों का सारांश बनाएँ।',es:'Resume archivos PDF, Word, PowerPoint, Excel o texto en tu navegador.',fr:'Résumez des fichiers PDF, Word, PowerPoint, Excel ou texte dans votre navigateur.',de:'Fassen Sie PDF-, Word-, PowerPoint-, Excel- oder Textdateien direkt im Browser zusammen.',ar:'لخّص ملفات PDF وWord وPowerPoint وExcel أو الملفات النصية مباشرة في متصفحك.',pt:'Resuma arquivos PDF, Word, PowerPoint, Excel ou texto no navegador.',ru:'Создавайте краткое содержание PDF, Word, PowerPoint, Excel и текстовых файлов в браузере.',as:'আপোনাৰ ব্ৰাউজাৰতে PDF, Word, PowerPoint, Excel বা লিখনি ফাইলৰ সাৰাংশ বনাওক।',bn:'আপনার ব্রাউজারেই PDF, Word, PowerPoint, Excel বা টেক্সট ফাইলের সারসংক্ষেপ তৈরি করুন।',ur:'اپنے براؤزر میں براہِ راست PDF، Word، PowerPoint، Excel یا ٹیکسٹ فائلوں کا خلاصہ بنائیں۔'},
+ 'Translate PDF, Word, PowerPoint or text files while keeping original fonts, colors and layout.':{hi:'मूल फ़ॉन्ट, रंग और लेआउट बनाए रखते हुए PDF, Word, PowerPoint या टेक्स्ट फ़ाइलों का अनुवाद करें।',es:'Traduce archivos PDF, Word, PowerPoint o texto manteniendo fuentes, colores y diseño originales.',fr:'Traduisez des fichiers PDF, Word, PowerPoint ou texte en conservant polices, couleurs et mise en page.',de:'Übersetzen Sie PDF-, Word-, PowerPoint- oder Textdateien unter Beibehaltung von Schriftarten, Farben und Layout.',ar:'ترجم ملفات PDF وWord وPowerPoint أو الملفات النصية مع الحفاظ على الخطوط والألوان والتنسيق الأصلي.',pt:'Traduza arquivos PDF, Word, PowerPoint ou texto mantendo fontes, cores e layout originais.',ru:'Переводите PDF, Word, PowerPoint и текстовые файлы с сохранением шрифтов, цветов и макета.',as:'মূল ফণ্ট, ৰং আৰু লেআউট অটুট ৰাখি PDF, Word, PowerPoint বা লিখনি ফাইল অনুবাদ কৰক।',bn:'আসল ফন্ট, রঙ এবং লেআউট বজায় রেখে PDF, Word, PowerPoint বা টেক্সট ফাইল অনুবাদ করুন।',ur:'اصل فونٹس، رنگ اور لے آؤٹ برقرار رکھتے ہوئے PDF، Word، PowerPoint یا ٹیکسٹ فائلوں کا ترجمہ کریں۔'},
+ 'Analyze images, scanned forms, receipts or screenshots and extract text or descriptions with AI.':{hi:'AI से चित्र, स्कैन किए गए फ़ॉर्म, रसीदें या स्क्रीनशॉट का विश्लेषण करें और टेक्स्ट निकालें।',es:'Analiza imágenes, formularios escaneados, recibos o capturas y extrae texto con IA.',fr:'Analysez des images, formulaires scannés, reçus ou captures et extrayez du texte avec l’IA.',de:'Analysieren Sie Bilder, gescannte Formulare oder Belege und extrahieren Sie Text mit KI.',ar:'حلّل الصور والنماذج الممسوحة ضوئيًا والإيصالات واستخرج النصوص بالذكاء الاصطناعي.',pt:'Analise imagens, formulários digitalizados, recibos ou capturas e extraia texto com IA.',ru:'Анализируйте изображения, сканы, чеки и скриншоты и извлекайте текст с помощью ИИ.',as:'AI-ৰ সহায়ত ছবি, স্কেন কৰা ফৰ্ম বা ৰচিদ বিশ্লেষণ কৰি লিখনি উলিয়াওক।',bn:'AI দিয়ে ছবি, স্ক্যান করা ফর্ম বা রসিদ বিশ্লেষণ করে লেখা বের করুন।',ur:'AI کے ذریعے تصاویر، اسکین شدہ فارمز یا رسیدوں کا تجزیہ کریں اور متن نکالیں۔'},
+ 'Ask any question about a PDF, Word, Excel or PowerPoint file using AI.':{hi:'AI का उपयोग करके PDF, Word, Excel या PowerPoint फ़ाइल के बारे में कोई भी प्रश्न पूछें।',es:'Haz cualquier pregunta sobre un archivo PDF, Word, Excel o PowerPoint con IA.',fr:'Posez toute question sur un fichier PDF, Word, Excel ou PowerPoint grâce à l’IA.',de:'Stellen Sie mit KI beliebige Fragen zu einer PDF-, Word-, Excel- oder PowerPoint-Datei.',ar:'اطرح أي سؤال حول ملف PDF أو Word أو Excel أو PowerPoint باستخدام الذكاء الاصطناعي.',pt:'Faça qualquer pergunta sobre um arquivo PDF, Word, Excel ou PowerPoint com IA.',ru:'Задайте любой вопрос по файлу PDF, Word, Excel или PowerPoint с помощью ИИ.',as:'AI ব্যৱহাৰ কৰি PDF, Word, Excel বা PowerPoint ফাইলৰ বিষয়ে যিকোনো প্ৰশ্ন সোধক।',bn:'AI ব্যবহার করে PDF, Word, Excel বা PowerPoint ফাইল সম্পর্কে যেকোনো প্রশ্ন করুন।',ur:'AI استعمال کرتے ہوئے PDF، Word، Excel یا PowerPoint فائل کے بارے میں کوئی بھی سوال پوچھیں۔'},
+ 'Extract structured fields (names, dates, totals, line items) from documents or images into clean JSON.':{hi:'दस्तावेज़ों या चित्रों से नाम, तारीख़, कुल राशि और आइटम साफ़ JSON में निकालें।',es:'Extrae campos estructurados (nombres, fechas, totales) de documentos o imágenes en JSON limpio.',fr:'Extrayez des champs structurés (noms, dates, totaux) de documents ou d’images en JSON.',de:'Extrahieren Sie strukturierte Felder (Namen, Daten, Summen) aus Dokumenten oder Bildern als JSON.',ar:'استخرج الحقول المنظمة (الأسماء، التواريخ، المجاميع) من المستندات أو الصور إلى JSON.',pt:'Extraia campos estruturados (nomes, datas, totais) de documentos ou imagens em JSON.',ru:'Извлекайте структурированные поля (имена, даты, суммы) из документов или изображений в JSON.',as:'নথিপত্ৰ বা ছবিৰ পৰা নাম, তাৰিখ, মুঠ ধন আদি পৰিষ্কাৰ JSON-ত উলিয়াওক।',bn:'ডকুমেন্ট বা ছবি থেকে নাম, তারিখ ও মোট হিসাব পরিষ্কার JSON-এ বের করুন।',ur:'دستاویزات یا تصاویر سے نام، تاریخیں اور کل رقم صاف JSON میں نکالیں۔'},
+ 'Polish grammar, clarity and tone of a PDF, Word or text document using AI.':{hi:'AI से PDF, Word या टेक्स्ट दस्तावेज़ का व्याकरण, स्पष्टता और लहज़ा सुधारें।',es:'Mejora la gramática, claridad y tono de un PDF, Word o texto con IA.',fr:'Améliorez la grammaire, la clarté et le ton d’un PDF, Word ou texte avec l’IA.',de:'Verbessern Sie Grammatik, Klarheit und Ton eines PDF-, Word- oder Textdokuments mit KI.',ar:'حسّن القواعد والوضوح والأسلوب لملف PDF أو Word أو نص باستخدام الذكاء الاصطناعي.',pt:'Aprimore a gramática, clareza e tom de um PDF, Word ou texto com IA.',ru:'Улучшите грамматику, ясность и стиль PDF, Word или текстового документа с помощью ИИ.',as:'AI-ৰ সহায়ত PDF, Word বা লিখনি নথিপত্ৰৰ ব্যাকৰণ আৰু স্পষ্টতা উন্নত কৰক।',bn:'AI দিয়ে PDF, Word বা টেক্সট ডকুমেন্টের ব্যাকরণ ও ভাষা উন্নত করুন।',ur:'AI کے ذریعے PDF، Word یا ٹیکسٹ دستاویز کی گرامر اور وضاحت بہتر بنائیں۔'}
+}
+
 function translateDynamic(key){
  if(current==='en')return key
  const exact=current==='hi'?labels[key]:current==='as'?assamese[key]:translations[current]?.[key]
  if(exact)return exact
+ if(extraSentence[key]?.[current])return extraSentence[key][current]
  let m=key.match(/^View all (\d+) tools$/)
  if(m)return (translations[current]?.['Browse all tools']||key)+' ('+m[1]+')'
  m=key.match(/^(\d+) tools · Choose a tool to begin\.$/)
@@ -157,6 +181,8 @@ function translateDynamic(key){
  if(m)return `${translations[current]?.['Search results']||'Search'}: ${m[1]} (“${m[2]}”)`
  m=key.match(/^How was (.+)\?$/)
  if(m)return `${m[1]} — ${translations[current]?.['Language']||'Rate'}`
+ m=key.match(/^(\d+) changes?$/)
+ if(m)return `${m[1]} ${translations[current]?.['Apply changes']||labels['Apply changes']||'changes'}`
  // Translate "X to Y" tool titles (e.g., "PDF to Word", "Images to PDF")
  m=key.match(/^([A-Za-z0-9 &/-]+)\s+to\s+([A-Za-z0-9 &/-]+)$/)
  if(m&&toConnector[current])return `${m[1]} ${toConnector[current]} ${m[2]}`
@@ -172,23 +198,50 @@ function translateDynamic(key){
  return key
 }
 
-export const tr=(en,hi)=>current==='hi'?hi||labels[en]||en:current==='as'?assamese[en]||en:translations[current]?.[en]||translateDynamic(en)
+export const tr=(en,hi)=>current==='hi'?hi||labels[en]||extraSentence[en]?.hi||en:current==='as'?assamese[en]||extraSentence[en]?.as||en:translations[current]?.[en]||translateDynamic(en)
 
 export function setLanguage(value){
  current=Object.hasOwn(languages,value)?value:'en'
- try{localStorage.setItem('paperdeskLanguage',current)}catch{}
+ try{
+  localStorage.setItem('paperdeskLanguage',current)
+  const parts=(location.pathname||'').split('/').filter(Boolean)
+  const isLangRoot=!parts.length||(parts.length===1&&Object.hasOwn(languages,parts[0]))
+  if(isLangRoot){
+   const nextPath=current==='en'?'/':'/'+current+'/'
+   if(location.pathname!==nextPath)history.replaceState(null,'',nextPath+location.search+location.hash)
+  }else{
+   const u=new URL(location.href)
+   if(current==='en')u.searchParams.delete('lang')
+   else u.searchParams.set('lang',current)
+   history.replaceState(null,'',u.pathname+u.search+u.hash)
+  }
+ }catch{}
  document.dispatchEvent(new Event('paperdesk-language'))
 }
 
 const original=new WeakMap()
-let translated='en',observing=false
-const selector='.pd-footer a,.pd-footer h2,.pd-language label,#boxes,.benefits,.openpanel small,#contactHeading,.askLine span,.askLine a,.bugShortcut,.contactActions .primary,.wide button,.wide button>span,.wide a[data-open],.wide a[data-open]>span,.wide h3,.wide summary,.learn h2,.learn h2 span,.learn p,.learn li,.startdesk h1,.startdesk button,.worktitle h1,.desc,.panel h2,.panel button,.drop .deviceLine,.drop strong,.modes button,.bar button span,#nav .navitem,#nav .kicker,#local span,#local small,#crumb,#crumb b,.hero h1,.hero p,.heroactions button,.sec h2,.editorlink strong,.editorlink small,.launch strong,.launch small,.intro h1,.intro p,.segment button,.empty button,.seeall,.notice,.hint,#status,.service h2,.rateLine small,.rateNote strong,.rateSend button,.utilityTip h2,.utilityTip p,.overview h2,.overview p,.overview h3,.overview th,.overview td,.searchDropHead,.searchDropMeta strong,.searchDropMeta small,.searchDropGroup,.searchDropFoot,.doneMenu span,#props h3,.propHead span,.propActions button,.art ~ h1,.art ~ p,.art ~ a,.art ~ form button,.badge404,.quick404 a,.links404 a'
+let translated='en',observing=false,baseTitle='',baseDesc=''
+const selector='.pd-footer a,.pd-footer h2,.pd-language label,#boxes,.benefits,.openpanel small,#contactHeading,.askLine span,.askLine a,.bugShortcut,.contactActions .primary,.wide button,.wide button>span,.wide a[data-open],.wide a[data-open]>span,.wide h3,.wide summary,.learn h2,.learn h2 span,.learn p,.learn li,.startdesk h1,.startdesk button,.worktitle h1,.desc,.panel h2,.panel button,.drop .deviceLine,.drop strong,.modes button,.bar button span,#nav .navitem,#nav .kicker,#local span,#local small,#crumb,#crumb b,.hero h1,.hero p,.heroactions button,.sec h2,.editorlink strong,.editorlink small,.launch strong,.launch small,.intro h1,.intro p,.segment button,.empty button,.seeall,.notice,.hint,#status,.service h2,.rateLine small,.rateNote strong,.rateSend button,.utilityTip h2,.utilityTip p,.overview h2,.overview p,.overview h3,.overview th,.overview td,.searchDropHead,.searchDropMeta strong,.searchDropMeta small,.searchDropGroup,.searchDropFoot,.doneMenu span,#props h3,.propHead span,.propActions button,.art ~ h1,.art ~ p,.art ~ a,.art ~ form button,.badge404,.quick404 a,.links404 a,.faq summary,.faq p,.guide li,.guide p,.guide h2,.guide h3,#dialog #info'
 
 export function translateUI(scope=document){
  if(current==='en'&&translated==='en')return
  if(scope===document)translated=current
  document.documentElement.lang=current
  document.documentElement.dir=(current==='ar'||current==='ur')?'rtl':'ltr'
+ if(scope===document){
+  if(!baseTitle)baseTitle=document.title
+  const meta=document.querySelector('meta[name="description"]')
+  if(meta&&!baseDesc)baseDesc=meta.content
+  if(current==='en'){
+   if(baseTitle)document.title=baseTitle
+   if(meta&&baseDesc)meta.content=baseDesc
+  }else{
+   const h=tr('Free online PDF tools','मुफ़्त ऑनलाइन PDF टूल')
+   if(baseTitle)document.title=h+' | PDFWITHLOVE'
+   const intro=tr('Edit, sign, merge and compress PDFs. Convert Word, Excel and PowerPoint files right in your browser.')
+   if(meta&&intro)meta.content=intro
+  }
+ }
  const nodes=scope.querySelectorAll(selector)
  for(const el of scope.matches?.(selector)?[scope,...nodes]:nodes){
   for(const node of el.childNodes){
@@ -227,5 +280,7 @@ if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){
  else document.addEventListener('DOMContentLoaded',startObs,{once:true})
 }
 
-document.addEventListener('paperdesk-language',()=>translateUI())
-translateUI()
+if(typeof document!=='undefined'){
+ document.addEventListener('paperdesk-language',()=>translateUI())
+ translateUI()
+}

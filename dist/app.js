@@ -14,8 +14,8 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=05b496a451d2'
-import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=b0aaf66a6a67'
-import {translateUI} from './language.js?v=c25de8bdf02e'
+import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=f2eef2f0a416'
+import {translateUI} from './language.js?v=1753329e01c3'
 // Only jobs and editors use the large PDF/Office bundle. Share in-flight
 // loads and retry after transient network errors.
 let runtime
@@ -141,7 +141,7 @@ function draw(){
 
  if(!query&&group==='History')return activityScreen()
  const feat=features.map((id,i)=>`<a href="/tools/${id}/" data-open="${id}" class="editorlink">${formatIcon(i)}<span><strong>${formatInfo[i][1]}</strong><small>${['Edit and annotate','Write and format','Design slides','Edit cells'][i]}</small></span></a>`).join('')
- const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="./workshop.svg" alt=""></section>
+ const hero=`<section class="hero" id="hero"><div><h1>${homepage.heading}</h1><p>${homepage.intro}</p><small class="benefits">${benefits}</small><div class="heroactions"><button class="primary" id="openAny">${ic('folder',19)} Open file</button><button class="secondary" id="demo">${ic('play',18)} Try a sample</button></div></div><img src="${new URL('./workshop.svg',import.meta.url).href}" alt=""></section>
  <div class="sec quick"><h2>Editors</h2></div><section class="editorlinks">${feat}</section>`
  const items=visibleTools(catalog,group,query,sort,stars)
  const lazy=items.length>36
@@ -190,7 +190,7 @@ function openAny(file){
 // Keep the file chooser interactive even on a cold connection. The large
 // document engine is only required once a file or sample has been selected.
 function showEntry(root,tool,handlers){
-  root.innerHTML=`<div class="bar barStart"><span class="wbrand"><img src="./mark.svg" width="30" height="30" alt="">PDFWITHLOVE</span></div><section class="startdesk"><div class="entry-back"><button type="button" id="leave" title="Back to previous screen" aria-label="Back to previous screen">${ic("back",18)}<span>Back</span></button></div><h1>${esc(tool.title)}</h1>
+  root.innerHTML=`<div class="bar barStart"><span class="wbrand"><img src="${new URL('./mark.svg',import.meta.url).href}" width="30" height="30" alt="">PDFWITHLOVE</span></div><section class="startdesk"><div class="entry-back"><button type="button" id="leave" title="Back to previous screen" aria-label="Back to previous screen">${ic("back",18)}<span>Back</span></button></div><h1>${esc(tool.title)}</h1>
   <div class="openpanel" id="wDrop">${ic('folder',39)}<h2>Open a ${tool.accept[0].toUpperCase()} file or image</h2><p>${esc(tool.details)}</p>
   <div class="heroactions"><button id="browse" class="primary">Choose a file</button><button id="example" class="secondary">Try a sample</button></div>
   <small>or drop here · Images open as PDF</small><small class="deviceLine">Processed on your device · Free · No login</small>
@@ -364,7 +364,7 @@ function openTool(id,source){
   $('sample').onclick=async()=>{
    const v=version;busy(true,'Opening sample…');
    try{
-    const set=await Promise.all(t.samples.map(async name=>{const res=await fetch('./samples/'+name);if(!res.ok)throw Error('Sample unavailable. Reload and try again.');return new File([await res.blob()],name)}));
+    const set=await Promise.all(t.samples.map(async name=>{const res=await fetch(new URL('./samples/'+name,import.meta.url).href);if(!res.ok)throw Error('Sample unavailable. Reload and try again.');return new File([await res.blob()],name)}));
     if(v!==version)return;
     if(t.pdfKit==='text'){
      await ensureDocuments()
@@ -623,7 +623,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch('./catalog.json?v=0fcc4b7e9a0b');
+ const res=await fetch(new URL('./catalog.json?v=0fcc4b7e9a0b',import.meta.url).href);
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  categoryCounts=groups.map(g=>catalog.filter(t=>t.group===g).length)
