@@ -1768,11 +1768,11 @@ add('key-pair-generator','Key pair generator','Generate an ECDSA (P-256/P-384) o
 group='AI'
 async function extractLocalText(file,helpers){
  const ext=file.name.split('.').pop().toLowerCase()
- if(['txt','md','csv','json','xml','html','log'].includes(ext))return (await file.text()).slice(0,80000)
+ if(['txt','md','csv','json','xml','html','log'].includes(ext))return (await file.text()).slice(0,18000)
  if(ext==='pdf'&&helpers?.readPDF){
   const parts=await helpers.readPDF(file,async d=>{
    const pages=[]
-   const maxP=Math.min(d.numPages,20)
+   const maxP=Math.min(d.numPages,15)
    for(let p=1;p<=maxP;p++){
     const page=await d.getPage(p),tc=await page.getTextContent()
     let line=tc.items.map(i=>i.str).join(' ').trim()
@@ -1788,7 +1788,7 @@ async function extractLocalText(file,helpers){
    }
    return pages.join('\n\n')
   })
-  return parts.slice(0,80000)
+  return parts.slice(0,18000)
  }
  if(['docx','pptx','xlsx'].includes(ext)){
   if(!window.JSZip)throw Error('ZIP reader not loaded yet. Reload and try again.')
@@ -1801,9 +1801,21 @@ async function extractLocalText(file,helpers){
    const text=(doc.documentElement?.textContent||'').replace(/\s+/g,' ').trim()
    if(text)out.push(text)
   }
-  return out.join('\n\n').slice(0,80000)
+  return out.join('\n\n').slice(0,18000)
  }
  throw Error('Unsupported file type for text extraction.')
+}
+async function ocrImageFallback(file,helpers){
+ if(!helpers?.picture||!helpers?.detectWords)return ''
+ const im=await helpers.picture(file)
+ const c=document.createElement('canvas')
+ c.width=im.width;c.height=im.height
+ c.getContext('2d').drawImage(im,0,0)
+ im.close?.()
+ try{
+  const words=await helpers.detectWords(c,new AbortController().signal,false,c.width)
+  return words.map(w=>w.text).filter(Boolean).join(' ').trim()
+ }finally{c.width=0}
 }
 async function imageToDataUrl(file){
  const im=await createImageBitmap(file)
@@ -1872,10 +1884,15 @@ add('ai-summarize','AI Document Summarizer','Summarize PDF, Word, PowerPoint, Ex
 add('ai-image-analyze','AI Image Analyzer & OCR','Analyze images, scanned forms, receipts or screenshots and extract text or descriptions with AI.',[
  field('task','Task',['Describe image & extract all visible text','Extract tables & structured key-value pairs','Explain diagram / chart','Custom question']),
  field('question','Custom question (optional)','What are the key details in this image?')
-],async(o,[f])=>{
+],async(o,[f],helpers)=>{
  const dataUrl=await imageToDataUrl(f)
  const prompt=o.task==='Custom question'?o.question:`${o.task}. Additional context: ${o.question}`
- return await callAI(prompt,dataUrl)
+ try{return await callAI(prompt,dataUrl)}
+ catch(err){
+  const ocrText=await ocrImageFallback(f,helpers).catch(()=>'')
+  if(ocrText)return await callAI(`${prompt}\n\nExtracted OCR text from image:\n${ocrText.slice(0,15000)}`)
+  throw err
+ }
 },'md',{accept:['jpg','jpeg','png','webp','bmp','gif'],samples:['sample.png'],action:'Analyze image with AI'})
 
 add('ai-doc-qa','AI Ask Document (Q&A)','Ask any question about a PDF, Word, Excel or PowerPoint file using AI.',[
@@ -1910,12 +1927,21 @@ function sampleEdgeBg(ctx,x,y,w,h,cw,ch){
 async function translateBatch(texts,language){
  const note=langNote[language]||language
  const prompt=`Translate each string in the JSON array below strictly into ${note}.\nKeep numbers, IDs, dates, roll numbers, and codes intact. Return ONLY a valid JSON array of ${texts.length} translated strings in the exact same order (no markdown, no explanation):\n${JSON.stringify(texts)}`
- const raw=await callAI(prompt)
- const cleaned=raw.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim()
- const start=cleaned.indexOf('['),end=cleaned.lastIndexOf(']')
- const parsed=JSON.parse(start>=0&&end>start?cleaned.slice(start,end+1):cleaned)
- check(Array.isArray(parsed)&&parsed.length===texts.length,'Translation alignment mismatch. Please try again.')
- return parsed.map(x=>String(x??''))
+ try{
+  const raw=await callAI(prompt)
+  const cleaned=raw.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim()
+  const start=cleaned.indexOf('['),end=cleaned.lastIndexOf(']')
+  const parsed=JSON.parse(start>=0&&end>start?cleaned.slice(start,end+1):cleaned)
+  if(Array.isArray(parsed)&&parsed.length===texts.length)return parsed.map(x=>String(x??''))
+ }catch{}
+ const numbered=texts.map((t,i)=>`${i+1}. ${t}`).join('\n')
+ const fallback=await callAI(`Translate each numbered line below strictly into ${note}. Keep numbers/codes intact and return ONLY ${texts.length} numbered lines in the same format:\n\n${numbered}`)
+ const map=new Map()
+ for(const line of fallback.split(/\r?\n/)){
+  const m=line.match(/^\s*(\d+)[.)]\s*(.+)$/)
+  if(m)map.set(Number(m[1])-1,m[2].trim())
+ }
+ return texts.map((t,i)=>map.get(i)||t)
 }
 
 add('ai-translate','AI Document Translator','Translate PDF, Word, PowerPoint or text files while keeping original fonts, colors and layout.',[
@@ -1989,11 +2015,23 @@ add('ai-extract-json','AI Data & Invoice Extractor','Extract structured fields (
 ],async(o,[f],helpers)=>{
  const ext=f.name.split('.').pop().toLowerCase()
  const isImg=['jpg','jpeg','png','webp','bmp'].includes(ext)
- const out=isImg
-  ? await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}`,await imageToDataUrl(f))
-  : await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}\n\nDocument:\n${await extractLocalText(f,helpers)}`)
+ let out
+ if(isImg){
+  try{out=await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}`,await imageToDataUrl(f))}
+  catch(err){
+   const ocrText=await ocrImageFallback(f,helpers).catch(()=>'')
+   check(ocrText,err.message)
+   out=await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}\n\nDocument:\n${ocrText.slice(0,15000)}`)
+  }
+ }else{
+  const text=await extractLocalText(f,helpers)
+  check(text.trim(),'No readable text found in this file.')
+  out=await callAI(`Extract these fields as valid JSON only (no markdown fences): ${o.fields}\n\nDocument:\n${text}`)
+ }
  const cleaned=out.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim()
- try{return JSON.stringify(JSON.parse(cleaned),null,2)}catch{return JSON.stringify({extracted:cleaned},null,2)}
+ const jStart=cleaned.search(/[{[]/),jEnd=Math.max(cleaned.lastIndexOf('}'),cleaned.lastIndexOf(']'))
+ const slice=jStart>=0&&jEnd>jStart?cleaned.slice(jStart,jEnd+1):cleaned
+ try{return JSON.stringify(JSON.parse(slice),null,2)}catch{return JSON.stringify({extracted:cleaned},null,2)}
 },'json',{accept:['pdf','docx','xlsx','txt','csv','jpg','jpeg','png','webp'],samples:['sample.pdf'],action:'Extract JSON with AI'})
 
 add('ai-rewrite','AI Rewrite & Proofread','Polish grammar, clarity and tone of a PDF, Word or text document using AI.',[
