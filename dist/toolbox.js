@@ -2041,3 +2041,156 @@ add('ai-rewrite','AI Rewrite & Proofread','Polish grammar, clarity and tone of a
  check(text.trim(),'No readable text found in this file.')
  return await callAI(`Rewrite the following text with the style "${o.tone}". Keep all facts accurate:\n\n${text}`)
 },'txt',{accept:['pdf','docx','txt','md'],samples:['sample.txt'],action:'Rewrite with AI'})
+
+group='Convert'
+const odEsc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+async function buildOdArchive(kind,bodyXml){
+ const mime=kind==='presentation'?'application/vnd.oasis.opendocument.presentation':'application/vnd.oasis.opendocument.spreadsheet'
+ const zip=new JSZip()
+ zip.file('mimetype',mime,{compression:'STORE'})
+ zip.file('META-INF/manifest.xml',`<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="${mime}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`)
+ const styles=kind==='presentation'
+  ?`<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.3"><office:styles><style:style style:name="dp1" style:family="drawing-page"><style:drawing-page-properties draw:background-size="border" draw:fill="solid" draw:fill-color="#ffffff"/></style:style><style:style style:name="gr1" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" fo:padding-top="0.1cm" fo:padding-bottom="0.1cm" fo:padding-left="0.15cm" fo:padding-right="0.15cm"/></style:style><style:style style:name="Title" style:family="paragraph"><style:text-properties fo:font-size="24pt" fo:font-weight="bold" fo:color="#0f172a"/></style:style><style:style style:name="Body" style:family="paragraph"><style:text-properties fo:font-size="14pt" fo:color="#334155"/></style:style></office:styles><office:automatic-styles><style:page-layout style:name="PM1"><style:page-layout-properties fo:page-width="25.4cm" fo:page-height="19.05cm" style:print-orientation="landscape" fo:margin-top="0cm" fo:margin-bottom="0cm" fo:margin-left="0cm" fo:margin-right="0cm"/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1" draw:style-name="dp1"><draw:layer-set><draw:layer draw:name="layout"/><draw:layer draw:name="background"/><draw:layer draw:name="backgroundobjects"/><draw:layer draw:name="controls"/><draw:layer draw:name="measurelines"/></draw:layer-set></style:master-page></office:master-styles></office:document-styles>`
+  :`<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" office:version="1.3"><office:styles/></office:document-styles>`
+ zip.file('styles.xml',styles)
+ const content=`<?xml version="1.0" encoding="UTF-8"?><office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" office:version="1.3"><office:automatic-styles><style:style style:name="dp1" style:family="drawing-page"><style:drawing-page-properties draw:background-size="border" draw:fill="solid" draw:fill-color="#ffffff"/></style:style><style:style style:name="gr1" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" fo:padding-top="0.1cm" fo:padding-bottom="0.1cm" fo:padding-left="0.15cm" fo:padding-right="0.15cm"/></style:style><style:style style:name="Title" style:family="paragraph"><style:text-properties fo:font-size="24pt" fo:font-weight="bold" fo:color="#0f172a"/></style:style><style:style style:name="Body" style:family="paragraph"><style:text-properties fo:font-size="14pt" fo:color="#334155"/></style:style></office:automatic-styles><office:body><office:${kind}>${bodyXml}</office:${kind}></office:body></office:document-content>`
+ zip.file('content.xml',content)
+ return await zip.generateAsync({type:'blob',mimeType:mime})
+}
+function slidesToOdpXml(slides){
+ return slides.slice(0,24).map((slide,i)=>{
+  const title=slide.title||`Slide ${i+1}`
+  const body=(slide.lines||[]).filter(Boolean).slice(0,10).map(l=>`<text:p text:style-name="Body">${odEsc(l)}</text:p>`).join('')
+  return `<draw:page draw:name="page${i+1}" draw:style-name="dp1" draw:master-page-name="Default"><draw:frame draw:layer="layout" draw:style-name="gr1" presentation:style-name="gr1" svg:x="1.5cm" svg:y="1.2cm" svg:width="22.4cm" svg:height="2.6cm"><draw:text-box><text:p text:style-name="Title">${odEsc(title)}</text:p></draw:text-box></draw:frame><draw:frame draw:layer="layout" draw:style-name="gr1" presentation:style-name="gr1" svg:x="1.5cm" svg:y="4.2cm" svg:width="22.4cm" svg:height="13.2cm"><draw:text-box>${body||'<text:p text:style-name="Body"/>'}</draw:text-box></draw:frame></draw:page>`
+ }).join('')
+}
+async function readOdpSlides(file){
+ const zip=await JSZip.loadAsync(file)
+ const entry=zip.file('content.xml')
+ check(entry,'Missing content.xml in ODP file.')
+ const xml=new DOMParser().parseFromString(await entry.async('string'),'application/xml')
+ check(!xml.querySelector('parsererror'),'Invalid ODP content.xml.')
+ const pages=[...xml.querySelectorAll('page')]
+ const list=pages.length?pages:[xml.documentElement]
+ return list.map((p,i)=>{
+  const texts=[...p.querySelectorAll('h,p')].map(n=>(n.textContent||'').trim()).filter(Boolean)
+  return {index:i+1,lines:texts}
+ }).filter(s=>s.lines.length)
+}
+async function readOdsRows(file){
+ const zip=await JSZip.loadAsync(file)
+ const entry=zip.file('content.xml')
+ check(entry,'Missing content.xml in ODS file.')
+ const xml=new DOMParser().parseFromString(await entry.async('string'),'application/xml')
+ check(!xml.querySelector('parsererror'),'Invalid ODS content.xml.')
+ const table=xml.querySelector('table')
+ check(table,'No spreadsheet table found in ODS file.')
+ const rows=[]
+ for(const tr of table.querySelectorAll('table-row')){
+  const cells=[]
+  for(const tc of tr.querySelectorAll('table-cell')){
+   const rep=Math.min(Number(tc.getAttribute('table:number-columns-repeated')||1)||1,128)
+   const val=tc.getAttribute('office:value')||[...tc.querySelectorAll('p')].map(p=>p.textContent||'').join('\n').trim()
+   for(let k=0;k<rep;k++)cells.push(val)
+  }
+  while(cells.length&&!cells[cells.length-1])cells.pop()
+  if(cells.some(c=>c!==''))rows.push(cells)
+ }
+ return rows
+}
+function rowsToOdsXml(rows,name='Sheet1'){
+ const body=rows.map(r=>`<table:table-row>${r.map(v=>{
+  const s=String(v??'').trim()
+  const num=s!==''&&!Number.isNaN(Number(s))&&Number.isFinite(Number(s))
+  return num?`<table:table-cell office:value-type="float" office:value="${odEsc(s)}"><text:p>${odEsc(s)}</text:p></table:table-cell>`:`<table:table-cell office:value-type="string"><text:p>${odEsc(s)}</text:p></table:table-cell>`
+ }).join('')}</table:table-row>`).join('')
+ return `<table:table table:name="${odEsc(name)}">${body}</table:table>`
+}
+
+add('docx2odp','Word to ODP','Turn a Word (.docx) document into an OpenDocument (.odp) presentation with editable slides.',[],async(o,[f])=>{
+ const zip=await JSZip.loadAsync(f)
+ const docEntry=zip.file('word/document.xml')
+ check(docEntry,'Missing word/document.xml in DOCX file.')
+ const xml=new DOMParser().parseFromString(await docEntry.async('string'),'application/xml')
+ const paras=[...xml.querySelectorAll('p')].map(p=>{
+  const text=[...p.querySelectorAll('t')].map(t=>t.textContent||'').join('').trim()
+  const pStyle=p.querySelector('pStyle')?.getAttribute('w:val')||''
+  return {text,heading:/Heading|Title/i.test(pStyle)}
+ }).filter(x=>x.text)
+ check(paras.length,'No readable paragraphs found in this Word file.')
+ const slides=[];let cur=null
+ for(const p of paras){
+  if(p.heading||!cur||cur.lines.length>=6){
+   cur={title:p.heading?p.text:`Slide ${slides.length+1}`,lines:p.heading?[]:[p.text]}
+   slides.push(cur)
+  }else cur.lines.push(p.text)
+ }
+ return await buildOdArchive('presentation',slidesToOdpXml(slides))
+},'odp',{accept:['docx'],samples:['sample.docx'],action:'Convert to ODP'})
+
+add('odp2docx','ODP to Word','Extract slides and text from an OpenDocument (.odp) presentation into an editable Word (.docx) file.',[],async(o,[f])=>{
+ const slides=await readOdpSlides(f)
+ check(slides.length,'No readable slide text found in this ODP file.')
+ check(window.docx,'Word document builder is not available.')
+ const {Document,Packer,Paragraph,HeadingLevel}=window.docx
+ const children=[]
+ for(const s of slides){
+  children.push(new Paragraph({text:s.lines[0]||`Slide ${s.index}`,heading:HeadingLevel.HEADING_2}))
+  for(const line of s.lines.slice(1))children.push(new Paragraph({text:line}))
+ }
+ const doc=new Document({sections:[{children}]})
+ return await Packer.toBlob(doc)
+},'docx',{accept:['odp'],samples:['sample.odp'],action:'Convert to Word'})
+
+add('odp2txt','ODP to Text','Extract clean plain text slide by slide from an OpenDocument (.odp) presentation.',[],async(o,[f])=>{
+ const slides=await readOdpSlides(f)
+ check(slides.length,'No readable slide text found in this ODP file.')
+ return slides.map(s=>`Slide ${s.index}\n${s.lines.join('\n')}`).join('\n\n')
+},'txt',{accept:['odp'],samples:['sample.odp'],action:'Extract text'})
+
+add('txt2odp','Outline to ODP','Build an OpenDocument (.odp) slide deck from a plain-text or Markdown outline.',[],async(o,[f])=>{
+ const raw=await f.text()
+ const allLines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean)
+ check(allLines.length,'No text lines found to build slides.')
+ const slides=[];let cur=null
+ for(const l of allLines){
+  const isH=/^#{1,3}\s+/.test(l)
+  const clean=l.replace(/^#{1,3}\s+/,'').replace(/^[-*]\s+/,'• ')
+  if(isH||!cur||cur.lines.length>=6){
+   cur={title:isH?clean:`Slide ${slides.length+1}`,lines:isH?[]:[clean]}
+   slides.push(cur)
+  }else cur.lines.push(clean)
+ }
+ return await buildOdArchive('presentation',slidesToOdpXml(slides))
+},'odp',{accept:['txt','md'],samples:['sample.txt'],action:'Create ODP'})
+
+add('ods2csv','ODS to CSV','Export an OpenDocument (.ods) spreadsheet into a clean comma-separated (.csv) file.',[],async(o,[f])=>{
+ const rows=await readOdsRows(f)
+ check(rows.length,'No rows found in this ODS spreadsheet.')
+ const esc=v=>{const s=String(v??'');return /[",\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s}
+ return rows.map(r=>r.map(esc).join(',')).join('\n')
+},'csv',{accept:['ods'],samples:['sample.ods'],action:'Convert to CSV'})
+
+add('csv2ods','CSV to ODS','Convert a CSV spreadsheet into an editable OpenDocument (.ods) workbook.',[],async(o,[f],h)=>{
+ const rows=h.readCSV(await f.text())
+ check(rows.length,'No rows found in this CSV file.')
+ return await buildOdArchive('spreadsheet',rowsToOdsXml(rows,'Sheet1'))
+},'ods',{accept:['csv'],samples:['sample.csv'],action:'Convert to ODS'})
+
+add('ods2json','ODS to JSON','Convert an OpenDocument (.ods) spreadsheet into structured JSON rows keyed by header.',[],async(o,[f])=>{
+ const rows=await readOdsRows(f)
+ check(rows.length,'No rows found in this ODS spreadsheet.')
+ const headers=rows[0].map((h,i)=>h||`col_${i+1}`)
+ const out=rows.slice(1).map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])))
+ return json(out)
+},'json',{accept:['ods'],samples:['sample.ods'],action:'Convert to JSON'})
+
+add('json2ods','JSON to ODS','Convert a JSON array of objects into an OpenDocument (.ods) spreadsheet.',[],async(o,[f])=>{
+ const parsed=JSON.parse(await f.text())
+ const arr=Array.isArray(parsed)?parsed:[parsed]
+ check(arr.length&&typeof arr[0]==='object','Expected a JSON array of objects.')
+ const headers=[...new Set(arr.flatMap(item=>item&&typeof item==='object'?Object.keys(item):[]))]
+ check(headers.length,'No columns found in JSON data.')
+ const rows=[headers,...arr.map(item=>headers.map(k=>item?.[k]??''))]
+ return await buildOdArchive('spreadsheet',rowsToOdsXml(rows,'Data'))
+},'ods',{accept:['json'],samples:['sample.json'],action:'Convert to ODS'})

@@ -409,8 +409,6 @@
   <url><loc>https://pdfwithlove.in/tools/extract-signature/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/markdown-to-pdf/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/epub-to-pdf/</loc></url>
-  <url><loc>https://pdfwithlove.in/tools/pdf-email-extractor/</loc></url>
-  <url><loc>https://pdfwithlove.in/tools/pdf-to-srt/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/file-inspector/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/hex-viewer/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/file-type-detector/</loc></url>
@@ -679,4 +677,14 @@
   <url><loc>https://pdfwithlove.in/tools/ai-translate/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/ai-extract-json/</loc></url>
   <url><loc>https://pdfwithlove.in/tools/ai-rewrite/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/docx2odp/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/odp2docx/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/odp2txt/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/txt2odp/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ods2csv/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/csv2ods/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/ods2json/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/json2ods/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/pdf-email-extractor/</loc></url>
+  <url><loc>https://pdfwithlove.in/tools/pdf-to-srt/</loc></url>
 </urlset>

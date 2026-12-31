@@ -22,7 +22,7 @@ export async function browserJob(t,files,opts={},action='run'){
   try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
   finally{c.width=0}
  })
- if(t.toolbox)return (await import('./toolbox.js?v=d84a7d30e822')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV,pageModel,detectWords,fontCSS})
+ if(t.toolbox)return (await import('./toolbox.js?v=9876714eec94')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV,pageModel,detectWords,fontCSS})
  if(t.action)return (await import('./utilities.js?v=538bba7f617e')).utility(t,f,o)
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value
@@ -1656,9 +1656,12 @@ function odPackage(kind,body){
  const z=new JSZip(),mime='application/vnd.oasis.opendocument.'+kind,prefix='urn:oasis:names:tc:opendocument:xmlns:'
  const ns=['office','text','table','draw','presentation','style','fo','svg'].map(x=>' xmlns:'+x+'="'+prefix+({draw:'drawing',fo:'xsl-fo-compatible',svg:'svg-compatible'}[x]||x)+':1.0"').join('')
  z.file('mimetype',mime,{compression:'STORE'})
- const styles=kind==='presentation'?'<style:page-layout style:name="wide"><style:page-layout-properties fo:page-width="33.87cm" fo:page-height="19.05cm" style:print-orientation="landscape"/></style:page-layout>':''
- z.file('styles.xml',head+`<office:document-styles${ns} office:version="1.3"><office:styles><style:style style:name="Title" style:family="paragraph"><style:text-properties fo:font-size="30pt" fo:font-weight="bold" fo:color="#27395d"/></style:style><style:style style:name="Body" style:family="paragraph"><style:text-properties fo:font-size="18pt"/></style:style></office:styles><office:automatic-styles>${styles}</office:automatic-styles>${styles?'<office:master-styles><style:master-page style:name="Main" style:page-layout-name="wide"/></office:master-styles>':''}</office:document-styles>`)
- z.file('content.xml',head+`<office:document-content${ns} office:version="1.3"><office:body><office:${kind}>${body}</office:${kind}></office:body></office:document-content>`)
+ const pres=kind==='presentation'
+ const pageLayout=pres?'<style:page-layout style:name="wide"><style:page-layout-properties fo:page-width="28cm" fo:page-height="15.75cm" style:print-orientation="landscape" fo:margin-top="1cm" fo:margin-bottom="1cm" fo:margin-left="1cm" fo:margin-right="1cm"/></style:page-layout>':''
+ const autoStyles=pres?'<style:style style:name="dp1" style:family="drawing-page"><style:drawing-page-properties presentation:background-visible="true" presentation:background-objects-visible="true" draw:fill="solid" draw:fill-color="#ffffff"/></style:style><style:style style:name="gr1" style:family="graphic"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:textarea-horizontal-align="left" draw:textarea-vertical-align="top"/></style:style>':''
+ const layers=pres?'<draw:layer-set><draw:layer draw:name="layout"/><draw:layer draw:name="background"/><draw:layer draw:name="backgroundobjects"/><draw:layer draw:name="controls"/><draw:layer draw:name="measurelines"/></draw:layer-set>':''
+ z.file('styles.xml',head+`<office:document-styles${ns} office:version="1.3"><office:styles><style:style style:name="Title" style:family="paragraph"><style:text-properties fo:font-size="28pt" fo:font-weight="bold" fo:color="#1e293b"/></style:style><style:style style:name="Body" style:family="paragraph"><style:text-properties fo:font-size="16pt" fo:color="#334155"/></style:style></office:styles><office:automatic-styles>${pageLayout}${autoStyles}</office:automatic-styles>${pres?'<office:master-styles><style:master-page style:name="Main" style:page-layout-name="wide" draw:style-name="dp1">${layers}</style:master-page></office:master-styles>':''}</office:document-styles>`)
+ z.file('content.xml',head+`<office:document-content${ns} office:version="1.3"><office:automatic-styles>${autoStyles}</office:automatic-styles><office:body><office:${kind}>${body}</office:${kind}></office:body></office:document-content>`)
  z.file('META-INF/manifest.xml',head+`<manifest:manifest xmlns:manifest="${prefix}manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mime}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`)
  return pack(z)
 }
@@ -1682,10 +1685,14 @@ async function convertOffice(k,f){
     slides.push(all(first(slide,'p:spTree'),'a:p').map(p=>textOf(p,'a:t')).filter(Boolean))
    }
   }
-  for(const [title,...body] of slides){
-   const box=(y,style,txt)=>`<draw:frame svg:x="2cm" svg:y="${y}cm" svg:width="29cm" svg:height="${y===2?3:12}cm"><draw:text-box>${txt.map(x=>'<text:p text:style-name="'+style+'">'+escape(x)+'</text:p>').join('')}</draw:text-box></draw:frame>`
-   out.push(`<draw:page draw:name="Slide ${out.length+1}" draw:master-page-name="Main">${box(2,'Title',[title||''])}${box(5,'Body',body)}</draw:page>`)
+  for(const lines of slides){
+   const [title,...body]=lines.length?lines:['Slide '+(out.length+1)]
+   const box=(y,h,style,txt)=>`<draw:frame draw:style-name="gr1" draw:layer="layout" svg:x="1.8cm" svg:y="${y}cm" svg:width="24.4cm" svg:height="${h}cm"><draw:text-box>${txt.map(x=>'<text:p text:style-name="'+style+'">'+escape(x)+'</text:p>').join('')}</draw:text-box></draw:frame>`
+   const frames=[box(1.5,2.4,'Title',[title||''])]
+   if(body.length)frames.push(box(4.4,10,'Body',body))
+   out.push(`<draw:page draw:name="Slide ${out.length+1}" draw:style-name="dp1" draw:master-page-name="Main">${frames.join('')}</draw:page>`)
   }
+  check(out.length,'No slides found in this presentation.')
   return odPackage('presentation',out.join(''))
  }
  const blocks=[]
@@ -1706,7 +1713,7 @@ async function convertOffice(k,f){
   return k==='ods2xlsx'?xlsx(rows):print(rows.map((cells,i)=>({cells,heading:i===0})))
  }
  if(k.startsWith('odp')){
-  const pages=all(body,'draw:page').map(p=>p.elements.filter(e=>e.name!=='presentation:notes').flatMap(e=>all(e,'text:p').map(odText)).filter(s=>s.trim()))
+  const pages=all(body,'draw:page').map(p=>p.elements.filter(e=>e.name!=='presentation:notes').flatMap(e=>[...all(e,'text:h'),...all(e,'text:p')].map(odText)).filter(s=>s.trim()))
   check(pages.some(a=>a.length),'No slide text found.')
   if(k==='odp2pptx')return slides('16:9',pages.map(p=>p.join('\n')))
   return print(pages.flatMap((a,i)=>(a.length?a:[' ']).map((text,j)=>({text,pageBreak:i>0&&j===0,heading:!j,size:j?19:32}))),{w:960,h:540})

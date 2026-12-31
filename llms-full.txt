@@ -1,6 +1,6 @@
 # PDFWITHLOVE
 
-> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 634 tools in 23 categories. No account is required to use the tools.
+> Free browser tools for PDF, Office, images, media, data and other tasks. The catalog has 642 tools in 23 categories. No account is required to use the tools.
 
 Open the linked page, then select Open to use the tool. Files are processed on the user's device. Web assets and OCR models may require network access. Ratings and support messages are separate online actions. Save the result before closing the tab. Check converted files and recognized text against the original.
 
@@ -171,6 +171,14 @@ Open the linked page, then select Open to use the tool. Files are processed on t
 - [Text to HTML](https://pdfwithlove.in/tools/texthtml/): Convert plain text to a standalone HTML page with line breaks preserved. Input: TXT, MD. Create a standalone UTF-8 page with line breaks preserved. HTML and Markdown in the input remain literal text.
 - [Markdown to PDF](https://pdfwithlove.in/tools/markdown-to-pdf/): Turn Markdown headings, lists, text and link addresses into a printable PDF.
 - [EPUB to PDF](https://pdfwithlove.in/tools/epub-to-pdf/): Print the text of unprotected EPUB chapters in reading order. Illustrations are omitted. Input: EPUB.
+- [Word to ODP](https://pdfwithlove.in/tools/docx2odp/): Turn a Word (.docx) document into an OpenDocument (.odp) presentation with editable slides. Input: DOCX.
+- [ODP to Word](https://pdfwithlove.in/tools/odp2docx/): Extract slides and text from an OpenDocument (.odp) presentation into an editable Word (.docx) file. Input: ODP.
+- [ODP to Text](https://pdfwithlove.in/tools/odp2txt/): Extract clean plain text slide by slide from an OpenDocument (.odp) presentation. Input: ODP.
+- [Outline to ODP](https://pdfwithlove.in/tools/txt2odp/): Build an OpenDocument (.odp) slide deck from a plain-text or Markdown outline. Input: TXT, MD.
+- [ODS to CSV](https://pdfwithlove.in/tools/ods2csv/): Export an OpenDocument (.ods) spreadsheet into a clean comma-separated (.csv) file. Input: ODS.
+- [CSV to ODS](https://pdfwithlove.in/tools/csv2ods/): Convert a CSV spreadsheet into an editable OpenDocument (.ods) workbook. Input: CSV.
+- [ODS to JSON](https://pdfwithlove.in/tools/ods2json/): Convert an OpenDocument (.ods) spreadsheet into structured JSON rows keyed by header. Input: ODS.
+- [JSON to ODS](https://pdfwithlove.in/tools/json2ods/): Convert a JSON array of objects into an OpenDocument (.ods) spreadsheet. Input: JSON.
 - [PDF Email Extractor](https://pdfwithlove.in/tools/pdf-email-extractor/): Find email addresses in a PDF you have permission to process. Review unique matches and export a text or CSV list. Input: PDF. Review unique email addresses from selectable PDF text. For scanned documents, run OCR first.
 - [PDF to SRT](https://pdfwithlove.in/tools/pdf-to-srt/): Convert a PDF transcript into SRT subtitles. Review extracted or estimated timestamps and edit captions before export. Input: PDF. Review captions from a text PDF. Untimed scripts receive estimated cue times. For scanned pages, run OCR first.
 
