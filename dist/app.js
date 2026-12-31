@@ -14,8 +14,8 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=05b496a451d2'
-import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=0902a6516d95'
-import {translateUI} from './language.js?v=1f2d0ccb2541'
+import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=b0aaf66a6a67'
+import {translateUI} from './language.js?v=c25de8bdf02e'
 // Only jobs and editors use the large PDF/Office bundle. Share in-flight
 // loads and retry after transient network errors.
 let runtime

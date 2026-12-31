@@ -585,6 +585,8 @@ header #searchlabel{position:relative}
 @media(max-width:740px){
  .searchDrop{top:64px;left:12px!important;right:12px!important;width:auto!important;max-height:66dvh}
 }
+[dir=rtl] .hero img{left:clamp(12px,3vw,42px);right:auto;transform:scaleX(-1)}
+[dir=rtl] .hero>div{margin-inline-start:0;margin-inline-end:auto}
 /* Match the tool canvas to the desktop window, including the editor's file picker. */
 @media(min-width:961px){
  :root{--tool-inset:16px}

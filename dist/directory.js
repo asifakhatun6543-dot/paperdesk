@@ -1,7 +1,7 @@
 import {mountRating} from './feedback.js?v=05b496a451d2'
-import {paintNearby,navigation,guide,badge} from './guide.js?v=0902a6516d95'
+import {paintNearby,navigation,guide,badge} from './guide.js?v=b0aaf66a6a67'
 import {ic} from './icons.js?v=1c8dc6a13f21'
-import {translateUI} from './language.js?v=1f2d0ccb2541'
+import {translateUI} from './language.js?v=c25de8bdf02e'
 const html=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const theme=document.getElementById('theme')
 function paint(){
