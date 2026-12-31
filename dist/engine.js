@@ -22,7 +22,7 @@ export async function browserJob(t,files,opts={},action='run'){
   try{return {count:d.numPages,image:c.toDataURL().split(',')[1],model:o.selectable?await pageModel(d,o.page):null}}
   finally{c.width=0}
  })
- if(t.toolbox)return (await import('./toolbox.js?v=e836204db941')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV,pageModel,detectWords,fontCSS})
+ if(t.toolbox)return (await import('./toolbox.js?v=d84a7d30e822')).runTool(t,files,o,{readPDF,render,canvas,picture,encode,pack,print,readCSV,pageModel,detectWords,fontCSS})
  if(t.action)return (await import('./utilities.js?v=538bba7f617e')).utility(t,f,o)
  for(const field of t.fields){
   let x=field.name,v=o[x]??field.value

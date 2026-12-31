@@ -108,6 +108,8 @@ const paths={
  menu:'M3 6h18M3 12h18M3 18h18',
  crop:'M6 3v15h15M3 6h15v15',delete:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
  add:'M4 12h16M12 4v16',ocr:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M8 8h8m-4 0v8m-2 0h4',
- hash:'M4 8h17M3 16h17M10 3 7 21M17 3l-3 18'
+ hash:'M4 8h17M3 16h17M10 3 7 21M17 3l-3 18',
+ ai:'M12 2l2.1 5.6L20 10l-5.9 2.4L12 18l-2.1-5.6L4 10l5.9-2.4ZM19 3v4M17 5h4M5 17v4M3 19h4',
+ design:'M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.586 7.586'
 };
 export function ic(n,s=19){return `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[n]||paths.pages}"/></svg>`}

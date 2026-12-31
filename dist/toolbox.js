@@ -7,7 +7,7 @@ const check=(ok,msg='Please check your values.')=>ok||fail(msg)
 const field=(name,label,value,kind='text')=>Array.isArray(value)?{name,label,value:value[0],kind:'select',options:value}:{name,label,value:String(value),kind}
 const input=(value,label='Text')=>field('source',label,value,'area')
 const number=(name,label,value,low=0,high=10000)=>({...field(name,label,value,'number'),low,high})
-const groupIcons={'Text':'edit','Data':'sheet','Calculators':'grid','Design':'sun','Conversions':'swap','Business':'pages','Files':'folder','Social':'globe','Sound':'music',Developer:'code',Images:'image','PDF pages':'pages','PDF editing':'edit',Convert:'swap',Media:'play',Security:'shield','Study & office':'study',AI:'sun'}
+const groupIcons={'Text':'edit','Data':'sheet','Calculators':'grid','Design':'design','Conversions':'swap','Business':'pages','Files':'folder','Social':'globe','Sound':'music',Developer:'code',Images:'image','PDF pages':'pages','PDF editing':'edit',Convert:'swap',Media:'play',Security:'shield','Study & office':'study',AI:'ai'}
 let group='Text'
 function add(id,title,details,fields,run,out='txt',config={}){
  const tool={group,id,title,details,fields,accept:[],out,action:'Run tool',symbol:groupIcons[group],many:false,samples:[],editor:'',need:'',examples:null,toolbox:true,...config}

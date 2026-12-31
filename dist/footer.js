@@ -1,5 +1,5 @@
 import {resourceLinks} from './resources.js?v=adca4da46874'
-import {languages,language, setLanguage, tr} from './language.js?v=1753329e01c3'
+import {languages,language, setLanguage, tr} from './language.js?v=d861a6e2d62c'
 const footer=document.querySelector('.pd-footer')
 const assets=new URL('.',import.meta.url)
 const local=assets.pathname==='/'

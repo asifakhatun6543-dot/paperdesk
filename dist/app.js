@@ -14,8 +14,8 @@ function pageMeta(tool){
  for(const [key,value] of Object.entries({url,title,description}))document.querySelector('meta[property="og:'+key+'"]').content=value
 }
 import {contactPanel,mountContact,mountRating} from './feedback.js?v=05b496a451d2'
-import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=f2eef2f0a416'
-import {translateUI} from './language.js?v=1753329e01c3'
+import {paintNearby,forgetBadges,navigation,guide} from './guide.js?v=75332e67dbbb'
+import {translateUI} from './language.js?v=d861a6e2d62c'
 // Only jobs and editors use the large PDF/Office bundle. Share in-flight
 // loads and retry after transient network errors.
 let runtime
@@ -35,10 +35,10 @@ function ensureDocuments(){
 }
 import {mountScanner} from './scanner.js?v=0e585188dcb8'
 import {autoDownload,features,viewers,visibleTools,createActivityLog,displayHistory} from './library.js?v=bb64883f3dea'
-import {ic,toolIcon} from './icons.js?v=1c8dc6a13f21'
+import {ic,toolIcon} from './icons.js?v=d849c3d88771'
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','sun','music','sun'];
+const icons=['pages','edit','swap','optimize','shield','word','slides','sheet','image','study','play','code','qr','edit','globe','swap','grid','pages','folder','sheet','design','music','ai'];
 let log,store
 try{store=window.localStorage}catch{}
 function paintTheme(){
@@ -238,12 +238,12 @@ function startWorkshop(id,file,sample=false,focusText=null){
    }
    if(!document.querySelector('link[data-workshop]')){
     const link=document.createElement('link')
-    link.rel='modulepreload';link.href=new URL('./workshop.js?v=fb1e06d3d3fc',import.meta.url)
+    link.rel='modulepreload';link.href=new URL('./workshop.js?v=30e88a48fd96',import.meta.url)
     link.dataset.workshop='';document.head.append(link)
    }
    await ensureDocuments()
    if(!root.isConnected)return
-   const {workshop}=await import('./workshop.js?v=fb1e06d3d3fc')
+   const {workshop}=await import('./workshop.js?v=30e88a48fd96')
    if(!root.isConnected)return
    for(const id of ['browse','example'])$(id).disabled=false
    workshop({root,handlers,showEntry,focusText,translateUI,openTool,tool,tools:byId,features,formatInfo,formatIcon,ic,esc,fmt,home:restore,file:selected,sample:!selected,paintTheme,record})
@@ -344,7 +344,7 @@ function openTool(id,source){
   if(id==='extract-signature'||id==='image-viewer'){
    capture=captureTool(id==='extract-signature',zone,async()=>{
     await ensureDocuments()
-    return import('./engine.js?v=6bbdb863f305')
+    return import('./engine.js?v=7fd90c0d9898')
    },byId,()=>{resetResult();setStatus()},err)
   }
   if(id==='photo-watermark-remover'||id==='video-watermark-remover'){
@@ -453,7 +453,7 @@ function scanPreview(opts){
 async function work(action='run',options={},set=files){
  const selected=current
  await ensureDocuments()
- const {browserJob}=await import('./engine.js?v=6bbdb863f305')
+ const {browserJob}=await import('./engine.js?v=7fd90c0d9898')
  options.signal?.throwIfAborted()
  return browserJob(selected,set,options,action)
 }
@@ -623,7 +623,7 @@ function showHelp(){
  $('dialog').showModal()
 }
 async function init(){
- const res=await fetch(new URL('./catalog.json?v=0fcc4b7e9a0b',import.meta.url).href);
+ const res=await fetch(new URL('./catalog.json?v=ea2d2bf402c6',import.meta.url).href);
  const data=await res.json();catalog=data.tools;groups=data.groups;token=data.token;caps={};
  const date=new Date();catalog.find(t=>t.id==='plan').fields.find(f=>f.name==='date').value=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);byId=Object.fromEntries(catalog.map(t=>[t.id,t]));
  categoryCounts=groups.map(g=>catalog.filter(t=>t.group===g).length)

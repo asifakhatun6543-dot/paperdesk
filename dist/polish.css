@@ -586,7 +586,17 @@ header #searchlabel{position:relative}
  .searchDrop{top:64px;left:12px!important;right:12px!important;width:auto!important;max-height:66dvh}
 }
 [dir=rtl] .hero img{left:clamp(12px,3vw,42px);right:auto;transform:scaleX(-1)}
-[dir=rtl] .hero>div{margin-inline-start:0;margin-inline-end:auto}
+[dir=rtl] .hero>div{margin-inline-start:0;margin-inline-end:auto;position:relative;z-index:2}
+[dir=rtl] #side{border-right:0;border-left:1px solid var(--line)}
+[dir=rtl] .navitem{text-align:right}
+[dir=rtl] .navitem .num{margin-left:0;margin-right:auto}
+[dir=rtl] .launch{text-align:right}
+[dir=rtl] .card .star{right:auto;left:10px}
+[dir=rtl] .pd-footer,[dir=rtl] .aboutTools,[dir=rtl] .pdfWalk{direction:rtl;text-align:right}
+[dir=rtl] .walkPreview{direction:ltr}
+@media(max-width:960px){
+ [dir=rtl] .hero img{opacity:.22;left:8px;right:auto}
+}
 /* Match the tool canvas to the desktop window, including the editor's file picker. */
 @media(min-width:961px){
  :root{--tool-inset:16px}
